@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/assistant_client.dart';
 import '../data/database.dart';
 import '../data/health_store.dart';
 import '../data/relay.dart';
@@ -37,6 +38,10 @@ final httpProvider = Provider<http.Client>((ref) {
 
 final relayProvider = Provider<RelayClient>(
   (ref) => RelayClient(ref.watch(httpProvider)),
+);
+
+final assistantProvider = Provider<AssistantClient>(
+  (ref) => AssistantClient(ref.watch(httpProvider)),
 );
 
 final deviceProvider = Provider<DeviceServices>(

@@ -68,6 +68,10 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 - Number fields accept values outside a sensible range, for example a BBT of 99. Ported as it is.
 - With a PIN set, the original locks again whenever a PIN or profile setting changes. Not ported: the Flutter app locks on
   start and when it leaves the screen.
+- Pregnancy checklist: ticks are saved but never shown again, and the first tick on a new visit replaces the saved list.
+  Seen in the running old app. Ported as it is, but it loses what people saved, so it should be fixed.
+- Pregnancy guide: from week 43 it opens on week 42 and still offers "Return to your current week". Checklist ticks can also be
+  changed while viewing a partner's data.
 
 ## Milestone 2: Domain logic (done)
 
@@ -213,4 +217,16 @@ Screens are compared with the original at 412x915 with the clock set to 2026-07-
   (planned for milestone 7).
 - Tests that use `TestApp` must read the store through `tester.runAsync`, and never from inside a failing `expect` there.
 
-## Next: Milestone 6 (insights, reports, life-stage screens, trackers, AI assistant)
+## Milestone 6: Other screens (in progress)
+
+One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/`.
+
+### AI assistant
+- `lib/data/assistant_client.dart` calls the providers directly, `lib/ui/screens/assistant.dart` is the screen.
+- Keys are only in the vault. A test checks that they are in neither the settings nor an export.
+- Differs on purpose: the `aiBaseUrl` setting is not used. No screen could set it, but an imported file could, and the
+  key and shared health data would then go to that address. There is also no build-time default key.
+- A saved model that is no longer offered falls back to the default, both on screen and in the request. The original showed the
+  default but still asked for the old model.
+- Not checked: a real answer from a provider, because that needs someone's key.
+

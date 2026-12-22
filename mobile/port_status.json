@@ -10,8 +10,9 @@
     {
       "path": "app/src/components/AssistantScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/assistant.dart; test/app/assistant_test.dart. Compared with the original by screenshot. No real provider was called."
     },
     {
       "path": "app/src/components/CalendarScreen.test.ts",
@@ -394,14 +395,16 @@
     {
       "path": "app/src/lib/assistant.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/test/data/assistant_client_test.dart"
     },
     {
       "path": "app/src/lib/assistant.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/data/assistant_client.dart. Never uses the aiBaseUrl setting, on purpose."
     },
     {
       "path": "app/src/lib/assistantContext.test.ts",
@@ -420,9 +423,9 @@
     {
       "path": "app/src/lib/assistantModels.ts",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 6,
-      "note": "mobile/lib/domain/assistant_models.dart"
+      "note": "mobile/lib/domain/assistant_models.dart. Checked by assistant_client_test.dart and assistant_test.dart."
     },
     {
       "path": "app/src/lib/assistantSafety.test.ts",
@@ -476,8 +479,9 @@
     {
       "path": "app/src/lib/providerFetch.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/data/assistant_client.dart"
     },
     {
       "path": "app/src/lib/useElasticOverscroll.test.ts",
@@ -696,8 +700,9 @@
     {
       "path": "app/src/styles/assistant.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "verified",
+      "milestone": 4,
+      "note": "Used by mobile/lib/ui/screens/assistant.dart"
     },
     {
       "path": "app/src/styles/base.css",
@@ -899,8 +904,9 @@
     {
       "feature": "AI assistant (BYO key, OpenRouter free models only, per-category consent)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/assistant_test.dart and test/data/assistant_client_test.dart. No real provider was called."
     },
     {
       "feature": "Encrypted backup export/import",
