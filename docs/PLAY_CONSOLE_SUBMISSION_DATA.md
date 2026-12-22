@@ -1,75 +1,74 @@
 # Play Console submission data
 
-Reference material for filling in the two Play Console forms that ask
-questions about data handling. This doc doesn't submit anything — it's the
-answer key so the human filling in the actual web forms doesn't have to
-re-derive this from source. Verified against `PRIVACY_POLICY.md` and the
-actual code paths (`app/src/lib/assistant.ts`, `workers/*/README.md`,
-`app/android/app/src/main/AndroidManifest.xml`).
+Answers for the Play Console forms about data, checked against the Flutter app's
+code on 2026-12-22. Nothing here submits anything. Google changes its definitions,
+so read the help text beside each question before you answer.
 
 ## Data Safety form
 
-**Does your app collect or share any of the required user data types?**
-Yes — see below. Everything is collected, none is *shared* with third
-parties in Google's sense, except the BYOK AI providers, which the user
-explicitly invokes with their own key (see "Data sharing" note).
+In this form, "collected" means sent off the device, even when it goes to someone
+else's server. Data that stays on the device is not collected.
 
-| Data type | Collected? | Shared? | Purpose | Optional? | Notes |
-|---|---|---|---|---|---|
-| Health info (menstrual, reproductive) | Yes | No | App functionality | No (core feature) | Encrypted on-device only |
-| Health info (fitness — sleep, steps, weight) | Yes | No | App functionality | Yes (Health Connect import) | Only if user grants Health Connect permission |
-| Email address | Yes | No | App functionality | Yes | Only if user opts into email reminders |
-| App activity / in-app messages (AI chat text) | Yes | Yes* | App functionality | Yes | *Sent to the AI provider the user chose, using the user's own API key — not our infrastructure |
-| User-generated content (notes) | Yes | No | App functionality | Yes | Free-text fields in daily logs |
-| Health info, shared with partner sharing feature | Yes | Yes* | App functionality | Yes | *User-initiated only: if the user turns on "Partner sharing" (Settings), an encrypted copy of their log data is pushed to the same zero-knowledge relay backup uses, under a separate code the user explicitly gives to one other person. The relay itself never receives a decryption key and cannot read the contents — same guarantee as backup. Off by default. |
+**Does your app collect or share any of the required user data types?** Yes, only
+because of the optional AI assistant.
 
-**Is all user data encrypted in transit?** Yes — all network calls (backup,
-reminders, AI providers, OAuth callback) are HTTPS only;
-`usesCleartextTraffic="false"` is set in the manifest and enforced by
-`network_security_config`.
+| Data type | Collected | Shared | Optional | Why |
+|---|---|---|---|---|
+| Health info | Yes | No* | Yes | Tracker categories the user ticks are sent with a message to the AI provider they chose |
+| Other user-generated content (notes) | Yes | No* | Yes | Sent only if the user ticks the notes category |
+| Other in-app messages | Yes | No* | Yes | The chat with the AI assistant |
 
-**Do you provide a way for users to request data deletion?** Yes —
-uninstalling the app deletes all local data (no server copy exists except
-an opted-in backup, which is deleted by simply not using its recovery
-code again; there's no account to submit a deletion request against).
+Purpose for all: app functionality. Not processed only in memory, because the
+provider decides how long it keeps them.
 
-**Data collection is required or optional:** All of it is optional except
-what's needed for the core on-device tracking feature itself (which never
-leaves the device). Backup, reminders, Health Connect import, and the AI
-assistant are all off by default and require explicit user opt-in.
+\* Google does not count a transfer as sharing when the user starts it and expects
+it. The assistant sends only what the user ticks and submits, with their own key.
+If you prefer the cautious answer, declare them all as shared.
 
-**Privacy policy URL:** point this at the hosted `PRIVACY_POLICY.md` (see
-`docs/PLAY_STORE_CHECKLIST.md` for hosting options).
+**Not collected:**
 
-## Health Connect permissions declaration
+- Everything else that is logged. It stays on the device.
+- Email address. The app has no email reminders.
+- Backups. The app cannot make one. It can download or delete one made by an
+  earlier version, and then sends only an ID derived from the recovery code.
+- Partner copies. The app cannot make or update one.
+- Diagnostics, identifiers, location, contacts and photos.
 
-Play Console requires justifying each `android.permission.health.*`
-permission before Health Connect access is approved. Current manifest
-requests (`app/android/app/src/main/AndroidManifest.xml`):
+**Is all user data encrypted in transit?** Yes. The AI providers and the backup server
+are reached over HTTPS only.
 
-| Permission | Justification for the form |
+**Can users ask for their data to be deleted?** Yes. "Delete all data" in Settings
+erases the device and asks the backup server to delete the user's copies. There is
+no account.
+
+**Privacy policy URL:** the hosted `PRIVACY_POLICY.md`.
+
+### What changes from the earlier answers
+
+- Remove fitness data imported from Health Connect.
+- Remove email address.
+- Remove health info shared by partner sharing.
+- Health info and notes are now optional, for the assistant only.
+
+## Health Connect
+
+Do not submit a Health Connect declaration, and remove an earlier one. The app has
+no `android.permission.health.*` permission and no Health Connect intent filter.
+
+## Permissions in the release build
+
+| Permission | Why |
 |---|---|
-| `READ_MENSTRUATION` | Core feature — imports existing menstrual flow logs from Health Connect so users don't have to re-enter cycle history already tracked elsewhere. |
-| `READ_BASAL_BODY_TEMPERATURE` | Imports BBT readings used for the app's fertility-window and ovulation estimates, the same way manually-entered BBT is used. |
-| `READ_OVULATION_TEST` | Imports OPK (ovulation predictor kit) results to corroborate cycle/fertility predictions alongside manually-entered results. |
-| `READ_WEIGHT` | Optional wellness tracking alongside cycle data; displayed in the same log/report views as manually-entered weight. |
-| `READ_SLEEP` | Optional wellness correlation (sleep vs. cycle phase/symptoms), displayed alongside manually-entered sleep data. |
-| `READ_STEPS` | Optional wellness correlation (activity vs. cycle phase/symptoms), displayed alongside manually-entered step data. |
+| `INTERNET` | AI assistant, and restoring or deleting a backup |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | Unlocking with a fingerprint or face |
+| `POST_NOTIFICATIONS`, `VIBRATE` | Reminders |
+| `RECEIVE_BOOT_COMPLETED` | Keeps reminders and the widget after a restart |
 
-**Minimum data access:** all six are `read`-only (no `write`/`READ_WRITE`
-requested). The app does not write back to Health Connect. Each permission
-maps to a specific, visible feature (import into the matching log field) —
-none are requested speculatively.
+`SCHEDULE_EXACT_ALARM`, which the earlier version had, is gone.
 
-**Prominent disclosure requirement:** Google requires an in-app runtime
-explanation before the OS permission prompt, and a way to view the
-rationale later. The manifest already declares the two required intent
-filters for this (`ACTION_SHOW_PERMISSIONS_RATIONALE` and
-`VIEW_PERMISSION_USAGE` / `HEALTH_PERMISSIONS` category) — confirm the
-actual in-app rationale screen these route to still reads clearly before
-submitting (open the Health Connect import flow in Settings and check).
+## Other forms
 
-**What this doc does not cover:** the actual Play Console "Health Connect
-permissions declaration" form and "minimum data access" review are
-Google-side approval steps that require submitting this justification
-through the Play Console UI itself — see `docs/PLAY_STORE_CHECKLIST.md`.
+- **Target audience:** 13 and over. Setup refuses a younger birth year.
+- **Ads:** none.
+- **Health apps declaration:** period tracking and reproductive health. Not a
+  medical device.

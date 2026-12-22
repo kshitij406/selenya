@@ -1,5 +1,6 @@
-# Builds an unsigned iPhone app for installing with Sideloadly. This build leaves
-# out the widget and the Apple Health entitlement.
+# A push builds an unsigned iPhone app for installing with Sideloadly. It has no
+# widget and no Apple Health. The simulator tests run only when started by hand:
+#   gh workflow run ios.yml --ref flutter
 name: iPhone build
 
 on:
@@ -7,14 +8,18 @@ on:
     branches: [flutter]
     paths:
       - mobile/**
-      - .github/workflows/ios.yml
+      - "!mobile/**.md"
+      - "!mobile/port_status.json"
+      - "!mobile/android/**"
+      - "!mobile/test/**"
+      - "!mobile/tool/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -22,6 +27,7 @@ env:
 
 jobs:
   ipa:
+    if: github.event_name == 'push'
     runs-on: macos-26
     timeout-minutes: 45
     defaults:
@@ -29,10 +35,19 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
       - name: Install Flutter
         working-directory: ${{ runner.temp }}
         run: |
-          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          test -x flutter/bin/flutter || git clone --quiet --depth 1 \
+            --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - run: flutter build ios --release --no-codesign
@@ -63,6 +78,7 @@ jobs:
   # Runs on a simulator what compiling cannot show: the Keychain, the database
   # file, setup and logging, and the app icon.
   simulator:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 45
     defaults:
@@ -70,10 +86,19 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
       - name: Install Flutter
         working-directory: ${{ runner.temp }}
         run: |
-          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          test -x flutter/bin/flutter || git clone --quiet --depth 1 \
+            --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Start a simulator

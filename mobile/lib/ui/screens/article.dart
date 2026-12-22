@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../domain/content/articles.dart';
 import '../components/basics.dart';
+import '../components/dialogs.dart';
 import '../theme.dart';
 
 class ArticleScreen extends ConsumerWidget {
@@ -31,7 +32,10 @@ class ArticleScreen extends ConsumerWidget {
       trailing: _SaveButton(
         saved: saved,
         onTap: () => unawaited(
-          saved ? store.removeBookmark(slug) : store.addBookmark(slug),
+          trySave(
+            context,
+            () => saved ? store.removeBookmark(slug) : store.addBookmark(slug),
+          ),
         ),
       ),
       child: Column(

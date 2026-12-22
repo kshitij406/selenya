@@ -24,9 +24,15 @@ import 'ui.dart';
 class FakeDevice implements DeviceServices {
   final shared = <({String name, String text})>[];
   final opened = <Uri>[];
+  var cleared = 0;
   String? picked;
   AppIconChoice? icon = AppIconChoice.selenya;
 
+  bool? hidden;
+  @override
+  Future<void> hidePages({required bool hide}) async => hidden = hide;
+  @override
+  Future<void> clearTemporaryFiles() async => cleared++;
   @override
   Future<AppIconChoice?> appIcon() async => icon;
   @override

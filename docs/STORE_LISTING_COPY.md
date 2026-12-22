@@ -2,62 +2,56 @@
 
 Draft copy for the Play Console store listing form. Edit freely: this is a
 starting point, not final marketing copy. Screenshots and the feature
-graphic still need to be produced separately (see `PLAY_STORE_CHECKLIST.md`).
+graphic are made separately (see `PLAY_STORE_CHECKLIST.md`).
 
 ## App name
 
 Selenya
 
-## Short description (≤80 chars, currently 79)
+## Short description (80 characters at most, currently 68)
 
-Private, local-first cycle tracking. Your data never leaves your device.
+Private cycle tracking, encrypted on your phone. No account. No ads.
 
-## Full description (≤4000 chars)
+## Full description (4000 characters at most)
 
-Selenya is a menstrual and reproductive health tracker built around one
-rule: your health data belongs on your device, not on a server.
+Selenya is a cycle and reproductive health tracker built around one rule: your
+health data belongs to you, not to a company's server.
 
-**Why that matters.** In 2021 the FTC found that a major period-tracking
-app had shared users' sensitive health data with Facebook and Google
-despite promising not to; in 2025 that same company and Google agreed to
-pay $56 million to settle related lawsuits over it. That's not a
-hypothetical risk. It's public record. Selenya sidesteps that failure mode
-entirely: there's no Selenya-run server holding your health data, so
-there's nothing on our end to leak.
+**Why that matters.** In 2021 the FTC found that a major period-tracking app had
+shared users' sensitive health data with Facebook and Google despite promising
+not to. In 2025 that company and Google agreed to pay $56 million to settle
+lawsuits over it. Selenya has no account and no server that collects what you log.
 
-**Everything stays local by default.** Cycle logs, symptoms, basal body
-temperature, mood, sleep, and notes are encrypted on your device and never
-uploaded anywhere. There's no account to create, no server-side database,
-and nothing to breach.
+**Stored on your phone, encrypted.** Your cycle, symptoms, temperature, mood,
+sleep and notes are encrypted on your device. They leave it only when you choose:
+when you ask the optional AI assistant something, or share, print or export a file.
 
 **Track what matters to you.**
-• Period, flow, and cycle predictions
+• Period, flow and cycle estimates, shown as ranges
 • Basal body temperature and ovulation tests
-• Symptoms, mood, and digestion
-• Sleep, steps, and weight (with optional Health Connect import)
-• Pregnancy and TTC (trying to conceive) tools
-• Free-text notes for anything else
+• Symptoms, mood and digestion
+• Sleep, steps and weight, entered by you
+• Pregnancy, trying to conceive and perimenopause
+• Contraception history and notes
 
-**Everything optional is opt-in, not on by default.**
-• Encrypted cloud backup, zero-knowledge by design: your recovery code
-  never leaves your device, so we can't read your backup even if we wanted to.
-• Email reminders: generic, health-term-free notifications at times you
-  choose, so a glance at your inbox reveals nothing.
-• AI health assistant: bring your own API key (Anthropic, OpenAI, or
-  OpenRouter). Your messages go straight from your device to the provider
-  you chose, using your key. We never see them.
+**Take it with you.**
+• Reports for you or your doctor, to print or save as PDF
+• Export and import, with a passphrase if you want one
+• PIN and biometric lock
+• Reminders with neutral wording
 
-**No ads. No analytics. No tracking.** Selenya has no advertising SDKs, no
-analytics or crash-reporting libraries, and no third party gets your data
-as a byproduct of using the app.
+**Optional AI assistant.** Add your own API key for Anthropic, OpenAI or OpenRouter.
+Your message and the categories you tick go straight to that provider, and to
+nobody else.
 
-**Open source.** Selenya's full source code is public and auditable. Find
-the link on the in-app Settings screen. Every claim above can be verified
-by reading the code, not just trusting the copy on this page.
+**No ads. No analytics. No tracking.**
 
-Selenya is a companion for understanding your cycle, not a medical device
-and not a substitute for a clinician. It is not affiliated with Flo Health
-Inc. or any other period-tracking company.
+**Open source.** The code is public, so anyone can check these claims. The link is
+in Settings.
+
+Estimates are for information only. Do not use them to prevent pregnancy. Selenya
+is not a medical device and does not replace a clinician. It is not affiliated
+with Flo Health Inc. or any other period-tracking company.
 
 ## Sourcing note: why this over Flo (or another mainstream period app)?
 

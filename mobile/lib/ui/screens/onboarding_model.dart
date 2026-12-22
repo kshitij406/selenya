@@ -5,6 +5,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/health_profile.dart';
+import '../../domain/limits.dart';
 
 enum ObStep {
   welcome,
@@ -123,13 +124,6 @@ const regularityOptions = [
     'I’m not sure yet',
     detail: 'That is enough to start. Your prospective history matters more than a guess.',
   ),
-];
-
-const bleedingOptions = [
-  ObOption('scheduled', 'Scheduled withdrawal bleeding'),
-  ObOption('unpredictable', 'Unpredictable bleeding or spotting'),
-  ObOption('none', 'Little or no bleeding'),
-  ObOption('unsure', 'Not sure yet'),
 ];
 
 const datingOptions = [
@@ -297,9 +291,6 @@ class ObDraft {
   String regularity = 'unsure';
   String contraception = 'unknown';
 
-  /// Asked but never saved, as in the original.
-  String bleedingPattern = '';
-
   /// Newest first; empty when not given.
   final List<String> periodStarts = ['', '', ''];
   String dateConfidence = 'unknown';
@@ -376,7 +367,7 @@ class ObDraft {
         goal == 'peri')
       ObStep.sleep,
     ObStep.summary,
-    if ((ageIn(year) ?? 0) >= 18) ObStep.ai,
+    if (offersAssistant(year)) ObStep.ai,
     ObStep.finish,
   ];
 
@@ -385,14 +376,36 @@ class ObDraft {
     model = next == 'anthropic' ? defaultAnthropicModel : defaultOpenAiModel;
   }
 
-  /// What the summary says about predictions. In pregnancy mode it looks at
-  /// period dates, not at the pregnancy date, as the original does.
+  bool offersAssistant(int year) => (ageIn(year) ?? 0) >= 18;
+
+  /// Mistakes in the numbers on the page about recent periods.
+  String? get cycleNumbersError => _joined([
+    limitTextError('cycleLength', typicalCycleLength),
+    limitTextError('periodLength', typicalPeriodLength),
+  ]);
+
+  /// Mistakes in height and weight.
+  String? get measurementsError => _joined([
+    limitTextError('heightCm', heightCm),
+    limitTextError('weightKg', weightKg),
+  ]);
+
+  static String? _joined(List<String?> errors) {
+    final text = errors.nonNulls.join(' ');
+    return text.isEmpty ? null : text;
+  }
+
+  /// What the summary says about predictions.
   String get forecastSummary {
     final count = givenStarts.length;
     if (goal == 'pregnancy') {
-      return count > 0
-          ? 'Provisional LMP-based timeline'
-          : 'Pregnancy timeline waiting for a date';
+      return datingDate.isEmpty
+          ? 'Pregnancy timeline waiting for a date'
+          : switch (datingMethod) {
+              'clinician-edd' => 'Timeline from your assigned due date',
+              'lmp' => 'Provisional timeline from your last period',
+              _ => 'Provisional timeline from the date you gave',
+            };
     }
     if (hormonal) return 'Bleeding tracking; fertility forecast paused';
     return count > 0

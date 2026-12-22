@@ -466,7 +466,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  mode == PredictionEvidenceMode.suppressed ? ', ' : '±',
+                  mode == PredictionEvidenceMode.suppressed ? '–' : '±',
                   textScaler: TextScaler.noScaling,
                   style: AppText.display(
                     18,

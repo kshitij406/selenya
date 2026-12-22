@@ -198,6 +198,7 @@ void main() {
       StartupErrorScreen(
         error: const FormatException('flow: heavy on 2026-07-01'),
         onRetry: () => retried = true,
+        onLeaveOut: (_) {},
       ),
     );
     expect(find.textContaining('heavy'), findsNothing);
@@ -206,7 +207,11 @@ void main() {
     expect(retried, isTrue);
     await pumpScreen(
       tester,
-      StartupErrorScreen(error: const DatabaseKeyMissing(), onRetry: () {}),
+      StartupErrorScreen(
+        error: const DatabaseKeyMissing(),
+        onRetry: () {},
+        onLeaveOut: (_) {},
+      ),
     );
     expect(find.textContaining('key'), findsOneWidget);
   });

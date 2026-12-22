@@ -50,11 +50,24 @@ class LegacyWebData(private val context: Context) {
         it.name.startsWith("https_localhost_") && it.name.endsWith(".indexeddb.leveldb")
     }
 
+    /**
+     * Looking for a missing database can create its folder. So the answer from
+     * before the first attempt is kept, or a second one would report damage.
+     */
+    @SuppressLint("ApplySharedPref") // It has to be saved before the attempt.
+    private fun hadDatabaseAtFirst(): Boolean {
+        val saved = context.getSharedPreferences("selenya.legacy", Context.MODE_PRIVATE)
+        if (!saved.contains("had-database")) {
+            saved.edit().putBoolean("had-database", hasOriginalDatabase()).commit()
+        }
+        return saved.getBoolean("had-database", true)
+    }
+
     /** One attempt. Everything here runs on the main thread. */
     private inner class Reader(private val result: MethodChannel.Result) {
         private var webView: WebView? = null
         private var finished = false
-        private val hadDatabase = hasOriginalDatabase()
+        private val hadDatabase = hadDatabaseAtFirst()
         private val rows = mutableListOf<Map<String, String>>()
         private val timeout = Runnable { fail("timeout") }
 

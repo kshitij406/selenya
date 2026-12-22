@@ -1,0 +1,58 @@
+name: Checks
+
+on:
+  push:
+    branches: [flutter, main]
+    paths:
+      - mobile/**
+      - .github/workflows/checks.yml
+  pull_request:
+    paths:
+      - mobile/**
+      - .github/workflows/checks.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.0
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Format and analyze
+            run: dart format --output=none --set-exit-if-changed . && flutter analyze
+          - name: Health logic tests
+            run: flutter test test/domain
+          - name: App tests
+            run: flutter test test/app test/data test/services test/ui
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+          key: linux-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: linux-${{ env.FLUTTER_VERSION }}-
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          test -x flutter/bin/flutter || git clone --quiet --depth 1 \
+            --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: ${{ matrix.run }}

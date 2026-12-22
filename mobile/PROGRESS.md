@@ -5,21 +5,19 @@ Tracking: `port_status.json` (every source file, test file and feature; `stage2`
 
 ## Where the port stands (2026-12-22)
 
-Stage 1 is done. Stage 2 has not been started. The owner is redesigning the UI, so the look is no longer matched to the original.
+Stage 1 and stage 2 milestones 1 to 3 are done. Work continues on the Android release (milestones 4 to 6).
 
-**Works:** onboarding, Today in all four modes, daily log, calendar, predictions, insights and articles, trends, cycle and doctor
-reports on screen, pregnancy, trying to conceive, perimenopause, contraception history, tracker order, AI assistant with the user's own
-key, PIN lock, encrypted storage, file export and import (plain and encrypted), restore from a cloud backup, delete all data.
+**Works on Android:** everything from the original except what is listed next, including moving the original's data, biometrics, the
+widget, reminders and PDF reports. **On iPhone** an unsigned app builds, with Face ID and the icon choice. Nobody has run it on a phone.
 
-**Unavailable until stage 2:** reminders being delivered, biometric unlock, home screen widgets, printing and PDF, Apple Health import
-(iOS), OpenRouter sign-in links, and moving data out of the original app. **Do not release this as an update before that last one
-is done: existing users would open an empty app.** The app icon and launch screen are still Flutter's own, and release signing is not set up.
+**Left out on purpose:** partner sharing, creating cloud backups, OpenRouter sign-in links.
 
-**Known bugs:** none found in the release check. Faults carried over from the original are in the next list. The ones that can
-lose data are the pregnancy checklist ticks and contraception history missing from exports and backups.
+**Postponed until after the Android release (owner decision, 2026-12-22):** Apple Health and the iPhone widget. The sideloaded iPhone app
+could not use them anyway. Settings shows both as "Unavailable" and tapping them is harmless; `native_services_test.dart` checks it.
 
-**Could not be tested:** anything on iOS (no Mac), a physical phone, TalkBack or VoiceOver, a real answer from an AI provider (needs a
-key), and a restore from the real backup server (tested against a stand-in).
+**Needs the owner:** removing `app/`, merging into `main`, and opening the signing files. Ask before each.
+
+**Could not be tested:** a physical phone, TalkBack or VoiceOver, and a real answer from an AI provider (needs a key).
 
 ## Milestone 1: Setup (done)
 
@@ -68,39 +66,41 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 - `buildTtcOverview` in `engine/ttc.ts` counts sex days from the legacy `log.sex` only. **Decided: fixed in Flutter**, see
   "Sex-day fix" below.
 - `lib/assistantContext.ts` also reads the legacy `log.sex` when the user shares the fertility category, so a drive level can
-  be sent as if it were sex, and later selections are left out. Ported as it is, because fixing it would change what is sent
-  to an AI provider. Owner to decide.
+  be sent as if it were sex, and later selections are left out. **Fixed in Flutter** (owner decision): only protected and
+  unprotected sex are sent. The fixture test corrects the original's answers for this.
 - Cloud restore can never succeed in the original. `enableBackup` encrypts with the recovery code as shown, dashes included, but
   `restore` removes the dashes before decrypting, so the key differs. Shown by running the original code: it answers "Could
   not decrypt" for its own backup (`backup.oldRestoreError` in `transfer.json`). Fixed in Flutter, which tries both forms.
   Partner viewing has the same fault.
 - `collectExport` in `db/transfer.ts` leaves out `contraceptionRegimens`, so contraception history is lost when moving to a
-  new phone by export or backup. Found by reading the code. Owner to decide.
-- Today shows only a comma where the estimate would be when estimates are paused. Ported as it is.
+  new phone by export or backup. **Fixed in Flutter.**
+- Today shows only a comma where the estimate would be when estimates are paused. **Fixed in Flutter:** a dash.
 - The onboarding summary checks period dates in pregnancy mode, so it can say a date is missing after one was given. The bleeding
   pattern question is asked but the answer is never saved. The summary button says "Continue to optional AI" to under-18s, who
-  are not offered that step. All ported as they are.
-- Onboarding mentions asking Android for health access, which the Android app does not have. Text kept.
-- Onboarding suggests a `claude setup-token` subscription token as the credential for this app. Text kept. Owner to check
-  that Anthropic's terms allow this in a third-party app.
-- Number fields accept values outside a sensible range, for example a BBT of 99. Ported as it is.
+  are not offered that step. **All fixed in Flutter.** The bleeding question is gone.
+- Onboarding mentions asking Android for health access, which the Android app does not have. **Fixed in Flutter:** shown only
+  where health import exists.
+- Onboarding suggests a `claude setup-token` subscription token as the credential for this app. **Removed in Flutter:**
+  Anthropic's terms do not let other apps use subscription logins. Such a token is never saved or sent.
+- Number fields accept values outside a sensible range, for example a BBT of 99. **Fixed in Flutter** for new values
+  (`domain/limits.dart`). A saved value outside the range stays until the user changes it.
 - With a PIN set, the original locks again whenever a PIN or profile setting changes. Not ported: the Flutter app locks on
   start and when it leaves the screen.
 - Pregnancy checklist: ticks are saved but never shown again, and the first tick on a new visit replaces the saved list.
-  Seen in the running old app. Ported as it is, but it loses what people saved, so it should be fixed.
+  Seen in the running old app. **Fixed in Flutter.**
 - Pregnancy guide: from week 43 it opens on week 42 and still offers "Return to your current week". Checklist ticks can also be
-  changed while viewing a partner's data.
+  changed while viewing a partner's data (**the ticks are fixed in Flutter**, the week is not).
 - Trends shows "Positive OPK logs" only with three or more temperatures, so someone who logs only ovulation tests never sees it. The
   count also covers more days than the chart above it. Ported as it is.
 - Doctor report: "Current contraception context" reads only the profile, so it can say "unknown" while the cycle report lists a
-  method with dates. The text below also says no start date was recorded, even when there is one. Ported as it is.
+  method with dates. The text below also says no start date was recorded, even when there is one. **Fixed in Flutter.**
 - Reports say "1 days", "1 entries" and "1 completed cycles". Ported as it is.
 - Trying to conceive: the pregnancy-test message shows a raw date such as "2026-08-06". The page calls the window a "six-day
   calendar estimate" but its strip shows seven days. Ported as it is.
 - Perimenopause: "Your recent symptoms" counts only six symptom names, while the domain scores use a longer list and events, so a
   score can come from something the list never shows. Symptom rows show an arrow but do nothing when tapped. Ported as it is.
 - Contraception and tracker order can be changed while viewing a partner's data. Deleting a contraception entry does not ask first,
-  and a renewal interval of 0 is saved without a renewal date. Ported as it is.
+  and a renewal interval of 0 is saved without a renewal date. **All fixed in Flutter.**
 
 ## Milestone 2: Domain logic (done)
 
@@ -370,10 +370,52 @@ the real Worker, run locally. Dart restores it over HTTP and every record matche
 server change nothing. "Delete all data" removes the copy on the server. A backup that arrives but cannot be decrypted is covered by
 `transfer_test.dart`, because with the real Worker a wrong code always asks for a different, missing backup.
 
-Still to do, after the iPhone build works and in this order, building after each: Face ID, Apple Health, the iPhone widget.
 
-### Milestone 3: iPhone build (in progress)
+### Milestone 3: iPhone build (done)
 
-- `.github/workflows/ios.yml` builds an unsigned IPA on every push to `flutter` that changes `mobile/`, and keeps it for 14 days as an
-  artifact. A new push waits for the build before it. The first build, with the icon choice, passed on 22 December 2026.
-- Signing files: the owner has them, with an encrypted copy off this laptop. Do not open or copy them before milestone 5, and ask first.
+- Done when the unsigned app with Face ID and the icon choice was built: run 51151007893, commit ab85cb4, 22 December 2026.
+- `.github/workflows/ios.yml`: a push that changes the app builds the IPA and keeps it for 14 days. Flutter, pub and Swift packages are
+  cached. The simulator tests run only when started by hand: `gh workflow run ios.yml --ref flutter`.
+- **The simulator tests have never run.** GitHub had no Mac free and dropped the job each time, so Face ID, printing and reminders are
+  compiled but not tried. GitHub's Macs are often busy: group iPhone changes into one push, and do not wait for them.
+- Left for after the Android release: Apple Health, the widget, and hiding the page in the iPhone app switcher when a PIN is set.
+
+### Milestone 4: checks, documents and clean-up (in progress)
+
+- `.github/workflows/checks.yml` runs the format check, analysis and all tests on Linux, in three parallel jobs. Passed on 3c2ef1b.
+- README, privacy policy, changelog, architecture, store texts and Play data answers now describe the Flutter app.
+- The app says once what changed, on Today after the first start with moved data (`update_notice.dart`).
+- Still to do: removing `app/` (ask first).
+
+### Milestone 5: signing (prepared)
+
+- `android/app/build.gradle.kts` reads `android/key.properties`. Without it a release APK gets the debug key and a bundle is refused.
+  Tried with a throwaway key, which is deleted.
+- The owner's signing files have not been opened or copied. Ask first. Compare the certificate with the one on Play before uploading.
+
+### Milestone 6: review of migration, encryption and permissions (fixes done)
+
+A fresh review found no way for a normal update to lose data. Fixed, with tests unless noted:
+
+- A mistyped backup address made "Delete all data" fail every time.
+- Backup addresses with plain http were accepted. Only https is now, and redirects are not followed.
+- Exported and picked files stayed readable in the temporary folder. It is emptied at every start and after "Delete all data". Phones
+  only, because on a computer the folder belongs to every program. Checked on the emulator.
+- Changes that failed to save said nothing, and the system log could get the date. `trySave` says so, and `main.dart` logs only the
+  type of an error. No unit test.
+- A second start of the app during the move could have replaced newer entries.
+- Something saved while everything was being deleted could have stopped the app from opening again.
+- A copy shared with a partner could no longer be deleted on its own. Settings has a button for it.
+- A move cut short on a phone without an old database could have been reported as damage. Checked on the emulator with three kills.
+- Android could copy the encrypted database to a new phone without its key. Excluded in `data_extraction_rules.xml`. Not tested.
+- The app switcher showed the last page despite a PIN. Android 13 and later: always blank once the app is left. Older Android: blank while a PIN is on, which also
+  blocks screenshots. Both checked on emulators (API 36 and 31). iPhone: covered while a PIN is on, compiled only, never run.
+
+Run again afterwards on the API 36 emulator: `tool/legacy/run.sh` with varied data and three kills (release build), `failures.sh`, and
+`tool/cloud_backup/run.sh`. All passed.
+
+**Unreadable old records** (owner decision): from the second failure on, the app offers to open without them, but only when the key opens
+more than half of the encrypted records. It names how many, of what kind and their dates. A wrong or missing key still stops everything.
+Nothing is left out that the user did not agree to. The list is kept encrypted on the phone, and "Records left behind" in Settings tries
+again: what was saved since then wins. Tests: one record, several, a wrong key, a missing key, half a PIN. `tool/legacy/unreadable.sh`
+does it on an emulator with two damaged days and a damaged PIN, and every record was back at the end.

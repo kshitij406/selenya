@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../domain/contraception.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/date_range.dart';
 import '../../domain/dates.dart';
@@ -15,6 +16,7 @@ import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
+import '../../domain/taxonomy.dart';
 import '../../services/report_document.dart';
 import '../components/basics.dart';
 import '../components/icons.dart';
@@ -43,13 +45,16 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
     final logs = ref.watch(logsProvider).value;
     final profile = ref.watch(profileProvider).value;
     final settings = ref.watch(settingsProvider).value;
+    final regimens = ref.watch(regimensProvider).value;
 
-    final data = logs == null || profile == null || settings == null
+    final data =
+        logs == null || profile == null || settings == null || regimens == null
         ? null
         : _DoctorModel(
             logs: logs,
             profile: profile,
             settings: settings,
+            regimens: regimens,
             today: today,
             preset: _preset,
             customStart: _customStart,
@@ -182,10 +187,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
         '${completeness.daysWithAnyEntry} of ${completeness.windowDays} days '
             '(${completeness.entryCoveragePercent}%)',
       ),
-      ReportRow(
-        'Current contraception context',
-        data.contraception.replaceAll('-', ' '),
-      ),
+      ReportRow('Current contraception context', data.contraception),
       const ReportHeading('Cycle history'),
       ReportRow('Periods logged', '${data.periodCount}'),
       ReportRow('Six-cycle average', _average(data.report.sixCycles)),
@@ -337,12 +339,37 @@ String _methodology(_DoctorModel data) =>
     '${data.report.methodology} The six- and twelve-cycle values include '
     'only completed start-to-start cycles. Consecutive dates with a '
     'selected flow level are treated as one bleeding episode. BBT and OPK '
-    'are observations and do not confirm an exact ovulation time. The '
-    'current contraception context is not applied backward because no '
-    'start date was recorded.';
+    'are observations and do not confirm an exact ovulation time. '
+    '${data.datedContraception ? 'The current contraception context comes from the dated history '
+              'and applies only from the dates shown.' : 'The current contraception context is not applied backward because no '
+              'start date was recorded.'}';
 
 const _disclaimer =
     'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.';
+
+/// What the dated history says about [today]. It is newer than the answer from
+/// setup, which has no dates.
+String _datedContraception(List<ContraceptionRegimen> regimens, ISODate today) {
+  bool ended(ContraceptionRegimen entry) => entry.endDate?.isNotEmpty ?? false;
+  String name(ContraceptionRegimen entry) =>
+      contraceptionMethodLabels[entry.method] ??
+      entry.method.replaceAll('-', ' ');
+  final active = [
+    for (final entry in sortRegimens(regimens))
+      if (entry.startDate.compareTo(today) <= 0 &&
+          (!ended(entry) || entry.endDate!.compareTo(today) > 0))
+        '${name(entry)} since ${formatShort(entry.startDate)}',
+  ];
+  if (active.isNotEmpty) return active.join(', ');
+  final past = [
+    for (final entry in regimens)
+      if (ended(entry) && entry.endDate!.compareTo(today) <= 0) entry,
+  ]..sort((a, b) => b.endDate!.compareTo(a.endDate!));
+  final last = past.firstOrNull;
+  return last == null
+      ? 'None active'
+      : 'None active. ${name(last)} ended ${formatShort(last.endDate!)}';
+}
 
 String _average(CycleWindowStatistics window) {
   final days = window.averageDays;
@@ -383,6 +410,7 @@ class _DoctorModel {
     required List<DailyLog> logs,
     required HealthProfile profile,
     required Map<String, String> settings,
+    required List<ContraceptionRegimen> regimens,
     required ISODate today,
     required String preset,
     required ISODate customStart,
@@ -467,7 +495,10 @@ class _DoctorModel {
     loggedDays = dates.toSet().length;
     periodCount = periodStarts.length;
     excludedCount = logs.length - inRange.length;
-    contraception = profile.reproductive.contraception;
+    datedContraception = regimens.isNotEmpty;
+    contraception = datedContraception
+        ? _datedContraception(regimens, today)
+        : profile.reproductive.contraception.replaceAll('-', ' ');
 
     final stored = profile.birthYear;
     final birthYear = stored != null && stored != 0
@@ -495,6 +526,9 @@ class _DoctorModel {
   late final int periodCount;
   late final int excludedCount;
   late final String contraception;
+
+  /// Whether it comes from the dated history, not from setup.
+  late final bool datedContraception;
   late final num? age;
 }
 

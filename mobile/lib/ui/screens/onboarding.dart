@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/health_import.dart';
 import '../../app/providers.dart';
+import '../../data/assistant_client.dart';
 import '../../data/health_store.dart';
 import '../../domain/assistant_models.dart';
 import '../../domain/daily_log.dart';
@@ -79,6 +80,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   ObStep _step = ObStep.welcome;
   bool _saving = false;
   String? _saveError;
+  String? _numberError;
   bool _healthAvailable = false;
   bool _healthBusy = false;
   String? _healthMessage;
@@ -106,14 +108,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _move(int by) {
     final steps = _steps;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(
-      () =>
-          _step = steps[(steps.indexOf(_step) + by).clamp(0, steps.length - 1)],
-    );
+    setState(() {
+      _step = steps[(steps.indexOf(_step) + by).clamp(0, steps.length - 1)];
+      _numberError = null;
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   void _next() => _move(1);
+
+  /// Goes on, unless a number on this page cannot be right.
+  void _nextUnless(String? error) =>
+      error == null ? _next() : setState(() => _numberError = error);
+
+  Widget? get _numberProblem => _numberError == null
+      ? null
+      : Semantics(
+          liveRegion: true,
+          child: _Note.caution(title: 'Please check', text: _numberError!),
+        );
 
   Future<void> _finish() async {
     setState(() {
@@ -413,14 +426,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         title: 'Your core health history stays on this device.',
         body: 'Selenya needs permission to store the answers and logs you choose to enter. You can export or erase them from Settings.',
       ),
-      const _Summary([
-        (
+      _Summary([
+        const (
           tag: 'Local',
           color: AppColors.teal600,
           title: 'Core tracking',
           text: 'Cycle dates, symptoms, notes, and your profile are stored in Selenya’s local database.',
         ),
-        (
+        const (
           tag: 'Off',
           color: AppColors.ink500,
           title: 'Cloud account',
@@ -429,8 +442,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         (
           tag: 'Ask first',
           color: AppColors.purple500,
-          title: 'AI and health imports',
-          text: 'They remain separate and require an explicit setup or operating-system permission later.',
+          title: _healthAvailable ? 'AI and health imports' : 'AI assistant',
+          text: _healthAvailable
+              ? 'They remain separate and require an explicit setup or operating-system permission later.'
+              : 'It remains separate and works only after you set it up.',
         ),
       ]),
       if ((_draft.ageIn(_year) ?? 18) < 18)
@@ -506,10 +521,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     chapter: 'Cycle context',
     onSkip: () {
       _draft.dateConfidence = 'unknown';
+      if (_draft.cycleNumbersError != null) {
+        _draft
+          ..typicalCycleLength = '28'
+          ..typicalPeriodLength = '5';
+      }
       _next();
     },
     action: 'Continue',
-    onAction: _next,
+    onAction: () => _nextUnless(_draft.cycleNumbersError),
     children: [
       const _Question(
         eyebrow: 'Your real history beats a generic 28-day cycle',
@@ -563,6 +583,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onChanged: (value) => _draft.typicalPeriodLength = value,
         ),
       ]),
+      ?_numberProblem,
     ],
   );
 
@@ -605,13 +626,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   _StepPage _hormonalContext() => _StepPage(
     chapter: 'Cycle context',
-    onSkip: _next,
     action: 'Continue',
     onAction: _next,
     children: [
       const _Question(
         eyebrow: 'Your mode has adapted',
-        title: 'What bleeding pattern have you noticed?',
+        title: 'What changes with this method',
         body: 'Selenya can track bleeding and medication adherence, but it will pause fertile-window estimates while this method makes them unreliable.',
       ),
       const _Note(
@@ -620,11 +640,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         fill: Color(0xD1FBE8E7),
         title: 'Fertility forecast paused',
         text: 'Not a failure, this is the medically honest state for this context.',
-      ),
-      _Options.single(
-        bleedingOptions,
-        selected: _draft.bleedingPattern,
-        onTap: (id) => _edit(() => _draft.bleedingPattern = id),
       ),
     ],
   );
@@ -972,19 +987,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         single: true,
         onChanged: (values) => _edit(() => _draft.wearable = values.last),
       ),
-      const _Note(
-        icon: '↗',
-        title: 'Permission comes later',
-        text: 'Selenya explains the benefit before asking iOS or Android for health access.',
-      ),
+      if (_healthAvailable)
+        const _Note(
+          icon: '↗',
+          title: 'Permission comes later',
+          text: 'Selenya explains the benefit before asking for health access.',
+        ),
     ],
   );
 
   _StepPage _biometrics() => _StepPage(
     chapter: 'Optional measurements',
-    onSkip: _next,
+    onSkip: () {
+      if (_draft.measurementsError != null) {
+        _draft
+          ..heightCm = ''
+          ..weightKg = '';
+      }
+      _next();
+    },
     action: 'Continue',
-    onAction: _next,
+    onAction: () => _nextUnless(_draft.measurementsError),
     children: [
       const _Question(
         eyebrow: 'Your choice',
@@ -1011,6 +1034,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onChanged: (value) => _draft.weightKg = value,
         ),
       ]),
+      ?_numberProblem,
       const _Note(
         icon: '◇',
         title: 'Stored as profile context',
@@ -1052,63 +1076,74 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ],
   );
 
-  _StepPage _summary() => _StepPage(
-    chapter: 'Your map',
-    action: 'Continue to optional AI',
-    onAction: _next,
-    children: [
-      const _ArtPanel(
-        height: 146,
-        orbit: Size(250, 104),
-        label: 'Baseline assembled on this device',
-        child: Moonseed(scale: 0.83),
-      ),
-      _Question(
-        eyebrow: 'Here is what your answers actually change',
-        title:
-            '${_draft.firstName.isEmpty ? 'Your' : _draft.firstName} setup is ready to learn.',
-        body: 'No mystery score and no pretend diagnosis. Every active or paused feature has a reason.',
-      ),
-      _Summary([
-        (
-          tag: _draft.hormonal ? 'Paused' : 'Learning',
-          color: _draft.hormonal ? AppColors.ink500 : AppColors.yellow600,
-          title: 'Cycle & fertility',
-          text: _draft.forecastSummary,
+  _StepPage _summary() {
+    final pregnant = _draft.goal == 'pregnancy';
+    // A method chosen before switching to pregnancy no longer matters.
+    final paused = _draft.hormonal && !pregnant;
+    return _StepPage(
+      chapter: 'Your map',
+      action: _draft.offersAssistant(_year)
+          ? 'Continue to optional AI'
+          : 'Continue',
+      onAction: _next,
+      children: [
+        const _ArtPanel(
+          height: 146,
+          orbit: Size(250, 104),
+          label: 'Baseline assembled on this device',
+          child: Moonseed(scale: 0.83),
         ),
-        (
-          tag: 'Active',
-          color: AppColors.teal600,
-          title: 'Daily tracker',
-          text:
-              '${_draft.trackingAreas.length} areas prioritized; all other signals remain available.',
+        _Question(
+          eyebrow: 'Here is what your answers actually change',
+          title:
+              '${_draft.firstName.isEmpty ? 'Your' : _draft.firstName} setup is ready to learn.',
+          body: 'No mystery score and no pretend diagnosis. Every active or paused feature has a reason.',
         ),
-        const (
-          tag: 'Cautious',
-          color: AppColors.purple500,
-          title: 'Pattern insights',
-          text: 'Preliminary only after 2 complete cycles; stronger cards require at least 3.',
+        _Summary([
+          (
+            tag: paused ? 'Paused' : 'Learning',
+            color: paused ? AppColors.ink500 : AppColors.yellow600,
+            title: pregnant ? 'Pregnancy' : 'Cycle & fertility',
+            text: _draft.forecastSummary,
+          ),
+          (
+            tag: 'Active',
+            color: AppColors.teal600,
+            title: 'Daily tracker',
+            text:
+                '${_draft.trackingAreas.length} areas prioritized; all other signals remain available.',
+          ),
+          const (
+            tag: 'Cautious',
+            color: AppColors.purple500,
+            title: 'Pattern insights',
+            text: 'Preliminary only after 2 complete cycles; stronger cards require at least 3.',
+          ),
+          const (
+            tag: 'Local',
+            color: AppColors.teal600,
+            title: 'Health profile',
+            text: 'Stored in Selenya’s on-device database and editable from Settings.',
+          ),
+        ]),
+        const _Note(
+          text: 'Conditions and baseline symptoms only tailor caution, logging, and education. They do not generate a condition result.',
         ),
-        const (
-          tag: 'Local',
-          color: AppColors.teal600,
-          title: 'Health profile',
-          text: 'Stored in Selenya’s on-device database and editable from Settings.',
-        ),
-      ]),
-      const _Note(
-        text: 'Conditions and baseline symptoms only tailor caution, logging, and education. They do not generate a condition result.',
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   _StepPage _ai() {
     final anthropic = _draft.provider == 'anthropic';
+    final subscription = anthropic && isSubscriptionToken(_draft.apiKey);
     return _StepPage(
       chapter: 'Optional companion',
-      onSkip: _next,
+      onSkip: () {
+        if (subscription) _draft.apiKey = '';
+        _next();
+      },
       action: _draft.apiKey.trim().isEmpty ? 'Connect later' : 'Continue',
-      onAction: _next,
+      onAction: subscription ? null : _next,
       children: [
         const _Question(
           eyebrow: 'AI is separate from prediction',
@@ -1122,7 +1157,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               'Anthropic',
               // Asks for the text form, not the green emoji.
               icon: '✳\uFE0E',
-              detail: 'An API key, or a token from `claude setup-token` to use your Claude subscription.',
+              detail: 'Bring your own API key from the Anthropic console.',
             ),
             ObOption(
               'openai',
@@ -1142,16 +1177,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             spacing: 13,
             children: [
               AppField(
-                label: anthropic
-                    ? 'Anthropic API key or CLI token'
-                    : 'OpenAI project key',
+                label: anthropic ? 'Anthropic API key' : 'OpenAI project key',
                 child: TextFormField(
                   initialValue: _draft.apiKey,
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Set up later if you prefer',
+                    errorText: subscription ? subscriptionTokenMessage : null,
+                    errorMaxLines: 4,
                   ),
                   onChanged: (value) => _edit(() => _draft.apiKey = value),
                 ),
@@ -1182,7 +1217,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               Text(
                 anthropic
-                    ? 'To bill answers to a Claude subscription instead of API credits, run claude setup-token on a computer where you are signed in and paste the token here. Selenya cannot run the CLI itself from a mobile app.'
+                    ? 'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.'
                     : 'Use a dedicated project key with a spending limit. Never paste a personal or reused secret into screenshots or chat.',
                 style: AppText.sans(11, color: AppColors.ink500, height: 1.5),
               ),

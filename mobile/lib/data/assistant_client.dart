@@ -34,16 +34,12 @@ class AssistantException implements Exception {
   String toString() => 'AssistantException';
 }
 
-enum AnthropicCredential { apiKey, cliToken }
+/// Whether [key] signs in with a Claude subscription. Anthropic does not let
+/// other apps use those, so it is never saved or sent. The original did.
+bool isSubscriptionToken(String key) => key.trim().startsWith('sk-ant-oat');
 
-/// A console key goes in `x-api-key` and a token from `claude setup-token` in
-/// `Authorization`. Either is refused in the other's place.
-AnthropicCredential? anthropicCredential(String key) {
-  final trimmed = key.trim();
-  if (trimmed.startsWith('sk-ant-oat')) return AnthropicCredential.cliToken;
-  if (trimmed.startsWith('sk-ant-')) return AnthropicCredential.apiKey;
-  return null;
-}
+const subscriptionTokenMessage =
+    'This is a Claude subscription token. Anthropic only allows those in its own apps. Use an API key from console.anthropic.com instead.';
 
 String defaultModelFor(String provider) => switch (provider) {
   'anthropic' => defaultAnthropicModel,
@@ -75,7 +71,7 @@ AssistantException _statusError(
     'openai' =>
       'OpenAI rejected that key. Add a fresh project key in AI settings.',
     'openrouter' => 'OpenRouter rejected that key. Add a fresh key from openrouter.ai/keys in AI settings.',
-    _ => 'Anthropic rejected that credential. A CLI token from `claude setup-token` expires — generate a new one, or paste a console API key.',
+    _ => 'Anthropic rejected that credential. Check the API key at console.anthropic.com.',
   },
   402 => 'That account has no available credits.',
   429 => 'The provider is rate-limiting requests. Try again shortly.',
@@ -117,11 +113,13 @@ class AssistantClient {
   ) async {
     if (key.isEmpty) {
       throw const AssistantException(
-        'Add an Anthropic key or a `claude setup-token` CLI token before sending a message.',
+        'Add an Anthropic API key before sending a message.',
       );
     }
-    final kind = anthropicCredential(key);
-    if (kind == null) {
+    if (isSubscriptionToken(key)) {
+      throw const AssistantException(subscriptionTokenMessage);
+    }
+    if (!key.startsWith('sk-ant-')) {
       throw const AssistantException(
         'That does not look like an Anthropic credential (expected sk-ant-…).',
       );
@@ -129,14 +127,7 @@ class AssistantClient {
     final reply = await _post(
       'anthropic',
       Uri.https('api.anthropic.com', '/v1/messages'),
-      {
-        'anthropic-version': '2023-06-01',
-        if (kind == AnthropicCredential.cliToken) ...{
-          'authorization': 'Bearer $key',
-          'anthropic-beta': 'oauth-2025-04-20',
-        } else
-          'x-api-key': key,
-      },
+      {'anthropic-version': '2023-06-01', 'x-api-key': key},
       {
         'model': model,
         'max_tokens': 1200,

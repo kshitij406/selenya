@@ -162,3 +162,20 @@ class _PromptDialogState extends State<_PromptDialog> {
     ],
   );
 }
+
+/// Runs [save] and says so when it fails. Returns whether it worked.
+Future<bool> trySave(BuildContext context, Future<void> Function() save) async {
+  try {
+    await save();
+    return true;
+  } on Object {
+    if (context.mounted) {
+      await messageDialog(
+        context,
+        title: 'Not saved',
+        message: 'Your change could not be saved. Check that your phone has free space, then try again.',
+      );
+    }
+    return false;
+  }
+}

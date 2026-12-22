@@ -88,6 +88,9 @@ List<JsonMap> _recent(
 
 /// Every field is guarded by its explicit toggle. A new tracker field must be
 /// added to a named consent category before it can be shared.
+///
+/// Differs on purpose: the original sent the old `sex` field, which can hold a
+/// level of sex drive and misses later choices.
 JsonMap buildApprovedAssistantContext(
   AssistantContextSource source,
   AssistantConsent consent,
@@ -152,13 +155,13 @@ JsonMap buildApprovedAssistantContext(
               log.bbt != null ||
               log.opk != null ||
               log.discharge != null ||
-              log.sex != null,
+              _sex(log).isNotEmpty,
           (log) => {
             'date': log.date,
             'bbtCelsius': log.bbt == null ? null : log.bbt! / 100,
             'ovulationTest': log.opk,
             'discharge': log.discharge,
-            'intimacy': log.sex,
+            'intimacy': _sex(log).isEmpty ? null : _sex(log),
           },
         ),
       },
@@ -177,3 +180,9 @@ JsonMap buildApprovedAssistantContext(
       ),
   };
 }
+
+/// Only what says something about fertility. Never drive or other choices.
+List<String> _sex(DailyLog log) => [
+  for (final event in intimacyEventsOf(log))
+    if (event == 'protected' || event == 'unprotected') event,
+];

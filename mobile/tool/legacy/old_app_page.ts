@@ -62,6 +62,26 @@ Object.assign(window, {
       await setSecureSecret(SECURE_SECRET_KEYS.anthropicApiKey, 'sk-ant-test')
       await setSecureSecret(SECURE_SECRET_KEYS.openRouterApiKey, 'sk-or-test-é')
     },
+    /** Two days and the PIN can no longer be decrypted. Nothing else changes. */
+    async damage() {
+      const request = indexedDB.open('lunara')
+      const raw = await new Promise<IDBDatabase>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      const change = raw.transaction(['dailyLogs', 'settings'], 'readwrite')
+      const spoil = (table: string, key: string) => {
+        const store = change.objectStore(table)
+        const row = store.get(key)
+        row.onsuccess = () => store.put({ ...row.result, data: 'AAAA' + row.result.data.slice(4) })
+      }
+      const days = LOGS.slice(0, 2).map((log) => log.date)
+      for (const day of days) spoil('dailyLogs', day)
+      spoil('settings', 'pinHash')
+      await new Promise((resolve, reject) => { change.oncomplete = resolve; change.onabort = () => reject(change.error) })
+      raw.close()
+      return days.join(' ')
+    },
     async dump() {
       const secrets: Record<string, string | null> = {}
       for (const key of Object.values(SECURE_SECRET_KEYS)) secrets[key] = await getSecureSecret(key)

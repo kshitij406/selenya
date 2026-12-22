@@ -985,14 +985,14 @@
       "kind": "feature",
       "status": "in_progress",
       "stage": 2,
-      "note": "Android done (Biometrics.kt). Face ID is next, after the iPhone build works."
+      "note": "Android done (Biometrics.kt). Face ID built (Biometrics.swift), not yet tried on an iPhone."
     },
     {
       "feature": "HealthKit import (iOS only; no Android Health Connect)",
       "kind": "feature",
       "status": "not_started",
       "stage": 2,
-      "note": "Unavailable in the app until stage 2, and shown as such."
+      "note": "Postponed until after the Android release (owner, 2026-12-22). Shown as unavailable; test/app/native_services_test.dart."
     },
     {
       "feature": "Notifications (reminders incl. Complete/Snooze action wiring)",
@@ -1006,7 +1006,7 @@
       "kind": "feature",
       "status": "in_progress",
       "stage": 2,
-      "note": "Android done. The iPhone widget comes last."
+      "note": "Android done. iPhone postponed until after the Android release (owner, 2026-12-22). Shown as unavailable."
     },
     {
       "feature": "PDF export",
@@ -1032,9 +1032,9 @@
     {
       "feature": "Release: version code above 2, release signing, app icon and launch screen, iOS build",
       "kind": "feature",
-      "status": "not_started",
+      "status": "in_progress",
       "stage": 2,
-      "note": "Needs the owner. The app still has Flutter's own icon and launch screen."
+      "note": "Icon, launch screen, unsigned iPhone build and signing setup done. The upload key has not been opened: ask the owner first."
     }
   ],
   "known_bugs_to_fix": [

@@ -33,4 +33,7 @@ abstract final class SK {
   static const partnerViewerMode = 'partnerViewerMode';
   static const partnerViewerLabel = 'partnerViewerLabel';
   static const partnerLastSyncedAt = 'partnerLastSyncedAt';
+
+  /// Records of the original app that could not be read. Not in the original.
+  static const legacyUnreadable = 'legacyUnreadable';
 }

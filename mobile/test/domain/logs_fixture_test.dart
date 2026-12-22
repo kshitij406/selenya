@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
@@ -228,6 +229,53 @@ void main() {
 
     test('assistant context ${s.name}', () {
       final want = assistant['cases'][index] as Map;
+      final consent = AssistantConsent.fromJson(want['consent'] as Map);
+      final out = {...want['out'] as Map};
+      // Approved difference: only sex counts as intimacy, from the full list.
+      // The original sent `sex`, which can hold a drive level.
+      if (out['fertilityAndPregnancy'] case final Map old) {
+        List<String> sex(DailyLog log) => [
+          for (final event in log.intimacyEvents ?? [?log.sex])
+            if (event == 'protected' || event == 'unprotected') event,
+        ];
+        final days = [
+          for (final log in s.logs)
+            if (log.bbt != null ||
+                log.opk != null ||
+                log.discharge != null ||
+                sex(log).isNotEmpty)
+              log,
+        ];
+        Map<String, Object?> observation(DailyLog log) => {
+          'date': log.date,
+          if (log.bbt case final bbt?) 'bbtCelsius': bbt / 100,
+          'ovulationTest': ?log.opk,
+          'discharge': ?log.discharge,
+        };
+        // Everything else about a day is as the original sent it.
+        final shared = {for (final log in days) log.date};
+        for (final item in old['recentObservations'] as List) {
+          if (!shared.contains((item as Map)['date'])) continue;
+          expect(
+            days.map(observation),
+            contains(equals({...item}..remove('intimacy'))),
+          );
+        }
+        final recent = [...days];
+        mergeSort(recent, compare: (a, b) => a.date.compareTo(b.date));
+        out['fertilityAndPregnancy'] = {
+          ...old,
+          'recentObservations': [
+            for (final log in recent.skip(
+              recent.length > 30 ? recent.length - 30 : 0,
+            ))
+              {
+                ...observation(log),
+                if (sex(log).isNotEmpty) 'intimacy': sex(log),
+              },
+          ],
+        };
+      }
       expectJsonMatches(
         buildApprovedAssistantContext(
           AssistantContextSource(
@@ -239,9 +287,9 @@ void main() {
             pregnancyLMP: '2026-06-10',
             baselineCycleLength: s.baselineCycleLength,
           ),
-          AssistantConsent.fromJson(want['consent'] as Map),
+          consent,
         ),
-        want['out'],
+        out,
       );
     });
   }

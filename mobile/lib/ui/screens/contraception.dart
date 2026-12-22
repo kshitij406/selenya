@@ -6,8 +6,10 @@ import '../../app/providers.dart';
 import '../../domain/contraception.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/limits.dart';
 import '../../domain/taxonomy.dart';
 import '../components/basics.dart';
+import '../components/dialogs.dart';
 import '../components/health.dart';
 import '../theme.dart';
 import 'onboarding.dart' show DateRow;
@@ -65,25 +67,48 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
       return;
     }
     final days = int.tryParse(_renewal.text);
+    if (limitError('renewalDays', days) case final problem?) {
+      setState(() => _error = problem);
+      return;
+    }
     final product = _product.text.trim();
     final notes = _notes.text.trim();
-    await ref.read(storeProvider).addContraceptionRegimen({
-      'method': _method,
-      'productName': product.isEmpty ? null : product,
-      'startDate': _startDate,
-      'renewalIntervalDays': days,
-      'nextRenewalDate': days != null && days > 0
-          ? addDays(_startDate, days)
-          : null,
-      'notes': notes.isEmpty ? null : notes,
-    });
-    if (!mounted) return;
+    final store = ref.read(storeProvider);
+    final saved = await trySave(
+      context,
+      () => store.addContraceptionRegimen({
+        'method': _method,
+        'productName': product.isEmpty ? null : product,
+        'startDate': _startDate,
+        'renewalIntervalDays': days,
+        'nextRenewalDate': days != null && days > 0
+            ? addDays(_startDate, days)
+            : null,
+        'notes': notes.isEmpty ? null : notes,
+      }),
+    );
+    if (!saved || !mounted) return;
     _product.clear();
     _notes.clear();
   }
 
+  Future<void> _delete(ContraceptionRegimen entry) async {
+    final sure = await confirmDialog(
+      context,
+      title: 'Delete this entry?',
+      message:
+          '${_nameOf(entry)} will be removed from your history. This cannot be undone. If you stopped using it, choose End instead.',
+      confirm: 'Delete',
+      danger: true,
+    );
+    if (!sure || !mounted) return;
+    final store = ref.read(storeProvider);
+    await trySave(context, () => store.deleteContraceptionRegimen(entry.id));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final readOnly = ref.watch(partnerViewProvider).active;
     final today = ref.watch(todayProvider);
     final entries = ref.watch(regimensProvider).value ?? const [];
     bool ended(ContraceptionRegimen entry) =>
@@ -96,7 +121,7 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
     Widget delete(ContraceptionRegimen entry) => _ChipButton(
       'Delete',
       label: 'Delete entry',
-      onTap: () => store.deleteContraceptionRegimen(entry.id),
+      onTap: () => _delete(entry),
     );
 
     return HealthPage(
@@ -132,30 +157,38 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
                 ],
                 alignTop: true,
                 last: index == active.length - 1,
-                actions: [
-                  _ChipButton(
-                    'End',
-                    onTap: () => store.updateContraceptionRegimen(entry.id, {
-                      'endDate': today,
-                    }),
-                  ),
-                  delete(entry),
-                ],
+                actions: readOnly
+                    ? const []
+                    : [
+                        _ChipButton(
+                          'End',
+                          onTap: () => trySave(
+                            context,
+                            () => store.updateContraceptionRegimen(entry.id, {
+                              'endDate': today,
+                            }),
+                          ),
+                        ),
+                        delete(entry),
+                      ],
               ),
           ],
         ),
-        HealthPanel(
-          title: 'Add a regimen',
-          children: [
-            _form(today),
-            if (_error case final error?) _ErrorText(error),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HealthAction('Add regimen', onTap: _add),
-            ),
-          ],
-        ),
+        if (readOnly)
+          const HealthNote(partnerReadOnlyText)
+        else
+          HealthPanel(
+            title: 'Add a regimen',
+            children: [
+              _form(today),
+              if (_error case final error?) _ErrorText(error),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: HealthAction('Add regimen', onTap: _add),
+              ),
+            ],
+          ),
         if (past.isNotEmpty)
           HealthPanel(
             title: 'Past',
@@ -168,7 +201,7 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
                     '${short(entry.startDate)} – ${short(entry.endDate!)}',
                   ],
                   last: index == past.length - 1,
-                  actions: [delete(entry)],
+                  actions: [if (!readOnly) delete(entry)],
                 ),
             ],
           ),

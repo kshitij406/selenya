@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/app/providers.dart';
@@ -95,6 +96,33 @@ void main() {
     await app.start();
     expect(find.text('Enter PIN'), findsOneWidget);
     expect(find.textContaining('Use your PIN'), findsOneWidget);
+  });
+
+  testApp('an iPhone shows Apple Health and the widget as unavailable', (
+    app,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await app.seed(settings: const {SK.onboarded: '1'});
+      await app.start();
+      await app.tap(find.bySemanticsLabel('Settings').last);
+      // Those three rows, biometrics (none here) and partner sharing.
+      expect(find.text('Unavailable'), findsNWidgets(5));
+      for (final row in [
+        'Import period history from Apple Health',
+        'Import other Apple Health data',
+      ]) {
+        await app.tap(find.text(row));
+        expect(
+          find.text('Apple Health import is not available in this version.'),
+          findsWidgets,
+        );
+      }
+      await app.tap(find.text('Home-screen widget'));
+      expect(app.tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testApp('deleting all data empties the widget', (app) async {

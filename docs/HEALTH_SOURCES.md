@@ -6,8 +6,9 @@ the rules or content (see `TODO.md`).
 
 ## Prediction reasoning
 
-Code: `app/src/engine/cycle.ts` (ported core), `cycleForecast.ts`
-(display forecast), `predictionContext.ts` (suppress/widen policy).
+Code, in `mobile/lib/domain/engine/`: `cycle.dart` (ported core),
+`cycle_forecast.dart` (display forecast), `prediction_context.dart`
+(suppress/widen policy).
 
 - **No universal 28-day cycle.** Cycle length varies within and between people
   ([Bull et al., npj Digital Medicine](https://www.nature.com/articles/s41746-019-0152-7)),
@@ -39,7 +40,7 @@ Code: `app/src/engine/cycle.ts` (ported core), `cycleForecast.ts`
 
 ## Safety routing
 
-`app/src/engine/safety.ts` returns routine, same-day or emergency guidance for a
+`mobile/lib/domain/engine/safety.dart` returns routine, same-day or emergency guidance for a
 few explicit combinations. A no-match is never reassurance.
 
 | Source id | Covers | Source |
@@ -62,6 +63,6 @@ few explicit combinations. A no-match is never reassurance.
 The prediction core is ported from
 [Mensinator](https://github.com/EmmaTellblom/Mensinator) (MIT). Kotlin
 truncation quirks are kept on purpose so fixtures stay comparable. The
-tracker taxonomy (`app/src/db/taxonomy.ts`) was rebuilt from observing public
+tracker taxonomy (`mobile/lib/domain/taxonomy.dart`) was rebuilt from observing public
 tracker apps; icons are emoji placeholders. Selenya does not reuse any other
 app's branding, copy, illustrations or models.

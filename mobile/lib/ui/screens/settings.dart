@@ -22,6 +22,7 @@ import '../components/dialogs.dart';
 import '../theme.dart';
 import 'onboarding.dart' show DateRow;
 import 'reminder_settings.dart';
+import '../../data/legacy_migration.dart';
 import 'settings_actions.dart';
 import 'support_prompt.dart';
 
@@ -127,6 +128,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) setState(() => _busy = false);
     if (message != null) _say(message);
   }
+
+  /// For what may not change while the phone shows someone else's data.
+  Future<void> _runEdit(
+    Future<String?> Function() action, {
+    required String failure,
+  }) async => ref.read(partnerViewProvider).active
+      ? _say(partnerReadOnlyText)
+      : _run(action, failure: failure);
 
   Future<void> _togglePin(bool hasPin) => _run(() async {
     final store = ref.read(storeProvider);
@@ -251,6 +260,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }, failure: 'Restore failed.');
 
+  Future<void> _stopSharing() => _run(() async {
+    await ref.read(relayProvider).stopSharing(ref.read(storeProvider));
+    return 'The shared copy was deleted.';
+  }, failure: 'The shared copy could not be deleted.');
+
   Future<void> _erase() async {
     final sure = await confirmDialog(
       context,
@@ -372,6 +386,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final facts = ref.watch(deviceFactsProvider).value;
     final hasPin = settings[SK.pinHash] != null;
+    final sharing = (settings[SK.partnerShareCode] ?? '').isNotEmpty;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return AppPage(
       controller: widget.scroll,
@@ -393,6 +408,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _personalizeSection(settings, profile, ios: ios),
         SettingsSection(
           title: 'Privacy & lock',
+          text:
+              'While a PIN is on, the app switcher does not show your pages.'
+              '${ios ? '' : ' On Android 12 and older, this also blocks screenshots.'}',
           rows: [
             (
               title: 'PIN lock',
@@ -446,12 +464,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: 'Partner sharing',
           text:
               'Partner sharing is not available in this version. '
-              '${(settings[SK.partnerShareCode] ?? '').isEmpty ? '' : 'Your existing sharing code is kept, but nothing new is sent. '}'
+              '${sharing ? 'Nothing new is sent, but the copy you shared earlier may still be on the backup server. ' : ''}'
               'To share your history, export an encrypted file instead.',
-          rows: const [
-            (title: 'Partner sharing', detail: 'Unavailable', onTap: null),
+          rows: [
+            const (
+              title: 'Partner sharing',
+              detail: 'Unavailable',
+              onTap: null,
+            ),
+            if (sharing)
+              (
+                title: 'Delete the shared copy',
+                detail: '›',
+                onTap: _stopSharing,
+              ),
           ],
         ),
+        ?_leftBehindSection(settings),
         ReminderSettings(onMessage: _say),
         _assistantSection(settings, facts),
         SettingsSection(
@@ -470,6 +499,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  /// Old records that could not be read when the data moved.
+  Widget? _leftBehindSection(Map<String, String> settings) {
+    final records = leftBehind(settings);
+    if (records.isEmpty) return null;
+    return SettingsSection(
+      title: 'Records left behind',
+      text:
+          '${describeUnreadable(records)} They are still in the old copy on this phone. '
+          'Uninstalling Selenya or clearing its storage would delete that copy.',
+      textFirst: true,
+      rows: [
+        (
+          title: 'Try to read them again',
+          detail: '›',
+          onTap: () => _run(() async {
+            final result = await retryLeftBehind(
+              ref.read(storeProvider),
+              ref.read(vaultProvider),
+              ref.read(legacyDataProvider),
+            );
+            return switch (result) {
+              (recovered: 0, remaining: _) =>
+                'They still cannot be read. Nothing changed.',
+              (recovered: final count, remaining: 0) =>
+                'Everything was recovered: $count ${count == 1 ? 'record' : 'records'}.',
+              (:final recovered, :final remaining) =>
+                'Recovered $recovered. $remaining still cannot be read.',
+            };
+          }, failure: 'The old copy could not be opened. Nothing changed.'),
+        ),
+      ],
+    );
+  }
+
   Widget _goalSection(Map<String, String> settings, HealthProfile profile) =>
       SettingsSection(
         title: 'Goal',
@@ -479,7 +542,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: label,
               last: goal == goalLabels.keys.last,
               selected: profile.primaryGoal == goal,
-              onTap: () => _run(
+              onTap: () => _runEdit(
                 () => setGoal(
                   ref.read(storeProvider),
                   profile,
@@ -593,7 +656,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Update pregnancy timeline',
             color: AppColors.rose700,
             trailing: _detail('Save'),
-            onTap: () => _run(() async {
+            onTap: () => _runEdit(() async {
               final message = await setPregnancyDate(
                 ref.read(storeProvider),
                 method,

@@ -46,6 +46,10 @@ class HealthStore {
   final SecureVault _vault;
   Future<AesGcmSecretKey>? _pendingKey;
 
+  /// Goes up when everything is deleted. A record sealed before that must not
+  /// be written after it, because its key is gone.
+  int _erasures = 0;
+
   static String _now() => jsIsoString(DateTime.now());
 
   Future<AesGcmSecretKey> _key() =>
@@ -128,7 +132,9 @@ class HealthStore {
 
   /// Writes every record or none of them.
   Future<void> putAll(Map<RecordKind, List<JsonMap>> records) async {
+    final erasures = _erasures;
     final rows = await _sealAll(records);
+    if (erasures != _erasures) throw StateError('Deleted while saving');
     await _db.batch(
       (batch) => batch.insertAllOnConflictUpdate(_db.encryptedRecords, rows),
     );
@@ -146,25 +152,42 @@ class HealthStore {
   static const _legacyMilestone = 'legacy-web-data';
 
   /// How moving the original's data ended, or null if that is still to do.
-  Future<String?> legacyOutcome() async =>
-      (await (_db.select(_db.milestones)
-                ..where((row) => row.name.equals(_legacyMilestone)))
-              .getSingleOrNull())
-          ?.outcome;
+  Future<String?> legacyOutcome() => milestone(_legacyMilestone);
 
-  Future<void> setLegacyOutcome(String outcome) => _db
+  Future<void> setLegacyOutcome(String outcome) =>
+      setMilestone(_legacyMilestone, outcome);
+
+  static const _updateNotice = 'update-notice';
+
+  /// Whether to say what is different from the original app.
+  Future<bool> updateNoticeDue() async =>
+      await legacyOutcome() == 'moved' &&
+      await milestone(_updateNotice) == null;
+
+  Future<void> updateNoticeDone() => setMilestone(_updateNotice, 'done');
+
+  /// Something this installation has done once. Never holds health data.
+  Future<String?> milestone(String name) async => (await (_db.select(
+    _db.milestones,
+  )..where((row) => row.name.equals(name))).getSingleOrNull())?.outcome;
+
+  Future<void> setMilestone(String name, String outcome) => _db
       .into(_db.milestones)
-      .insertOnConflictUpdate(
-        Milestone(name: _legacyMilestone, outcome: outcome),
-      );
+      .insertOnConflictUpdate(Milestone(name: name, outcome: outcome));
 
-  /// Makes [records] the only content of the database, or changes nothing.
-  Future<void> replaceAll(Map<RecordKind, List<JsonMap>> records) async {
+  Future<JsonMap?> record(RecordKind kind, String id) => _get(kind, id);
+
+  /// Makes [records] the only content of the database, or changes nothing. Does
+  /// nothing if another start of the app has finished the move, because the
+  /// user may have added to it since. Returns whether it wrote.
+  Future<bool> replaceAll(Map<RecordKind, List<JsonMap>> records) async {
     // Sealed first: the transaction then only writes.
     final rows = await _sealAll(records);
-    await _db.transaction(() async {
+    return _db.transaction(() async {
+      if (await legacyOutcome() != null) return false;
       await _db.delete(_db.encryptedRecords).go();
       await _db.batch((batch) => batch.insertAll(_db.encryptedRecords, rows));
+      return true;
     });
   }
 
@@ -177,7 +200,10 @@ class HealthStore {
   Future<void> eraseEverything() async {
     await _db.delete(_db.encryptedRecords).go();
     await _vault.clear();
+    _erasures++;
     _pendingKey = null;
+    // Anything saved in the meantime, which nothing can open any more.
+    await _db.delete(_db.encryptedRecords).go();
   }
 
   Future<void> close() => _db.close();

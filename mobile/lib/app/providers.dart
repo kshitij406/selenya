@@ -141,6 +141,13 @@ final partnerViewProvider = Provider<({bool active, String label})>((ref) {
   return (active: true, label: label.isEmpty ? 'your partner\'s' : label);
 });
 
+final pinSetProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider).value?[SK.pinHash] != null,
+);
+
+const partnerReadOnlyText =
+    'This phone shows someone else’s data, so it can only be read here.';
+
 /// Onboarding and lock state, which decide what the app may show.
 class Session extends Notifier<({bool onboarded, bool locked})> {
   @override
@@ -184,19 +191,34 @@ class MovingData extends Notifier<bool> {
 
 final movingDataProvider = NotifierProvider<MovingData, bool>(MovingData.new);
 
+/// The unreadable records the user agreed to leave behind.
+class LeaveOut extends Notifier<List<UnreadableRecord>> {
+  @override
+  List<UnreadableRecord> build() => const [];
+  void accept(List<UnreadableRecord> records) => state = records;
+}
+
+final leaveOutProvider = NotifierProvider<LeaveOut, List<UnreadableRecord>>(
+  LeaveOut.new,
+);
+
 /// Moves the original app's data over if that is still to do, then opens the
 /// database and decides the first screen. Fails when the data cannot be moved
 /// or opened, so the app never looks empty when it is not.
 final startupProvider = FutureProvider<void>((ref) async {
   final store = ref.watch(storeProvider);
+  await ref.watch(deviceProvider).clearTemporaryFiles();
   await migrateLegacyData(
     store,
     ref.watch(vaultProvider),
     ref.watch(legacyDataProvider),
     onStart: ref.read(movingDataProvider.notifier).begin,
+    leaveOut: ref.read(leaveOutProvider),
   );
   final settings = await store.settings();
   await store.ensureHealthProfile();
+  // Someone who starts with setup has nothing to compare with.
+  if (settings[SK.onboarded] != '1') await store.updateNoticeDone();
   // Keep these loaded, so no screen starts empty and the lock can check the PIN.
   ref
     ..listen(settingsProvider, (_, _) {})
