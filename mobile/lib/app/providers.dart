@@ -55,6 +55,10 @@ final widgetServiceProvider = Provider<WidgetService>(
   (ref) => const UnavailableWidgets(),
 );
 
+final reportsProvider = Provider<ReportService>(
+  (ref) => const UnavailableReports(),
+);
+
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// The device's calendar date. Moves on at midnight and when the app resumes.

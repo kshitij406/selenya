@@ -8,12 +8,23 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/setting_keys.dart';
 import '../ui/components/app_tab_bar.dart';
 import '../ui/components/basics.dart';
+import '../ui/screens/article.dart';
+import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
+import '../ui/screens/contraception.dart';
+import '../ui/screens/cycle_report.dart';
+import '../ui/screens/doctor_report.dart';
+import '../ui/screens/graphs.dart';
+import '../ui/screens/insights.dart';
 import '../ui/screens/log_sheet.dart';
 import '../ui/screens/onboarding.dart';
+import '../ui/screens/perimenopause.dart';
+import '../ui/screens/pregnancy.dart';
 import '../ui/screens/settings.dart';
 import '../ui/screens/support_prompt.dart';
 import '../ui/screens/today.dart';
+import '../ui/screens/trackers.dart';
+import '../ui/screens/ttc.dart';
 import '../ui/theme.dart';
 import 'providers.dart';
 
@@ -75,21 +86,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => _Tabs(shell: shell),
         branches: [
           tab(Routes.today, (scroll) => TodayScreen(scroll: scroll)),
-          tab(Routes.insights, (_) => const _Pending('Insights')),
-          tab(Routes.graphs, (_) => const _Pending('Trends')),
+          tab(Routes.insights, (scroll) => InsightsScreen(scroll: scroll)),
+          tab(Routes.graphs, (scroll) => GraphsScreen(scroll: scroll)),
           tab(Routes.settings, (scroll) => SettingsScreen(scroll: scroll)),
         ],
       ),
       page(Routes.calendar, (_) => const CalendarScreen()),
-      page(Routes.cycleReport, (_) => const _PendingOverlay('Cycle report')),
-      page(Routes.ttc, (_) => const _PendingOverlay('TTC daily guide')),
-      page(Routes.pregnancy, (_) => const _PendingOverlay('Pregnancy')),
-      page(Routes.perimenopause, (_) => const _PendingOverlay('Perimenopause')),
-      page(Routes.trackers, (_) => const _PendingOverlay('Daily trackers')),
-      page(Routes.contraception, (_) => const _PendingOverlay('Contraception')),
-      page(Routes.assistant, (_) => const _PendingOverlay('Selenya AI')),
-      page(Routes.doctorReport, (_) => const _PendingOverlay('Doctor report')),
-      page('/article/:slug', (_) => const _PendingOverlay('Article')),
+      page(Routes.cycleReport, (_) => const CycleReportScreen()),
+      page(Routes.ttc, (_) => const TtcScreen()),
+      page(Routes.pregnancy, (_) => const PregnancyScreen()),
+      page(Routes.perimenopause, (_) => const PerimenopauseScreen()),
+      page(Routes.trackers, (_) => const TrackersScreen()),
+      page(Routes.contraception, (_) => const ContraceptionScreen()),
+      page(Routes.assistant, (_) => const AssistantScreen()),
+      page(Routes.doctorReport, (_) => const DoctorReportScreen()),
+      page(
+        '/article/:slug',
+        (state) => ArticleScreen(slug: state.pathParameters['slug']!),
+      ),
     ],
   );
   ref.onDispose(router.dispose);
@@ -154,26 +168,4 @@ class _TabsState extends ConsumerState<_Tabs> {
       ),
     );
   }
-}
-
-/// Holds the place of a screen that milestone 6 ports.
-class _Pending extends StatelessWidget {
-  const _Pending(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => AppPage(
-    children: [
-      PageTitleBlock(title: title, text: 'This screen is not ported yet.'),
-    ],
-  );
-}
-
-class _PendingOverlay extends StatelessWidget {
-  const _PendingOverlay(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => OverlayPage(
-    title: title,
-    child: Text('This screen is not ported yet.', style: AppText.muted),
-  );
 }

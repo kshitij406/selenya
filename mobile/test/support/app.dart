@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selenya/app/app.dart';
 import 'package:selenya/app/providers.dart';
+import 'package:selenya/app/router.dart';
 import 'package:selenya/data/database.dart';
 import 'package:selenya/data/health_store.dart';
 import 'package:selenya/domain/daily_log.dart';
@@ -106,6 +107,27 @@ class TestApp {
     await tester.ensureVisible(finder);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(finder);
+    await settle();
+  }
+
+  /// Opens a page such as [Routes.ttc] on top of Today.
+  Future<void> open(String route) async {
+    unawaited(container.read(routerProvider).push(route));
+    await settle();
+  }
+
+  /// Saves what is on screen when run with `--update-goldens
+  /// --dart-define=SHOTS=C:/some/folder`. Does nothing otherwise.
+  Future<void> shot(String name, {double height = 915}) async {
+    const folder = String.fromEnvironment('SHOTS');
+    if (folder.isEmpty) return;
+    tester.view.physicalSize = Size(412, height);
+    await settle();
+    await expectLater(
+      find.byType(SelenyaApp),
+      matchesGoldenFile(Uri.file('$folder/$name.png', windows: true)),
+    );
+    tester.view.physicalSize = const Size(412, 915);
     await settle();
   }
 

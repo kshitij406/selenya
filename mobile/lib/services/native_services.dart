@@ -1,5 +1,5 @@
 // Platform features that stage 2 connects: biometrics, Apple Health,
-// notifications and home screen widgets. Until then the app uses the
+// notifications, home screen widgets and report printing. Until then the app uses the
 // `Unavailable…` versions, which report themselves as unavailable.
 import '../domain/engine/reminders.dart';
 import '../domain/health_import.dart';
@@ -96,6 +96,25 @@ abstract interface class NotificationService {
 abstract interface class WidgetService {
   Future<bool> available();
   Future<void> publish(CycleWidgetSnapshot snapshot);
+}
+
+/// Prints a report or shares it as a PDF, through the system's own screens.
+abstract interface class ReportService {
+  bool get available;
+  Future<void> print(String title);
+  Future<void> share(String title);
+}
+
+class UnavailableReports implements ReportService {
+  const UnavailableReports();
+  @override
+  bool get available => false;
+  @override
+  Future<void> print(String title) =>
+      throw UnsupportedError('Reports cannot be printed in this version.');
+  @override
+  Future<void> share(String title) =>
+      throw UnsupportedError('Reports cannot be shared in this version.');
 }
 
 class UnavailableBiometrics implements BiometricService {
