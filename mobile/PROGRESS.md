@@ -53,3 +53,17 @@ Write a script under `app/` that runs the TypeScript `engine/`, `lib/` (dates, a
 `db/taxonomy.ts` and `content/` over many inputs and saves JSON fixtures in `mobile/test/fixtures/`
 (include `estimateAudit.test.ts` histories, leap days, DST, short/long cycles, missing logs, pregnancy and perimenopause);
 then port the Dart code and tests to reproduce them.
+
+## Milestone 2 — domain logic (in progress, done by the orchestrator, not a subagent)
+
+Fixture pipeline:
+- `app/scripts/fixtures/` holds the exporter. `scenarios.ts` copies the seeded generator from `estimateAudit.test.ts` (360 histories) and adds hand-made edge cases (leap days, DST, stale history, baseline clamp, luteal).
+- Regenerate with `cd app && npx vitest run --config scripts/fixtures/vitest.config.ts`. That config only includes `*.export.ts`, so the app's `pnpm test` count stays 27 files / 210 tests.
+- The JSON is written compact to `mobile/test/fixtures/<module>.json`, and each module gets a `test/domain/<module>_fixture_test.dart` that replays it.
+- JS number semantics live in `lib/domain/js_math.dart`. Use `jsRound` for `Math.round` (halves round toward +∞) and `jsTrunc` for `Math.trunc`. Never use Dart's `round()` in domain code.
+
+Status:
+- [x] engine/cycle.ts → lib/domain/engine/cycle.dart (380 fixture cases pass)
+- [ ] port engine/cycle.test.ts as Dart unit tests
+- [ ] engine/cycleForecast, stats, patterns, predictionContext, perimenopause, pregnancyDating, ttc, safety, reminders, reminderPreferences
+- [ ] lib/dateRange, lib/assistantContext, lib/assistant (safety parts), db/taxonomy, content/* (copy text word for word)
