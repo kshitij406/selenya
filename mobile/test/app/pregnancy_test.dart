@@ -141,12 +141,51 @@ void main() {
     expect(await _saved(app), '["contact-care"]');
   });
 
-  testApp('as in the original, saved ticks are not shown again', (app) async {
+  testApp('saved ticks are shown again and kept when one is added', (
+    app,
+  ) async {
     await _open(app, settings: {..._settings, _key: '["history"]'});
     await app.tap(find.text('Checklist'));
-    expect(find.text('0% complete'), findsOneWidget);
+    expect(find.text('6% complete'), findsOneWidget);
     await app.tap(find.text('Review screening choices'));
-    expect(await _saved(app), '["screening-options"]');
+    expect(find.text('13% complete'), findsOneWidget);
+    expect(await _saved(app), '["history","screening-options"]');
+
+    // On the next visit too.
+    await app.tap(find.bySemanticsLabel('Close pregnancy guide'));
+    await app.open(Routes.pregnancy);
+    await app.tap(find.text('Checklist'));
+    expect(find.text('13% complete'), findsOneWidget);
+  });
+
+  testApp('two quick ticks are both saved', (app) async {
+    await _open(app);
+    await app.tap(find.text('Checklist'));
+    await app.tester.ensureVisible(find.text('Review screening choices'));
+    await app.tester.pump(const Duration(milliseconds: 300));
+    final others = find.text('Contact a prenatal-care professional');
+    await app.tester.tap(find.text('Review screening choices'));
+    await app.tester.ensureVisible(others);
+    await app.tester.pump();
+    await app.tester.tap(others);
+    await app.settle();
+    expect(await _saved(app), '["screening-options","contact-care"]');
+  });
+
+  testApp('a damaged or unknown saved tick breaks nothing', (app) async {
+    await _open(app, settings: {..._settings, _key: 'not json'});
+    await app.tap(find.text('Checklist'));
+    expect(find.text('0% complete'), findsOneWidget);
+    await app.tester.runAsync(
+      () => app.store.setSetting(_key, '["history","from-the-future",3]'),
+    );
+    await app.settle();
+    expect(find.text('6% complete'), findsOneWidget);
+    await app.tap(find.text('Review screening choices'));
+    expect(
+      await _saved(app),
+      '["history","from-the-future","screening-options"]',
+    );
   });
 
   testApp('questions open and link to their sources', (app) async {

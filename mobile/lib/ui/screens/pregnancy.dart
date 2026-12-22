@@ -25,6 +25,17 @@ const _datingReferenceLabels = {
   'ivf-day-5': 'Day-5 embryo-transfer date',
 };
 
+/// Ticked item ids in the order they were ticked. Also holds ids this version
+/// does not know.
+Set<String> _savedTicks(String? json) {
+  try {
+    final saved = jsonDecode(json ?? '[]');
+    return {if (saved is List) ...saved.whereType<String>()};
+  } on FormatException {
+    return {};
+  }
+}
+
 enum _Tab {
   week('This week'),
   checklist('Checklist'),
@@ -45,17 +56,14 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
   var _tab = _Tab.week;
   int? _selectedWeek;
 
-  // The original never shows the saved ticks again: the list starts empty on
-  // each visit, and the first tick replaces what was saved.
-  final _completed = <String>{};
-
-  void _toggle(String id) {
-    setState(() {
-      if (!_completed.remove(id)) _completed.add(id);
+  /// Reads the saved list again before changing it, so nothing saved is lost.
+  Future<void> _toggle(String id) {
+    final store = ref.read(storeProvider);
+    return store.transaction(() async {
+      final ticks = _savedTicks(await store.setting(_checklistKey));
+      if (!ticks.remove(id)) ticks.add(id);
+      await store.setSetting(_checklistKey, jsonEncode(ticks.toList()));
     });
-    ref
-        .read(storeProvider)
-        .setSetting(_checklistKey, jsonEncode(_completed.toList()));
   }
 
   @override
@@ -234,10 +242,12 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
   }
 
   List<Widget> _checklist() {
-    final total = pregnancyChecklists.expand((group) => group.items).length;
-    final completion = total == 0
-        ? 0
-        : (_completed.length / total * 100).round();
+    final ticks = _savedTicks(
+      ref.watch(settingsProvider).requireValue[_checklistKey],
+    );
+    final items = pregnancyChecklists.expand((group) => group.items);
+    final done = items.where((item) => ticks.contains(item.id)).length;
+    final completion = (done / items.length * 100).round();
     return [
       HealthPanel(
         children: [
@@ -261,7 +271,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
             for (final item in group.items)
               _CheckRow(
                 item: item,
-                checked: _completed.contains(item.id),
+                checked: ticks.contains(item.id),
                 last: item == group.items.last,
                 onTap: () => _toggle(item.id),
               ),
