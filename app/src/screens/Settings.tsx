@@ -957,26 +957,24 @@ export function Settings() {
               <span className="muted">{capabilityBusy ? 'Working…' : 'Up to 2 years ›'}</span>
             </button>
           )}
-          <button className="setting-row" disabled={capabilityBusy} onClick={syncHealthData}>
-            <span>
-              {health?.platform === 'healthkit'
-                ? 'Import other Apple Health data'
-                : health?.platform === 'health-connect'
-                  ? 'Import from Health Connect'
-                  : 'Health data import'}
-            </span>
-            <span className="muted">
-              {capabilityBusy
-                ? 'Working…'
-                : health?.available
-                  ? health.authorization === 'granted'
-                    ? 'Connected ›'
-                    : health.authorization === 'requested'
-                      ? 'Requested ›'
-                      : 'Connect ›'
-                  : 'Unavailable'}
-            </span>
-          </button>
+          {nativePlatform === 'ios' && (
+            <button className="setting-row" disabled={capabilityBusy} onClick={syncHealthData}>
+              <span>
+                {health?.platform === 'healthkit' ? 'Import other Apple Health data' : 'Health data import'}
+              </span>
+              <span className="muted">
+                {capabilityBusy
+                  ? 'Working…'
+                  : health?.available
+                    ? health.authorization === 'granted'
+                      ? 'Connected ›'
+                      : health.authorization === 'requested'
+                        ? 'Requested ›'
+                        : 'Connect ›'
+                    : 'Unavailable'}
+              </span>
+            </button>
+          )}
           <div className="setting-row static-row">
             <span>Home-screen widget</span>
             <span className="muted">
