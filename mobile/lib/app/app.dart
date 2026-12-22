@@ -70,7 +70,14 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   Widget build(BuildContext context) {
     final startup = ref.watch(startupProvider);
     if (startup.isLoading) {
-      return _app(home: const LoadingPage(label: 'Loading Selenya'));
+      return _app(
+        home: ref.watch(movingDataProvider)
+            ? const LoadingPage(
+                label: 'Moving your data to the new version',
+                visible: true,
+              )
+            : const LoadingPage(label: 'Loading Selenya'),
+      );
     }
     if (startup.error case final error?) {
       return _app(

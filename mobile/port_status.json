@@ -1018,16 +1018,16 @@
     {
       "feature": "OpenRouter OAuth callback links",
       "kind": "feature",
-      "status": "not_started",
+      "status": "not_applicable",
       "stage": 2,
-      "note": "Not offered in the app until stage 2. People paste their own OpenRouter key."
+      "note": "Owner decision: not ported. No client code opens or handles these links."
     },
     {
       "feature": "Move existing users' data from the original's WebView database",
       "kind": "feature",
-      "status": "not_started",
+      "status": "verified",
       "stage": 2,
-      "note": "The new app opens the old database key, but does not read the old records yet. Must be done before release."
+      "note": "mobile/lib/data/legacy_migration.dart, LegacyWebData.kt. test/data/legacy_migration_test.dart, tool/legacy/run.sh and failures.sh on the emulator."
     },
     {
       "feature": "Release: version code above 2, release signing, app icon and launch screen, iOS build",
@@ -1079,6 +1079,18 @@
       "milestone": 3,
       "status": "verified",
       "test": "mobile/test/data/transfer_test.dart: \"restores a cloud backup the old app cannot restore\""
+    },
+    {
+      "fix": "Pregnancy checklist ticks are shown again and kept when one is added",
+      "stage": 2,
+      "status": "verified",
+      "test": "mobile/test/app/pregnancy_test.dart"
+    },
+    {
+      "fix": "Contraception history is in exports and backups; files without it change nothing",
+      "stage": 2,
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart, group \"contraception history\""
     }
   ]
 }

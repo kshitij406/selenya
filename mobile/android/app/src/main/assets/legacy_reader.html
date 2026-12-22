@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
+<script>
+// Hands every row of the original app's database to LegacyWebData.kt as stored,
+// which is encrypted. Read-only. Old syntax on purpose: the WebView may be old.
+(function () {
+  var app = window.SelenyaLegacy
+  var CHUNK = 200
+
+  function fail(step, error) {
+    app.failed(step + ':' + ((error && error.name) || 'unknown'))
+  }
+
+  function readAll(db) {
+    var tables = [].slice.call(db.objectStoreNames)
+    if (!tables.length) return app.done(db.version, '{}')
+    var counts = {}
+    // One transaction, so all tables are from the same moment.
+    var transaction = db.transaction(tables, 'readonly')
+    transaction.onabort = function () { fail('read', transaction.error) }
+    transaction.oncomplete = function () { app.done(db.version, JSON.stringify(counts)) }
+    tables.forEach(function (table) {
+      var store = transaction.objectStore(table)
+      store.count().onsuccess = function (event) { counts[table] = event.target.result }
+      store.getAll().onsuccess = function (event) {
+        var rows = event.target.result
+        for (var i = 0; i < rows.length; i += CHUNK) {
+          app.rows(table, JSON.stringify(rows.slice(i, i + CHUNK)))
+        }
+      }
+    })
+  }
+
+  try {
+    var missing = false
+    // No version number, so an existing database is never upgraded.
+    var request = indexedDB.open('lunara')
+    request.onupgradeneeded = function () {
+      missing = true
+      request.transaction.abort()
+    }
+    request.onerror = function (event) {
+      event.preventDefault()
+      if (missing) app.missing()
+      else fail('open', request.error)
+    }
+    request.onsuccess = function () {
+      try { readAll(request.result) } catch (error) { fail('read', error) }
+    }
+  } catch (error) {
+    fail('start', error)
+  }
+})()
+</script>

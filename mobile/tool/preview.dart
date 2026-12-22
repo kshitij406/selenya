@@ -16,6 +16,7 @@ import 'package:selenya/data/database.dart';
 import 'package:selenya/data/health_store.dart';
 import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/services/legacy_data.dart';
 import 'package:selenya/services/secure_vault.dart';
 
 class _Vault implements SecureVault {
@@ -36,6 +37,14 @@ class _Vault implements SecureVault {
   Future<void> clear() async => _secrets.clear();
 }
 
+class _NoLegacyData implements LegacyDataSource {
+  const _NoLegacyData();
+  @override
+  Future<bool> exists() async => false;
+  @override
+  Future<LegacyDatabase?> read() async => null;
+}
+
 Future<void> main() async {
   assert(kDebugMode);
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,6 +62,7 @@ Future<void> main() async {
     overrides: [
       vaultProvider.overrideWithValue(vault),
       storeProvider.overrideWithValue(store),
+      legacyDataProvider.overrideWithValue(const _NoLegacyData()),
       clockProvider.overrideWithValue(() => now),
     ],
   );

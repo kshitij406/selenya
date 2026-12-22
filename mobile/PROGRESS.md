@@ -300,3 +300,30 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 - New `test/app/today_modes_test.dart`: Today in the other three modes, and the support prompt appearing once.
 - The PIN tests sometimes failed on a busy machine because their helper waited for a text the page never shows. Fixed in the test.
 - The release build is signed with the debug key, as set up in milestone 1. No keystore was touched.
+
+# Stage 2: integrate and release
+
+Spec: `.prompts/4-integrate-and-release.md` (untracked, local only), plus the owner's additions of 2026-12-22: carry over checklist ticks
+and contraception history, fix those two bugs right after milestone 1, replace the icon and launch screen in milestone 5, leave the other
+known bugs, skip visual polish.
+
+## Milestone 1: Moving the original app's data (Android)
+
+- `LegacyWebData.kt` opens a hidden WebView on `https://localhost/selenya-legacy-reader.html`, which it serves itself from
+  `assets/legacy_reader.html`. Every other request gets a 404, so nothing reaches the network. The page reads the IndexedDB database
+  `lunara` in one read-only transaction and hands the rows over still encrypted. The address is Capacitor's default (`CapConfig.java`), and
+  the original never set another one.
+- `lib/data/legacy_migration.dart` decrypts with the existing key, replaces the new database's content in one transaction, reads
+  everything back and compares it, and only then marks the move as done (`Milestones` table). Until then the app opens nothing else, so a
+  killed run simply starts again.
+- All six tables are moved. `cycles` was never encrypted or written to by the original, but is kept anyway. Versions 1 and 2 of
+  the old database and rows from before encryption work too.
+- The secrets (database key, AI keys) stay where they are: both apps use the same vault.
+- The old database is only read and is never deleted in this release. After "Delete all data" it stays on the phone as ciphertext whose
+  key is gone. Rows from before encryption would stay readable, but every version on Play encrypted them.
+- "Delete all data" keeps the mark, or the next start would bring the deleted data back.
+- If database files exist but hold no database, the app reports a failure instead of starting empty.
+- iOS is not migrated: the original was never released there.
+
+Tests: `test/data/legacy_migration_test.dart` replays `test/fixtures/legacyDatabase.json`, which the original app wrote on an
+emulator. `tool/legacy/run.sh` does the whole update on an emulator, `tool/legacy/failures.sh` the failure cases.

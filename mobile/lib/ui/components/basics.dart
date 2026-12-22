@@ -161,13 +161,35 @@ class BrandTile extends StatelessWidget {
 
 /// The quiet full-page wait state.
 class LoadingPage extends StatelessWidget {
-  const LoadingPage({super.key, required this.label});
+  const LoadingPage({super.key, required this.label, this.visible = false});
   final String label;
+
+  /// Shows [label] as well. Otherwise only screen readers get it.
+  final bool visible;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: label,
-    child: const PaperBackground(child: Center(child: SelenyaMark(size: 64))),
+    label: visible ? null : label,
+    child: PaperBackground(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 20,
+          children: [
+            const SelenyaMark(size: 64),
+            if (visible)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: AppText.muted,
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

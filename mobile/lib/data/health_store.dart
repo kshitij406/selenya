@@ -20,7 +20,11 @@ enum RecordKind {
   settings('key'),
   contentBookmarks('slug'),
   healthProfiles('id'),
-  contraceptionRegimens('id');
+  contraceptionRegimens('id'),
+
+  /// Defined by the original app, which never wrote to it. Kept so that moving
+  /// its data over leaves nothing behind.
+  cycles('startDate');
 
   const RecordKind(this.keyField);
   final String keyField;
@@ -116,12 +120,15 @@ class HealthStore {
     _db.encryptedRecords,
   )..where((row) => row.kind.equals(kind.name) & row.id.equals(id))).go();
 
+  Future<List<EncryptedRow>> _sealAll(Map<RecordKind, List<JsonMap>> records) =>
+      Future.wait([
+        for (final MapEntry(key: kind, value: items) in records.entries)
+          for (final item in items) _seal(kind, item),
+      ]);
+
   /// Writes every record or none of them.
   Future<void> putAll(Map<RecordKind, List<JsonMap>> records) async {
-    final rows = await Future.wait([
-      for (final MapEntry(key: kind, value: items) in records.entries)
-        for (final item in items) _seal(kind, item),
-    ]);
+    final rows = await _sealAll(records);
     await _db.batch(
       (batch) => batch.insertAllOnConflictUpdate(_db.encryptedRecords, rows),
     );
@@ -133,6 +140,38 @@ class HealthStore {
 
   Future<T> transaction<T>(Future<T> Function() action) =>
       _db.transaction(action);
+
+  // Moving the original app's data over. See legacy_migration.dart.
+
+  static const _legacyMilestone = 'legacy-web-data';
+
+  /// How moving the original's data ended, or null if that is still to do.
+  Future<String?> legacyOutcome() async =>
+      (await (_db.select(_db.milestones)
+                ..where((row) => row.name.equals(_legacyMilestone)))
+              .getSingleOrNull())
+          ?.outcome;
+
+  Future<void> setLegacyOutcome(String outcome) => _db
+      .into(_db.milestones)
+      .insertOnConflictUpdate(
+        Milestone(name: _legacyMilestone, outcome: outcome),
+      );
+
+  /// Makes [records] the only content of the database, or changes nothing.
+  Future<void> replaceAll(Map<RecordKind, List<JsonMap>> records) async {
+    // Sealed first: the transaction then only writes.
+    final rows = await _sealAll(records);
+    await _db.transaction(() async {
+      await _db.delete(_db.encryptedRecords).go();
+      await _db.batch((batch) => batch.insertAll(_db.encryptedRecords, rows));
+    });
+  }
+
+  /// Every record, read back from the database and decrypted.
+  Future<Map<RecordKind, List<JsonMap>>> everything() async => {
+    for (final kind in RecordKind.values) kind: await _all(kind),
+  };
 
   /// Deletes every record, then every secret including the database key.
   Future<void> eraseEverything() async {
@@ -203,8 +242,10 @@ class HealthStore {
   Stream<Map<String, String>> watchSettings() =>
       _watchAll(RecordKind.settings).map(_settingsMap);
 
+  /// The original could store a setting without a value. It counts as not set.
   static Map<String, String> _settingsMap(List<JsonMap> items) => {
-    for (final item in items) item['key'] as String: item['value'] as String,
+    for (final item in items)
+      if (item['value'] case final String value) item['key'] as String: value,
   };
 
   Future<String?> setting(String key) async =>

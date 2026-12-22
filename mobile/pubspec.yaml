@@ -2,7 +2,7 @@ name: selenya
 description: Selenya, a local-first cycle, fertility, pregnancy and perimenopause tracker.
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.0

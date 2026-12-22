@@ -14,6 +14,7 @@ import 'package:selenya/data/health_store.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/device.dart';
+import 'package:selenya/services/legacy_data.dart';
 import 'package:selenya/services/native_services.dart';
 
 import 'memory_vault.dart';
@@ -38,6 +39,23 @@ class FakeDevice implements DeviceServices {
   }
 }
 
+/// The original app's data, or none. Throws [failure] while it is set.
+class FakeLegacyData implements LegacyDataSource {
+  FakeLegacyData([this.database]);
+  LegacyDatabase? database;
+  LegacyReadFailed? failure;
+  var reads = 0;
+
+  @override
+  Future<bool> exists() async => database != null || failure != null;
+  @override
+  Future<LegacyDatabase?> read() async {
+    reads++;
+    if (failure case final error?) throw error;
+    return database;
+  }
+}
+
 /// The whole app on an in-memory database, on 15 July 2026.
 class TestApp {
   TestApp(this.tester);
@@ -48,6 +66,7 @@ class TestApp {
   DateTime now = DateTime(2026, 7, 15, 10);
   http.Client client = MockClient((_) async => http.Response('', 404));
   NotificationService? notifications;
+  final legacy = FakeLegacyData();
   late ProviderContainer container;
 
   Future<void> seed({
@@ -79,6 +98,7 @@ class TestApp {
       overrides: [
         vaultProvider.overrideWithValue(vault),
         storeProvider.overrideWithValue(store),
+        legacyDataProvider.overrideWithValue(legacy),
         deviceProvider.overrideWithValue(device),
         httpProvider.overrideWithValue(client),
         clockProvider.overrideWithValue(() => now),

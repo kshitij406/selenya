@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/health_store.dart';
+import '../../data/legacy_migration.dart';
 import '../theme.dart';
 import 'basics.dart';
 import 'icons.dart';
@@ -14,6 +15,8 @@ class StartupErrorScreen extends StatelessWidget {
   });
   final Object error;
   final VoidCallback onRetry;
+
+  bool get _moving => error is LegacyMigrationFailed;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -49,17 +52,30 @@ class StartupErrorScreen extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        'Selenya couldn’t open.',
+                        _moving
+                            ? 'Your data hasn’t moved yet.'
+                            : 'Selenya couldn’t open.',
                         style: AppText.pageTitle(context),
                       ),
                     ),
                     Text(
-                      'Your local health data has not been deleted. Reload the '
-                      'app and, if this keeps happening, share the technical '
-                      'detail below.',
+                      _moving
+                          ? 'This version could not copy your health data from '
+                                'the previous one. Nothing was deleted: it is '
+                                'all still on this phone. Please don’t '
+                                'uninstall Selenya or clear its storage, '
+                                'because that would delete it. Try again and, '
+                                'if this keeps happening, share the technical '
+                                'detail below.'
+                          : 'Your local health data has not been deleted. '
+                                'Reload the app and, if this keeps happening, '
+                                'share the technical detail below.',
                       style: AppText.muted,
                     ),
-                    CtaButton('Reload Selenya', onTap: onRetry),
+                    CtaButton(
+                      _moving ? 'Try again' : 'Reload Selenya',
+                      onTap: onRetry,
+                    ),
                     Text(
                       'Technical detail',
                       style: AppText.sans(
@@ -70,7 +86,7 @@ class StartupErrorScreen extends StatelessWidget {
                     ),
                     // Only the type: an error's own text could hold user data.
                     SelectableText(
-                      error is DatabaseKeyMissing
+                      error is DatabaseKeyMissing || _moving
                           ? '$error'
                           : '${error.runtimeType}',
                       style: AppText.sans(11, height: 1.45),

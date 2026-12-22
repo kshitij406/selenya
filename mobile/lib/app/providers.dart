@@ -2,12 +2,14 @@
 // platform channel themselves.
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/assistant_client.dart';
 import '../data/database.dart';
 import '../data/health_store.dart';
+import '../data/legacy_migration.dart';
 import '../data/relay.dart';
 import '../domain/contraception.dart';
 import '../domain/daily_log.dart';
@@ -17,11 +19,16 @@ import '../domain/engine/pregnancy.dart';
 import '../domain/health_profile.dart';
 import '../domain/setting_keys.dart';
 import '../services/device.dart';
+import '../services/legacy_data.dart';
 import '../services/native_services.dart';
 import '../services/secure_vault.dart';
 
 final vaultProvider = Provider<SecureVault>(
   (ref) => const PlatformSecureVault(),
+);
+
+final legacyDataProvider = Provider<LegacyDataSource>(
+  (ref) => const PlatformLegacyData(),
 );
 
 final storeProvider = Provider<HealthStore>((ref) {
@@ -140,8 +147,9 @@ class Session extends Notifier<({bool onboarded, bool locked})> {
   /// Locks when a PIN is set. The setting is read from what is already in
   /// memory, so the lock is up before the app leaves the screen.
   void lockIfPinSet() {
-    final settings = ref.read(settingsProvider).value;
-    if (state.onboarded && settings?[SK.pinHash] != null) {
+    // Before setup or a finished start, nothing may open the database here.
+    if (!state.onboarded) return;
+    if (ref.read(settingsProvider).value?[SK.pinHash] != null) {
       state = (onboarded: true, locked: true);
     }
   }
@@ -150,10 +158,35 @@ class Session extends Notifier<({bool onboarded, bool locked})> {
 final sessionProvider =
     NotifierProvider<Session, ({bool onboarded, bool locked})>(Session.new);
 
-/// Opens the database and decides the first screen. Fails when the data
-/// cannot be opened.
+/// Whether the original app's data is being moved over right now.
+class MovingData extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Waits until the message is on screen, because opening the old database
+  /// holds up drawing for a moment.
+  Future<void> begin() {
+    state = true;
+    return WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(milliseconds: 500),
+      onTimeout: () {},
+    );
+  }
+}
+
+final movingDataProvider = NotifierProvider<MovingData, bool>(MovingData.new);
+
+/// Moves the original app's data over if that is still to do, then opens the
+/// database and decides the first screen. Fails when the data cannot be moved
+/// or opened, so the app never looks empty when it is not.
 final startupProvider = FutureProvider<void>((ref) async {
   final store = ref.watch(storeProvider);
+  await migrateLegacyData(
+    store,
+    ref.watch(vaultProvider),
+    ref.watch(legacyDataProvider),
+    onStart: ref.read(movingDataProvider.notifier).begin,
+  );
   final settings = await store.settings();
   await store.ensureHealthProfile();
   // Keep these loaded, so no screen starts empty and the lock can check the PIN.

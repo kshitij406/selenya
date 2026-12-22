@@ -20,7 +20,19 @@ class EncryptedRecords extends Table {
   Set<Column<Object>> get primaryKey => {kind, id};
 }
 
-@DriftDatabase(tables: [EncryptedRecords])
+/// Things this installation has done once, such as moving the original app's
+/// data over. Holds no health data. "Delete all data" keeps it, or the next
+/// start would bring the deleted data back.
+@DataClassName('Milestone')
+class Milestones extends Table {
+  TextColumn get name => text()();
+  TextColumn get outcome => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {name};
+}
+
+@DriftDatabase(tables: [EncryptedRecords, Milestones])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -35,5 +47,12 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(milestones);
+    },
+  );
 }
