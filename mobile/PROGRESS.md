@@ -158,6 +158,18 @@ over it, and it opened the database key the original had saved. Emulator only, b
 - The original app is version code 2. The Flutter app's version code must be higher, or it cannot be installed as an update.
 - Data in the original's WebView database is not read yet.
 
-## Next: Milestone 4 (design system)
-Turn `styles/tokens.css` and `brand.css` into a theme, bundle Newsreader and Figtree with their licences, and build the tab bar,
-sheet, date strip, cards, buttons, inputs, brand mark, safety banner and startup error screen.
+## Milestone 4: Design system (done)
+
+- `lib/ui/theme.dart`: colours, shadows, radii, motion, text styles, input and dialog themes. `lib/ui/components/`: page and overlay
+  frames, card, buttons, chips, fields, setting rows, sheet, tab bar, date strip, safety banner, brand mark, startup error.
+- Newsreader and Figtree are bundled from the Google Fonts repository with their OFL licences, which also appear on the licence
+  page. The original names these fonts but never loads them, so it shows the system serif and sans instead.
+- Rules used by one screen only stay with that screen. `app.css` holds several overridden versions of the same rules, so
+  sizes are taken from the running app.
+- Added `path_parsing` (Flutter team) to draw the original's icons from their own SVG path data.
+- The date strip scrolls with a `PageView`; sheets, dialogs and page transitions are Flutter's own.
+
+`test/ui/components_test.dart` checks layout at normal and double text size, spoken labels, the week swipe, the tabs and the sheet.
+Screens are compared with the original at 412x915 with the clock set to 2026-07-15.
+
+## Next: Milestone 5 (onboarding, Today, log sheet, calendar, PIN lock, settings)

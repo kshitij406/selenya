@@ -27,3 +27,7 @@ String formatLong(ISODate iso, [String? locale]) =>
 /// "July 2026"; [month] is 1–12.
 String monthLabel(int year, int month, [String? locale]) =>
     DateFormat.yMMMM(locale).format(DateTime(year, month));
+
+/// "S" for Sunday.
+String weekdayNarrow(ISODate iso, [String? locale]) =>
+    DateFormat('EEEEE', locale).format(dateOf(iso));

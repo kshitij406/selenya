@@ -29,13 +29,15 @@
       "kind": "source",
       "status": "not_applicable",
       "milestone": 7,
-      "reason": "Unused: no file imports or references CycleRing (grep over app/src)"
+      "reason": "Unused: no file imports or references CycleRing (grep over app/src)",
+      "note": "No screen in the original uses it."
     },
     {
       "path": "app/src/components/DateStrip.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/date_strip.dart"
     },
     {
       "path": "app/src/components/DoctorReport.tsx",
@@ -52,8 +54,9 @@
     {
       "path": "app/src/components/LunaraMark.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/icons.dart (SelenyaMark)"
     },
     {
       "path": "app/src/components/PinLock.tsx",
@@ -64,20 +67,23 @@
     {
       "path": "app/src/components/SafetyBanner.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/safety_banner.dart"
     },
     {
       "path": "app/src/components/Sheet.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/app_sheet.dart"
     },
     {
       "path": "app/src/components/StartupErrorBoundary.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/startup_error.dart. Shows only the error type, because an error text could hold health data."
     },
     {
       "path": "app/src/components/SupportPrompt.tsx",
@@ -88,8 +94,9 @@
     {
       "path": "app/src/components/TabBar.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/app_tab_bar.dart"
     },
     {
       "path": "app/src/content/articles.ts",
@@ -677,8 +684,9 @@
     {
       "path": "app/src/styles/base.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/theme.dart"
     },
     {
       "path": "app/src/styles/brand.css",
@@ -707,8 +715,9 @@
     {
       "path": "app/src/styles/tokens.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/theme.dart"
     },
     {
       "path": "app/src/vite-env.d.ts",
