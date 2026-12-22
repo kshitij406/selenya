@@ -1,0 +1,67 @@
+# Health sources and prediction reasoning
+
+Selenya's health outputs are deterministic and non-diagnostic. This file records
+what they rest on. It is not a clinical review: no clinician has signed off on
+the rules or content (see `TODO.md`).
+
+## Prediction reasoning
+
+Code: `app/src/engine/cycle.ts` (ported core), `cycleForecast.ts`
+(display forecast), `predictionContext.ts` (suppress/widen policy).
+
+- **No universal 28-day cycle.** Cycle length varies within and between people
+  ([Bull et al., npj Digital Medicine](https://www.nature.com/articles/s41746-019-0152-7)),
+  and calendar-app accuracy is limited
+  ([prediction study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8504278/)). The
+  forecast uses a median of recent completed cycles, not an all-history mean.
+- **Ranges, not points.** The range comes from median absolute deviation with a
+  minimum floor. Implausible intervals are excluded and disclosed.
+- **Baseline recalibration** (`recalibrateBaseline`): the stored baseline cycle
+  length changes only after 3 consecutive cycles deviate by more than 2 days.
+  One odd cycle never moves it.
+- **Fertile window** is educational timing, not a probability and not a safe-day
+  claim. It follows the six-day interval ending on ovulation
+  ([ASRM](https://www.asrm.org/practice-guidance/practice-committee-documents/optimizing-natural-fertility-a-committee-opinion-2021/)).
+- **Evidence labels.** A positive OPK is "suggestive". A sustained BBT shift is
+  retrospective support. Neither confirms an ovulation day.
+- **Policy layer.** Pregnancy suppresses cycle forecasts. Hormonal
+  contraception suppresses ovulation and fertile-window forecasts, because they
+  would mislead
+  ([CDC](https://www.cdc.gov/contraception/hcp/usspr/combined-hormonal-contraceptives.html)).
+  Irregular cycles, PCOS context and perimenopause widen the range and say why.
+- **Pregnancy dating** keeps the source and its authority. A clinician-assigned
+  due date wins; other calculations stay provisional
+  ([ACOG](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2017/05/methods-for-estimating-the-due-date)).
+- **Home tests** (pregnancy, OPK) are stored as observations, never read as a
+  diagnosis ([FDA](https://www.fda.gov/medical-devices/home-use-tests/pregnancy)).
+- **Missing is not zero.** A day only counts as symptom-free if the user marked
+  the check-in complete.
+
+## Safety routing
+
+`app/src/engine/safety.ts` returns routine, same-day or emergency guidance for a
+few explicit combinations. A no-match is never reassurance.
+
+| Source id | Covers | Source |
+|---|---|---|
+| `ACOG_ABNORMAL_UTERINE_BLEEDING` | very heavy or persistent bleeding | [ACOG](https://www.acog.org/womens-health/faqs/abnormal-uterine-bleeding) |
+| `ACOG_BLEEDING_DURING_PREGNANCY` | bleeding with possible pregnancy | ACOG patient guidance |
+| `ACOG_ECTOPIC_PREGNANCY` | sudden severe pelvic pain with possible pregnancy | ACOG patient guidance |
+| `ACOG_POSTMENOPAUSAL_BLEEDING` | bleeding after menopause | ACOG patient guidance |
+| `NIMH_SELF_HARM_CRISIS` | self-harm thoughts | NIMH crisis guidance |
+
+## Platform references
+
+- [Apple HealthKit](https://developer.apple.com/documentation/healthkit): the
+  iOS import path.
+- Android has no health-data import (Health Connect was removed, see
+  `ARCHITECTURE.md`).
+
+## Code provenance
+
+The prediction core is ported from
+[Mensinator](https://github.com/EmmaTellblom/Mensinator) (MIT). Kotlin
+truncation quirks are kept on purpose so fixtures stay comparable. The
+tracker taxonomy (`app/src/db/taxonomy.ts`) was rebuilt from observing public
+tracker apps; icons are emoji placeholders. Selenya does not reuse any other
+app's branding, copy, illustrations or models.

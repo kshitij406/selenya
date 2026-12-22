@@ -4,9 +4,9 @@ node_modules/
 
 # Build output
 dist/
-dev-dist/
 coverage/
 .wrangler/
+.wrangler-dry-run/
 *.tsbuildinfo
 
 # Editor / OS
@@ -23,8 +23,6 @@ app/android/app/src/main/assets/public/
 # Xcode
 app/ios/DerivedData*/
 app/ios/**/DerivedData*/
-app/ios/HealthImportDerivedData/
-app/ios/DerivedDataBrand/
 app/ios/App/build/
 app/ios/App/Pods/
 app/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
@@ -50,6 +48,3 @@ app/android/key.properties
 app/android/keystores/
 app/ios/App/DeviceDerivedData/
 app/ios/App/**/DerivedData*/
-
-# Internal scratch planning docs — not meant for the public repo
-docs/sql_plan.md

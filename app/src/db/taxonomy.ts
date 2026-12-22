@@ -1,6 +1,6 @@
 /**
- * Loggable-item taxonomy, reconstructed category-by-category from
- * docs/RESEARCH.md §5. Icons are emoji placeholders until the original icon
+ * Loggable-item taxonomy, reconstructed category-by-category from public
+ * tracker apps (see docs/HEALTH_SOURCES.md). Icons are emoji placeholders until the original icon
  * set lands (M5).
  *
  * `SYMPTOM_ICONS` and `MOOD_ICONS` below are keyed by the literal strings in
