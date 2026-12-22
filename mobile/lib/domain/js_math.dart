@@ -13,3 +13,7 @@ int jsTrunc(num x) => x.truncate();
 
 /// `Math.round(x * 100) / 100` — the "2 dp" idiom used across the engine.
 double jsRound2(num x) => jsRound(x * 100) / 100;
+
+/// `xs.slice(-n)` for n > 0.
+List<T> takeLast<T>(List<T> xs, int n) =>
+    n >= xs.length ? [...xs] : xs.sublist(xs.length - n);
