@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/assistant_client.dart';
 import '../domain/setting_keys.dart';
+import '../services/secure_vault.dart';
 import '../ui/components/app_tab_bar.dart';
 import '../ui/components/basics.dart';
 import '../ui/screens/article.dart';
@@ -25,6 +27,7 @@ import '../ui/screens/support_prompt.dart';
 import '../ui/screens/today.dart';
 import '../ui/screens/trackers.dart';
 import '../ui/screens/ttc.dart';
+import '../ui/screens/update_notice.dart';
 import '../ui/theme.dart';
 import 'providers.dart';
 
@@ -134,6 +137,28 @@ class _TabsState extends ConsumerState<_Tabs> {
             duration: const Duration(milliseconds: 420),
             curve: AppMotion.easeOut,
           );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Behind the lock until the PIN is entered, like the pages.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tellWhatChanged());
+  }
+
+  Future<void> _tellWhatChanged() async {
+    final store = ref.read(storeProvider);
+    final vault = ref.read(vaultProvider);
+    if (!await store.updateNoticeDue()) return;
+    final sharing = await store.setting(SK.partnerShareCode) ?? '';
+    final key = await vault.read(SecureSecretKeys.anthropicApiKey);
+    if (!mounted) return;
+    await showUpdateNotice(
+      context,
+      shared: sharing.isNotEmpty,
+      subscriptionToken: isSubscriptionToken(key ?? ''),
+    );
+    await store.updateNoticeDone();
   }
 
   Future<void> _askForSupport() async {

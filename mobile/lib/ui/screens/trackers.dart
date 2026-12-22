@@ -81,6 +81,7 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
       for (final id in _customization.order)
         trackerCatalog.firstWhere((section) => section.id == id),
     ];
+    final readOnly = ref.watch(partnerViewProvider).active;
     final visibleCount = sections.length - _customization.hidden.length;
 
     return HealthPage(
@@ -110,13 +111,14 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
                 section: section,
                 visible: !_customization.hidden.contains(section.id),
                 last: index == sections.length - 1,
-                onUp: index == 0 ? null : () => _move(index, -1),
-                onDown: index == sections.length - 1
+                onUp: readOnly || index == 0 ? null : () => _move(index, -1),
+                onDown: readOnly || index == sections.length - 1
                     ? null
                     : () => _move(index, 1),
                 onToggle:
-                    !_customization.hidden.contains(section.id) &&
-                        visibleCount <= 1
+                    readOnly ||
+                        !_customization.hidden.contains(section.id) &&
+                            visibleCount <= 1
                     ? null
                     : () => _toggle(section.id),
               ),
@@ -126,12 +128,16 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
           'Hiding changes the log-sheet layout only. Historical data, '
           'reports, patterns, imports, and exports keep all entries.',
         ),
-        HealthAction('Save tracker layout', onTap: _save),
-        HealthAction(
-          'Restore default order',
-          secondary: true,
-          onTap: () => setState(() => _customization = _defaults),
-        ),
+        if (readOnly)
+          const HealthNote(partnerReadOnlyText)
+        else ...[
+          HealthAction('Save tracker layout', onTap: _save),
+          HealthAction(
+            'Restore default order',
+            secondary: true,
+            onTap: () => setState(() => _customization = _defaults),
+          ),
+        ],
       ],
     );
   }

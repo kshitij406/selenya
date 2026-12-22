@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -33,6 +35,8 @@ class SelenyaApp extends ConsumerStatefulWidget {
 
 class _SelenyaAppState extends ConsumerState<SelenyaApp>
     with WidgetsBindingObserver {
+  ProviderSubscription<bool>? _pin;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +76,12 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     ref.listen(startupProvider, (_, startup) {
       if (startup.isLoading || startup.hasError) return;
       ref.read(reminderRunnerProvider).start();
+      // Not before: the settings must stay closed until the data has moved.
+      _pin ??= ref.listenManual(
+        pinSetProvider,
+        (_, set) => unawaited(ref.read(deviceProvider).hidePages(hide: set)),
+        fireImmediately: true,
+      );
     });
     final startup = ref.watch(startupProvider);
     if (startup.isLoading) {
@@ -91,6 +101,12 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
           onRetry: () => ref
             ..invalidate(storeProvider)
             ..invalidate(startupProvider),
+          onLeaveOut: (records) {
+            ref.read(leaveOutProvider.notifier).accept(records);
+            ref
+              ..invalidate(storeProvider)
+              ..invalidate(startupProvider);
+          },
         ),
       );
     }

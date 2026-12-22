@@ -17,6 +17,7 @@ import 'package:selenya/data/database.dart';
 import 'package:selenya/data/health_store.dart';
 import 'package:selenya/data/legacy_migration.dart';
 import 'package:selenya/data/relay.dart';
+import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/legacy_data.dart';
@@ -276,6 +277,221 @@ void main() {
         (_) => disk.full = false,
       ),
     );
+  });
+
+  group('records that cannot be read', () {
+    /// Damages these rows of the old database.
+    FakeLegacyData damaged(Map<String, List<int>> rows) {
+      final source = FakeLegacyData(database());
+      for (final MapEntry(key: table, value: indexes) in rows.entries) {
+        for (final index in indexes) {
+          source.database!.tables[table]![index]['data'] = 'AAAA';
+        }
+      }
+      return source;
+    }
+
+    Future<List<UnreadableRecord>> fail(LegacyDataSource source) async {
+      try {
+        await migrate(source);
+      } on LegacyMigrationFailed catch (error) {
+        expect(await store.legacyOutcome(), isNull);
+        expect((await store.everything()).values.flattened, isEmpty);
+        return error.canLeaveOut;
+      }
+      throw StateError('it should have failed');
+    }
+
+    Future<void> goOn(
+      LegacyDataSource source,
+      List<UnreadableRecord> records,
+    ) => migrateLegacyData(store, vault, source, leaveOut: records);
+
+    String idOf(String table, int index) =>
+        truth[table]![index][RecordKind.values.byName(table).keyField]!
+            as String;
+
+    test('one: offered the second time, moved, and recovered later', () async {
+      final source = damaged({
+        'dailyLogs': [0],
+      });
+      final before = jsonEncode(source.database!.tables);
+      final secretsBefore = {...vault.secrets};
+      final date = idOf('dailyLogs', 0);
+      expect(await fail(source), isEmpty, reason: 'only after a second time');
+      final offered = await fail(source);
+      expect(offered, [(kind: RecordKind.dailyLogs, id: date)]);
+      expect(describeUnreadable(offered), contains('1 daily entry ('));
+      expect(describeUnreadable(offered), contains(date.substring(0, 4)));
+
+      await goOn(source, offered);
+      expect(await store.legacyOutcome(), 'moved');
+      expect(
+        await store.dailyLogs(),
+        hasLength(truth['dailyLogs']!.length - 1),
+      );
+      expect(leftBehind(await store.settings()), offered);
+      expect(jsonEncode(source.database!.tables), before);
+      expect(vault.secrets, secretsBefore);
+      expect(await exportFile(store), isNot(contains('legacyUnreadable')));
+
+      // Still damaged: nothing changes.
+      expect(await retryLeftBehind(store, vault, source), (
+        recovered: 0,
+        remaining: 1,
+      ));
+      expect(leftBehind(await store.settings()), offered);
+
+      // Readable now, after the user has added to that day.
+      await store.putDailyLog(DailyLog({'date': date, 'notes': 'newer'}));
+      expect(await retryLeftBehind(store, vault, FakeLegacyData(database())), (
+        recovered: 1,
+        remaining: 0,
+      ));
+      expect((await store.dailyLog(date))!.json, {
+        ...truth['dailyLogs']![0],
+        'notes': 'newer',
+      });
+      expect(leftBehind(await store.settings()), isEmpty);
+    });
+
+    test('several of different kinds, some recovered', () async {
+      final source = damaged({
+        'dailyLogs': [1, 2, 5],
+        'contraceptionRegimens': [0],
+        'healthProfiles': [0],
+      });
+      await fail(source);
+      final offered = await fail(source);
+      expect(offered, hasLength(5));
+      expect(
+        describeUnreadable(offered),
+        allOf(
+          startsWith('5 old records could not be read: 3 daily entries ('),
+          contains('1 health profile'),
+          contains('1 contraception entry'),
+        ),
+      );
+      await goOn(source, offered);
+      await store.ensureHealthProfile();
+      expect(await store.contraceptionRegimens(), hasLength(1));
+
+      final better = damaged({
+        'dailyLogs': [2],
+      });
+      expect(await retryLeftBehind(store, vault, better), (
+        recovered: 4,
+        remaining: 1,
+      ));
+      expect(await store.contraceptionRegimens(), hasLength(2));
+      expect(
+        (await store.record(RecordKind.healthProfiles, 'primary')),
+        truth['healthProfiles']!.single,
+      );
+      expect(leftBehind(await store.settings()), [
+        (kind: RecordKind.dailyLogs, id: idOf('dailyLogs', 2)),
+      ]);
+    });
+
+    test('a record that breaks later is not left out unasked', () async {
+      final one = damaged({
+        'dailyLogs': [0],
+      });
+      await fail(one);
+      final offered = await fail(one);
+      final two = damaged({
+        'dailyLogs': [0, 1],
+      });
+      await expectLater(
+        goOn(two, offered),
+        throwsA(isA<LegacyMigrationFailed>()),
+      );
+      expect(await store.legacyOutcome(), isNull);
+    });
+
+    test('half a PIN is not kept, and setup does not start again', () async {
+      final keys = [for (final row in truth['settings']!) row['key']];
+      final source = damaged({
+        'settings': [keys.indexOf(SK.pinSalt), keys.indexOf(SK.onboarded)],
+      });
+      await fail(source);
+      await goOn(source, await fail(source));
+      expect(await store.setting(SK.pinHash), isNull);
+      expect(await store.setting(SK.onboarded), '1');
+      await retryLeftBehind(store, vault, FakeLegacyData(database()));
+      final settings = await store.settings();
+      for (final key in [SK.pinHash, SK.pinSalt]) {
+        final old = truth['settings']!.firstWhere((row) => row['key'] == key);
+        expect(settings[key], old['value']);
+      }
+    });
+
+    test('a wrong key never offers it', () async {
+      vault.secrets[SecureSecretKeys.dbEncryptionKey] = base64.encode(
+        List.filled(32, 7),
+      );
+      final source = FakeLegacyData(database());
+      for (var i = 0; i < 4; i++) {
+        expect(await fail(source), isEmpty);
+      }
+    });
+
+    test('nor do mostly damaged records or a missing key', () async {
+      List<int> all(String table) => [
+        for (var i = 0; i < truth[table]!.length; i++) i,
+      ];
+      final source = damaged({
+        'dailyLogs': all('dailyLogs'),
+        'settings': all('settings'),
+      });
+      for (var i = 0; i < 3; i++) {
+        expect(await fail(source), isEmpty);
+      }
+      vault.secrets.remove(SecureSecretKeys.dbEncryptionKey);
+      expect(
+        await fail(
+          damaged({
+            'dailyLogs': [0],
+          }),
+        ),
+        isEmpty,
+      );
+    });
+
+    testApp('the app offers it, opens, and Settings tries again', (app) async {
+      app.vault.secrets.addAll(vault.secrets);
+      final keys = [for (final row in truth['settings']!) row['key']];
+      app.legacy.database = damaged({
+        'dailyLogs': [0],
+        'settings': [keys.indexOf(SK.pinHash)],
+      }).database;
+      Future<void> waitFor(Finder finder) async {
+        for (var i = 0; i < 30 && !finder.tryEvaluate(); i++) {
+          await app.settle();
+        }
+        expect(finder, findsWidgets);
+      }
+
+      await app.start();
+      await waitFor(find.text('Try again'));
+      expect(find.textContaining('Continue without'), findsNothing);
+      await app.tap(find.text('Try again'));
+      await waitFor(find.text('Continue without 2 records'));
+      expect(find.textContaining('1 daily entry ('), findsOneWidget);
+      expect(find.textContaining('lock will be off'), findsOneWidget);
+      await app.tap(find.text('Continue without 2 records'));
+
+      await waitFor(find.text('Selenya has been rebuilt'));
+      expect(find.textContaining('delete the copy you shared'), findsOneWidget);
+      await app.tap(find.text('Got it'));
+      expect(find.text('Selenya has been rebuilt'), findsNothing);
+      await app.tap(find.text('Settings').last);
+      await waitFor(find.text('RECORDS LEFT BEHIND'));
+      app.legacy.database = database();
+      await app.tap(find.text('Try to read them again'));
+      await waitFor(find.text('Everything was recovered: 2 records.'));
+      expect(find.text('RECORDS LEFT BEHIND'), findsNothing);
+    });
   });
 
   test('deleting all data does not bring the old data back', () async {

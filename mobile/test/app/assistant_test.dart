@@ -143,17 +143,28 @@ void main() {
     expect(find.textContaining('echoed secret'), findsNothing);
   });
 
+  testApp('a subscription token is explained and not saved', (app) async {
+    const token = 'sk-ant-oat01-old';
+    await app.vault.write(SecureSecretKeys.anthropicApiKey, token);
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    expect(find.textContaining('Claude subscription token'), findsOneWidget);
+    await app.tap(find.text('Remove saved credential'));
+    await app.tester.enterText(find.byType(TextField).first, token);
+    await app.tap(find.textContaining('Save').last);
+    expect(find.textContaining('Claude subscription token'), findsOneWidget);
+    expect(await app.vault.read(SecureSecretKeys.anthropicApiKey), isNull);
+  });
+
   testApp('providers can be switched and a key removed', (app) async {
     await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
     await app.seed(settings: onboarded);
     await app.start();
     await app.open(Routes.assistant);
     await app.tap(find.bySemanticsLabel('Open AI settings'));
-    expect(find.textContaining('a console API key'), findsOneWidget);
-    await app.tap(
-      find.text('Use your Claude subscription instead (CLI login)'),
-    );
-    expect(find.text('claude setup-token'), findsOneWidget);
+    expect(find.textContaining('Create a key for Selenya'), findsOneWidget);
+    expect(find.textContaining('setup-token'), findsNothing);
 
     await app.tap(find.text('OpenRouter'));
     expect(find.textContaining('Only free-tier models'), findsOneWidget);

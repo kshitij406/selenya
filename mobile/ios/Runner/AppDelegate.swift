@@ -19,8 +19,15 @@ import UIKit
       FlutterMethodChannel(
         name: "app.lunara.mobile/device", binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in
-        call.method == "timeZone"
-          ? result(TimeZone.current.identifier) : result(FlutterMethodNotImplemented)
+        switch call.method {
+        case "timeZone":
+          result(TimeZone.current.identifier)
+        case "hidePages":
+          SceneDelegate.hidesPages = call.arguments as? Bool ?? false
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
       }
     }
   }

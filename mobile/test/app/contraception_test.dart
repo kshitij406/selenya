@@ -132,13 +132,16 @@ void main() {
     expect(ended.endDate, '2026-07-15');
 
     await app.tap(find.bySemanticsLabel('Delete entry').first);
+    await app.tap(find.text('Delete').last);
     expect(find.text('0 active'), findsOneWidget);
     expect((await _saved(app)).map((e) => e.method), [
       'injection',
       'copper-iud',
     ]);
     await app.tap(find.bySemanticsLabel('Delete entry').last);
+    await app.tap(find.text('Delete').last);
     await app.tap(find.bySemanticsLabel('Delete entry'));
+    await app.tap(find.text('Delete').last);
     expect(await _saved(app), isEmpty);
     expect(find.text('Past'), findsNothing);
 

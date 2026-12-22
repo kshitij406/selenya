@@ -340,17 +340,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           child: Row(
             spacing: 5,
             children: [
-              Expanded(
-                child: button(
-                  _editing ? 'Done editing' : 'Edit period dates',
-                  () => setState(() {
-                    _editing = !_editing;
-                    _picking = false;
-                  }),
-                  active: _editing,
-                  toggled: _editing,
+              if (!ref.watch(partnerViewProvider).active)
+                Expanded(
+                  child: button(
+                    _editing ? 'Done editing' : 'Edit period dates',
+                    () => setState(() {
+                      _editing = !_editing;
+                      _picking = false;
+                    }),
+                    active: _editing,
+                    toggled: _editing,
+                  ),
                 ),
-              ),
               button('Today', _goToday),
             ],
           ),

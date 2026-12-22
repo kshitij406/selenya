@@ -252,7 +252,9 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
     final items = pregnancyChecklists.expand((group) => group.items);
     final done = items.where((item) => ticks.contains(item.id)).length;
     final completion = (done / items.length * 100).round();
+    final readOnly = ref.watch(partnerViewProvider).active;
     return [
+      if (readOnly) const HealthNote(partnerReadOnlyText),
       HealthPanel(
         children: [
           HealthSectionHead('Your plan', '$completion% complete'),
@@ -277,7 +279,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
                 item: item,
                 checked: ticks.contains(item.id),
                 last: item == group.items.last,
-                onTap: () => _toggle(item.id),
+                onTap: readOnly ? null : () => _toggle(item.id),
               ),
           ],
         ),
@@ -400,7 +402,7 @@ class _CheckRow extends StatelessWidget {
   final PregnancyChecklistItem item;
   final bool checked;
   final bool last;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(

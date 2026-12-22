@@ -35,16 +35,14 @@ const Map<String, _Provider> _providers = {
   'anthropic': (
     name: 'Anthropic',
     icon: '✳\uFE0E',
-    detail: 'API key or Claude CLI login',
+    detail: 'Cloud · your key',
     keyName: SecureSecretKeys.anthropicApiKey,
     keyPrefix: 'sk-ant-',
-    keyLabel: 'Anthropic API key or CLI token',
-    keyHint: 'sk-ant-api… or sk-ant-oat…',
-    wrongKey: 'Anthropic credentials start with sk-ant- (an API key or a `claude setup-token` token).',
-    missingKey:
-        'Add an Anthropic API key, or paste a token from `claude setup-token`.',
-    missingForMessage:
-        'Add an Anthropic key or CLI token before sending a message.',
+    keyLabel: 'Anthropic API key',
+    keyHint: 'sk-ant-api…',
+    wrongKey: 'Anthropic API keys start with sk-ant-.',
+    missingKey: 'Add an Anthropic API key, or choose another provider.',
+    missingForMessage: 'Add an Anthropic key before sending a message.',
     removed: 'Anthropic credential removed from this device. Revoke it in the Anthropic console to invalidate it everywhere.',
   ),
   'openai': (
@@ -172,6 +170,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ? 'memory only until the app closes'
             : '${status.persistence}${status.hardwareBacked ? ' · hardware protected' : ''}';
         _setupOpen = _key == null;
+        // Saved by the original app, which accepted these.
+        if (isSubscriptionToken(key ?? '')) {
+          _setupOpen = true;
+          _error = subscriptionTokenMessage;
+        }
         _loading = false;
       });
     } on Object {
@@ -223,6 +226,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (supplied.isNotEmpty) {
         if (!supplied.startsWith(_info.keyPrefix)) {
           setState(() => _error = _info.wrongKey);
+          return;
+        }
+        if (isSubscriptionToken(supplied)) {
+          setState(() => _error = subscriptionTokenMessage);
           return;
         }
         await _vault.write(_info.keyName, supplied);
@@ -615,15 +622,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
             ),
           ),
-          if (_provider == 'anthropic') ...[
-            if (_key case final key?)
-              Text(
-                'Currently using ${anthropicCredential(key) == AnthropicCredential.cliToken ? 'a Claude CLI subscription token' : 'a console API key'}.',
-                style: hint,
-              ),
-            const Divider(height: 1, color: AppColors.lineSoft),
-            _CliHelp(hint: hint),
-          ],
+          if (_provider == 'anthropic')
+            Text(
+              'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.',
+              style: hint,
+            ),
           if (_provider == 'openrouter')
             Text(
               'Get a key at openrouter.ai/keys. Only free-tier models are offered here, so this never bills your OpenRouter account.',
@@ -900,68 +903,6 @@ class _Banner extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-/// How to get a token for a Claude subscription. Closed until asked for.
-class _CliHelp extends StatefulWidget {
-  const _CliHelp({required this.hint});
-  final TextStyle hint;
-  @override
-  State<_CliHelp> createState() => _CliHelpState();
-}
-
-class _CliHelpState extends State<_CliHelp> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 10,
-    children: [
-      Semantics(
-        expanded: _open,
-        child: Pressable(
-          scale: 1,
-          onTap: () => setState(() => _open = !_open),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 42),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Use your Claude subscription instead (CLI login)',
-                style: AppText.sans(15, weight: 800, height: 1.4),
-              ),
-            ),
-          ),
-        ),
-      ),
-      if (_open) ...[
-        Text(
-          'Selenya runs on a phone, so it cannot run the claude CLI the way a server can. Run this once on a computer where you are signed in:',
-          style: widget.hint,
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0x0F2B2024),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const SelectableText(
-            'claude setup-token',
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 13,
-              color: AppColors.ink900,
-            ),
-          ),
-        ),
-        Text(
-          'Paste the sk-ant-oat… token it prints into the field above. Selenya sends it as an OAuth bearer credential, so answers are billed to your Claude subscription rather than to API credits. The token expires — rerun the command to refresh it.',
-          style: widget.hint,
-        ),
-      ],
-    ],
   );
 }
 

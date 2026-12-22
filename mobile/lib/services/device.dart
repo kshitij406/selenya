@@ -35,6 +35,11 @@ class DeviceServices {
   Future<String> timeZone() async =>
       await _channel.invokeMethod<String>('timeZone') ?? 'UTC';
 
+  /// Keeps pages out of the app switcher while a PIN is set. Android 13 and
+  /// later always does. Before that, it also blocks screenshots.
+  Future<void> hidePages({required bool hide}) =>
+      _channel.invokeMethod<void>('hidePages', hide);
+
   /// Sharing and picking leave readable copies in the app's temporary folder.
   /// Runs at every start and after "Delete all data", never right after sharing,
   /// because the other app may still be reading its copy.

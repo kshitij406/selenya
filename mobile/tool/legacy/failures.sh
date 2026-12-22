@@ -45,6 +45,10 @@ as_app "rm -r $database/*; cp files/database.bak/* $database/"
 
 start; sleep 14; stop
 adb install -r "$folder/inspect.apk" >/dev/null
-start; sleep 9
+start
+for _ in $(seq 90); do
+  as_app "ls files/inspection.json" >/dev/null 2>&1 && break
+  sleep 1
+done
 adb exec-out run-as "$package" cat files/inspection.json > "$folder/failures-found.json"
 node compare.mjs "$folder/varied.json" "$folder/failures-found.json"

@@ -22,6 +22,7 @@ import '../components/dialogs.dart';
 import '../theme.dart';
 import 'onboarding.dart' show DateRow;
 import 'reminder_settings.dart';
+import '../../data/legacy_migration.dart';
 import 'settings_actions.dart';
 import 'support_prompt.dart';
 
@@ -127,6 +128,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) setState(() => _busy = false);
     if (message != null) _say(message);
   }
+
+  /// For what may not change while the phone shows someone else's data.
+  Future<void> _runEdit(
+    Future<String?> Function() action, {
+    required String failure,
+  }) async => ref.read(partnerViewProvider).active
+      ? _say(partnerReadOnlyText)
+      : _run(action, failure: failure);
 
   Future<void> _togglePin(bool hasPin) => _run(() async {
     final store = ref.read(storeProvider);
@@ -399,6 +408,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _personalizeSection(settings, profile, ios: ios),
         SettingsSection(
           title: 'Privacy & lock',
+          text:
+              'While a PIN is on, the app switcher does not show your pages.'
+              '${ios ? '' : ' On Android 12 and older, this also blocks screenshots.'}',
           rows: [
             (
               title: 'PIN lock',
@@ -468,6 +480,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
           ],
         ),
+        ?_leftBehindSection(settings),
         ReminderSettings(onMessage: _say),
         _assistantSection(settings, facts),
         SettingsSection(
@@ -486,6 +499,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  /// Old records that could not be read when the data moved.
+  Widget? _leftBehindSection(Map<String, String> settings) {
+    final records = leftBehind(settings);
+    if (records.isEmpty) return null;
+    return SettingsSection(
+      title: 'Records left behind',
+      text:
+          '${describeUnreadable(records)} They are still in the old copy on this phone. '
+          'Uninstalling Selenya or clearing its storage would delete that copy.',
+      textFirst: true,
+      rows: [
+        (
+          title: 'Try to read them again',
+          detail: '›',
+          onTap: () => _run(() async {
+            final result = await retryLeftBehind(
+              ref.read(storeProvider),
+              ref.read(vaultProvider),
+              ref.read(legacyDataProvider),
+            );
+            return switch (result) {
+              (recovered: 0, remaining: _) =>
+                'They still cannot be read. Nothing changed.',
+              (recovered: final count, remaining: 0) =>
+                'Everything was recovered: $count ${count == 1 ? 'record' : 'records'}.',
+              (:final recovered, :final remaining) =>
+                'Recovered $recovered. $remaining still cannot be read.',
+            };
+          }, failure: 'The old copy could not be opened. Nothing changed.'),
+        ),
+      ],
+    );
+  }
+
   Widget _goalSection(Map<String, String> settings, HealthProfile profile) =>
       SettingsSection(
         title: 'Goal',
@@ -495,7 +542,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: label,
               last: goal == goalLabels.keys.last,
               selected: profile.primaryGoal == goal,
-              onTap: () => _run(
+              onTap: () => _runEdit(
                 () => setGoal(
                   ref.read(storeProvider),
                   profile,
@@ -609,7 +656,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Update pregnancy timeline',
             color: AppColors.rose700,
             trailing: _detail('Save'),
-            onTap: () => _run(() async {
+            onTap: () => _runEdit(() async {
               final message = await setPregnancyDate(
                 ref.read(storeProvider),
                 method,

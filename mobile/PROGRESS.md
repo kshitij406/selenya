@@ -66,39 +66,41 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 - `buildTtcOverview` in `engine/ttc.ts` counts sex days from the legacy `log.sex` only. **Decided: fixed in Flutter**, see
   "Sex-day fix" below.
 - `lib/assistantContext.ts` also reads the legacy `log.sex` when the user shares the fertility category, so a drive level can
-  be sent as if it were sex, and later selections are left out. Ported as it is, because fixing it would change what is sent
-  to an AI provider. Owner to decide.
+  be sent as if it were sex, and later selections are left out. **Fixed in Flutter** (owner decision): only protected and
+  unprotected sex are sent. The fixture test corrects the original's answers for this.
 - Cloud restore can never succeed in the original. `enableBackup` encrypts with the recovery code as shown, dashes included, but
   `restore` removes the dashes before decrypting, so the key differs. Shown by running the original code: it answers "Could
   not decrypt" for its own backup (`backup.oldRestoreError` in `transfer.json`). Fixed in Flutter, which tries both forms.
   Partner viewing has the same fault.
 - `collectExport` in `db/transfer.ts` leaves out `contraceptionRegimens`, so contraception history is lost when moving to a
   new phone by export or backup. **Fixed in Flutter.**
-- Today shows only a comma where the estimate would be when estimates are paused. Ported as it is.
+- Today shows only a comma where the estimate would be when estimates are paused. **Fixed in Flutter:** a dash.
 - The onboarding summary checks period dates in pregnancy mode, so it can say a date is missing after one was given. The bleeding
   pattern question is asked but the answer is never saved. The summary button says "Continue to optional AI" to under-18s, who
-  are not offered that step. All ported as they are.
-- Onboarding mentions asking Android for health access, which the Android app does not have. Text kept.
-- Onboarding suggests a `claude setup-token` subscription token as the credential for this app. Text kept. Owner to check
-  that Anthropic's terms allow this in a third-party app.
-- Number fields accept values outside a sensible range, for example a BBT of 99. Ported as it is.
+  are not offered that step. **All fixed in Flutter.** The bleeding question is gone.
+- Onboarding mentions asking Android for health access, which the Android app does not have. **Fixed in Flutter:** shown only
+  where health import exists.
+- Onboarding suggests a `claude setup-token` subscription token as the credential for this app. **Removed in Flutter:**
+  Anthropic's terms do not let other apps use subscription logins. Such a token is never saved or sent.
+- Number fields accept values outside a sensible range, for example a BBT of 99. **Fixed in Flutter** for new values
+  (`domain/limits.dart`). A saved value outside the range stays until the user changes it.
 - With a PIN set, the original locks again whenever a PIN or profile setting changes. Not ported: the Flutter app locks on
   start and when it leaves the screen.
 - Pregnancy checklist: ticks are saved but never shown again, and the first tick on a new visit replaces the saved list.
   Seen in the running old app. **Fixed in Flutter.**
 - Pregnancy guide: from week 43 it opens on week 42 and still offers "Return to your current week". Checklist ticks can also be
-  changed while viewing a partner's data.
+  changed while viewing a partner's data (**the ticks are fixed in Flutter**, the week is not).
 - Trends shows "Positive OPK logs" only with three or more temperatures, so someone who logs only ovulation tests never sees it. The
   count also covers more days than the chart above it. Ported as it is.
 - Doctor report: "Current contraception context" reads only the profile, so it can say "unknown" while the cycle report lists a
-  method with dates. The text below also says no start date was recorded, even when there is one. Ported as it is.
+  method with dates. The text below also says no start date was recorded, even when there is one. **Fixed in Flutter.**
 - Reports say "1 days", "1 entries" and "1 completed cycles". Ported as it is.
 - Trying to conceive: the pregnancy-test message shows a raw date such as "2026-08-06". The page calls the window a "six-day
   calendar estimate" but its strip shows seven days. Ported as it is.
 - Perimenopause: "Your recent symptoms" counts only six symptom names, while the domain scores use a longer list and events, so a
   score can come from something the list never shows. Symptom rows show an arrow but do nothing when tapped. Ported as it is.
 - Contraception and tracker order can be changed while viewing a partner's data. Deleting a contraception entry does not ask first,
-  and a renewal interval of 0 is saved without a renewal date. Ported as it is.
+  and a renewal interval of 0 is saved without a renewal date. **All fixed in Flutter.**
 
 ## Milestone 2: Domain logic (done)
 
@@ -382,7 +384,8 @@ server change nothing. "Delete all data" removes the copy on the server. A backu
 
 - `.github/workflows/checks.yml` runs the format check, analysis and all tests on Linux, in three parallel jobs. Passed on 3c2ef1b.
 - README, privacy policy, changelog, architecture, store texts and Play data answers now describe the Flutter app.
-- Still to do: the notice in the app about what changed, and removing `app/` (ask first).
+- The app says once what changed, on Today after the first start with moved data (`update_notice.dart`).
+- Still to do: removing `app/` (ask first).
 
 ### Milestone 5: signing (prepared)
 
@@ -405,10 +408,14 @@ A fresh review found no way for a normal update to lose data. Fixed, with tests 
 - A copy shared with a partner could no longer be deleted on its own. Settings has a button for it.
 - A move cut short on a phone without an old database could have been reported as damage. Checked on the emulator with three kills.
 - Android could copy the encrypted database to a new phone without its key. Excluded in `data_extraction_rules.xml`. Not tested.
-- The app switcher showed the last page despite a PIN. Blank on Android 13 and later once the app is left (checked on the emulator). Older versions would need to block screenshots too.
+- The app switcher showed the last page despite a PIN. Android 13 and later: always blank once the app is left. Older Android: blank while a PIN is on, which also
+  blocks screenshots. Both checked on emulators (API 36 and 31). iPhone: covered while a PIN is on, compiled only, never run.
 
 Run again afterwards on the API 36 emulator: `tool/legacy/run.sh` with varied data and three kills (release build), `failures.sh`, and
 `tool/cloud_backup/run.sh`. All passed.
 
-**Open, for the owner:** one unreadable old record stops the whole move, and the app offers only "Try again". Nothing is lost, but the app
-cannot be used. Suggested: after a second failure, offer to go on without the unreadable records, say how many, and keep the old data.
+**Unreadable old records** (owner decision): from the second failure on, the app offers to open without them, but only when the key opens
+more than half of the encrypted records. It names how many, of what kind and their dates. A wrong or missing key still stops everything.
+Nothing is left out that the user did not agree to. The list is kept encrypted on the phone, and "Records left behind" in Settings tries
+again: what was saved since then wins. Tests: one record, several, a wrong key, a missing key, half a PIN. `tool/legacy/unreadable.sh`
+does it on an emulator with two damaged days and a damaged PIN, and every record was back at the end.

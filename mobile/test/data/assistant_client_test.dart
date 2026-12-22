@@ -60,14 +60,14 @@ void main() {
     ),
   );
 
-  test('tells the two Anthropic credentials apart', () {
-    expect(anthropicCredential('sk-ant-api03-abc'), AnthropicCredential.apiKey);
-    expect(
-      anthropicCredential('sk-ant-oat01-abc'),
-      AnthropicCredential.cliToken,
+  test('Anthropic: a subscription token is never sent', () async {
+    expect(isSubscriptionToken(' sk-ant-oat01-abc'), isTrue);
+    expect(isSubscriptionToken('sk-ant-api03-abc'), isFalse);
+    await expectLater(
+      ask('anthropic', 'sk-ant-oat01-token'),
+      fails('Claude subscription token'),
     );
-    expect(anthropicCredential('sk-proj-abc'), isNull);
-    expect(anthropicCredential(''), isNull);
+    expect(requests, isEmpty);
   });
 
   test('Anthropic: a console key goes in x-api-key', () async {
@@ -90,15 +90,6 @@ void main() {
     expect(body()['messages'], _sent);
   });
 
-  test('Anthropic: a CLI token is a bearer token', () async {
-    reply = () => _anthropic('An answer.');
-    await ask('anthropic', 'sk-ant-oat01-token');
-    final headers = requests.single.headers;
-    expect(headers['authorization'], 'Bearer sk-ant-oat01-token');
-    expect(headers['x-api-key'], isNull);
-    expect(headers['anthropic-beta'], contains('oauth-2025-04-20'));
-  });
-
   test('without approved data the request says so and holds none', () async {
     reply = () => _anthropic('A general answer.');
     await ask('anthropic', 'sk-ant-api03-key');
@@ -112,9 +103,9 @@ void main() {
     expect(ask('anthropic', 'sk-ant-api03-key'), fails('safety system'));
   });
 
-  test('Anthropic: a rejected token mentions that it expires', () {
+  test('Anthropic: a rejected key says where to check it', () {
     reply = () => _json({'type': 'error'}, 401);
-    expect(ask('anthropic', 'sk-ant-oat01-t'), fails('claude setup-token'));
+    expect(ask('anthropic', 'sk-ant-api03-t'), fails('console.anthropic.com'));
   });
 
   test('Anthropic: other keys are refused before any request', () async {

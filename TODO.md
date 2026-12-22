@@ -5,7 +5,6 @@ Known gaps, checked against the Flutter app on 2026-12-22. Order is rough priori
 
 ## Before the Android release
 
-- [ ] Tell people who update what changed: no partner sharing, no new cloud backups.
 - [ ] Set up release signing with the existing upload key.
 - [ ] Try the update on a physical Android phone.
 - [ ] Take new store screenshots. The current ones show the old design and logo.
@@ -14,8 +13,6 @@ Known gaps, checked against the Flutter app on 2026-12-22. Order is rough priori
 
 - [ ] Apple Health import on iPhone.
 - [ ] Home screen widget on iPhone.
-- [ ] Hide the page in the iPhone app switcher when a PIN is set. On Android this needs
-      version 13 or later.
 - [ ] Delete the original app's encrypted database, once the move has proved itself.
 
 ## Features
@@ -30,6 +27,6 @@ Known gaps, checked against the Flutter app on 2026-12-22. Order is rough priori
 
 - [ ] Clinical and editorial review of safety rules, forecasts and bundled text
       (`docs/HEALTH_SOURCES.md`). None has been done.
-- [ ] Face ID, printing and reminders on an iPhone. The simulator tests have never run.
+- [ ] Face ID, printing, reminders and the hidden app switcher page on an iPhone. The simulator tests have never run.
 - [ ] TalkBack and VoiceOver, translation, and an outside security audit.
 - [ ] The AI assistant has no test set reviewed by a clinician.

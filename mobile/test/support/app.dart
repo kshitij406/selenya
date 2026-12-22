@@ -28,6 +28,9 @@ class FakeDevice implements DeviceServices {
   String? picked;
   AppIconChoice? icon = AppIconChoice.selenya;
 
+  bool? hidden;
+  @override
+  Future<void> hidePages({required bool hide}) async => hidden = hide;
   @override
   Future<void> clearTemporaryFiles() async => cleared++;
   @override

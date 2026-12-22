@@ -11,6 +11,7 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/js_text.dart';
+import '../../domain/limits.dart';
 import '../../domain/log_draft.dart';
 import '../../domain/taxonomy.dart';
 import '../components/app_sheet.dart';
@@ -68,6 +69,10 @@ class _LogSheetState extends ConsumerState<LogSheet> {
     for (final focus in TrackerFocus.values) focus: GlobalKey(),
   };
   DailyLog? _draft;
+  late DailyLog _stored;
+
+  /// Saving was tried, so mistakes in numbers show as they are typed.
+  bool _checked = false;
   String _query = '';
   bool _saving = false;
   String? _error;
@@ -81,9 +86,8 @@ class _LogSheetState extends ConsumerState<LogSheet> {
   Future<void> _load() async {
     final stored = await ref.read(storeProvider).dailyLog(widget.date);
     if (!mounted) return;
-    setState(
-      () => _draft = normalizeDailyLog(stored ?? DailyLog.empty(widget.date)),
-    );
+    _stored = normalizeDailyLog(stored ?? DailyLog.empty(widget.date));
+    setState(() => _draft = _stored);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _sectionKeys[widget.focus]?.currentContext;
       if (target == null) return;
@@ -101,6 +105,14 @@ class _LogSheetState extends ConsumerState<LogSheet> {
 
   Future<void> _save(DailyLog draft) async {
     if (_saving) return;
+    final problems = newNumberErrors(_stored, draft);
+    if (problems.isNotEmpty) {
+      setState(() {
+        _checked = true;
+        _error = 'Not saved yet. ${problems.values.join(' ')}';
+      });
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -180,6 +192,17 @@ class _LogSheetState extends ConsumerState<LogSheet> {
     } on FormatException {
       return null;
     }
+  }
+
+  /// What to say under a number field: a mistake, or a note about a saved value
+  /// that is out of range. That one can stay.
+  ({String? error, String? note}) _numberHelp(DailyLog draft, String field) {
+    final value = draft.json[field] as num?;
+    if (value == _stored.json[field]) {
+      final old = limitError(field, value);
+      return (error: null, note: old == null ? null : 'Please check. $old');
+    }
+    return (error: _checked ? limitError(field, value) : null, note: null);
   }
 
   Widget _coverage(DailyLog draft) {
@@ -457,6 +480,7 @@ class _LogSheetState extends ConsumerState<LogSheet> {
                 initial: bbt == null ? '' : (bbt / 100).toStringAsFixed(2),
                 hint: '36.50',
                 decimals: true,
+                help: _numberHelp(draft, 'bbt'),
                 onChanged: (value) => _edit(
                   setValue(
                     draft,
@@ -563,6 +587,7 @@ class _LogSheetState extends ConsumerState<LogSheet> {
       badge: _ImportBadge(draft, name),
       initial: value == null ? '' : jsNumberText(value),
       decimals: decimals,
+      help: _numberHelp(draft, name),
       onChanged: (value) => _edit(setValue(draft, name, value)),
     );
     return _Tracker(
@@ -804,7 +829,9 @@ class _NumberField extends StatelessWidget {
     this.badge,
     this.hint,
     this.decimals = false,
+    this.help = (error: null, note: null),
   });
+  final ({String? error, String? note}) help;
   final String label;
   final String initial;
   final ValueChanged<num?> onChanged;
@@ -828,7 +855,13 @@ class _NumberField extends StatelessWidget {
         ],
         // Some keyboards only offer a comma.
         onChanged: (text) => onChanged(num.tryParse(text.replaceAll(',', '.'))),
-        decoration: InputDecoration(hintText: hint),
+        decoration: InputDecoration(
+          hintText: hint,
+          errorText: help.error,
+          errorMaxLines: 3,
+          helperText: help.note,
+          helperMaxLines: 3,
+        ),
       ),
     ),
   );

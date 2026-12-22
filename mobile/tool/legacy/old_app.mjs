@@ -1,5 +1,5 @@
 // Fills the running original app with test data and saves what it holds.
-// Usage: node old_app.mjs <device> <empty|varied|large|version-1|version-2> <truth.json>
+// Usage: node old_app.mjs <device> <empty|varied|large|version-1|version-2|damage> <truth.json>
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -80,6 +80,12 @@ await send('Page.enable')
 await until('the original app', () => run(`!!document.querySelector('#root > *') && !document.querySelector('.page-loading')`))
 await run(bundle)
 
+if (scenario === 'damage') {
+  // Changes what an earlier run saved, so the truth file stays as it is.
+  console.log(`damaged: ${await run('oldApp.damage()')}`)
+  await sleep(1000)
+  process.exit(0)
+}
 if (scenario === 'varied' || scenario === 'large') {
   await run(`oldApp.seed(${scenario === 'large' ? 5000 : 0})`)
   await run('location.reload()')

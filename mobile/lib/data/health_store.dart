@@ -152,17 +152,30 @@ class HealthStore {
   static const _legacyMilestone = 'legacy-web-data';
 
   /// How moving the original's data ended, or null if that is still to do.
-  Future<String?> legacyOutcome() async =>
-      (await (_db.select(_db.milestones)
-                ..where((row) => row.name.equals(_legacyMilestone)))
-              .getSingleOrNull())
-          ?.outcome;
+  Future<String?> legacyOutcome() => milestone(_legacyMilestone);
 
-  Future<void> setLegacyOutcome(String outcome) => _db
+  Future<void> setLegacyOutcome(String outcome) =>
+      setMilestone(_legacyMilestone, outcome);
+
+  static const _updateNotice = 'update-notice';
+
+  /// Whether to say what is different from the original app.
+  Future<bool> updateNoticeDue() async =>
+      await legacyOutcome() == 'moved' &&
+      await milestone(_updateNotice) == null;
+
+  Future<void> updateNoticeDone() => setMilestone(_updateNotice, 'done');
+
+  /// Something this installation has done once. Never holds health data.
+  Future<String?> milestone(String name) async => (await (_db.select(
+    _db.milestones,
+  )..where((row) => row.name.equals(name))).getSingleOrNull())?.outcome;
+
+  Future<void> setMilestone(String name, String outcome) => _db
       .into(_db.milestones)
-      .insertOnConflictUpdate(
-        Milestone(name: _legacyMilestone, outcome: outcome),
-      );
+      .insertOnConflictUpdate(Milestone(name: name, outcome: outcome));
+
+  Future<JsonMap?> record(RecordKind kind, String id) => _get(kind, id);
 
   /// Makes [records] the only content of the database, or changes nothing. Does
   /// nothing if another start of the app has finished the move, because the

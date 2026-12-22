@@ -20,12 +20,18 @@ over it as an update.
   AI key are left out, and ignored when an older file is imported.
 - **Reminders can come a little late.** The exact alarm permission is gone.
 - Backup server addresses must use https.
+- **Claude subscription tokens no longer work in the AI assistant.** Use an API key.
+  Anthropic does not allow other apps to use subscription logins.
+- The app tells you about these changes once, after the update.
 
 ### Added
 
 - New logo, with a choice of three app icons.
 - A button to delete the copy you once shared with a partner.
-- On Android 13 and later, the app switcher no longer shows your last page.
+- With a PIN on, the app switcher no longer shows your pages. On Android 12 and older
+  this also blocks screenshots.
+- If a few old records cannot be read, the app can open without them after a second
+  try. Settings lets you try them again.
 - Reports as PDF with text you can select and search.
 - An iPhone app that can be built without a Mac. It has no widget and no Apple
   Health import yet.
@@ -39,6 +45,15 @@ over it as an update.
 - **Done and Snooze on a reminder did nothing.**
 - **Trying to conceive counted the wrong days.** A logged sex drive could count as sex,
   and days logged the newer way were left out.
+- **The AI assistant could be told a sex drive as if it were sex.** Only sex is shared
+  now, and only if you share fertility data.
+- Impossible new values, such as a temperature of 99 °C, are refused. Old ones stay
+  until you change them.
+- A partner's data can no longer be changed on the phone that shows it.
+- The doctor report uses your contraception history with its dates.
+- Deleting a contraception entry asks first.
+- Setup no longer asks a question whose answer was never saved, and no longer mentions
+  health access that Android does not have.
 - A change that cannot be saved now says so.
 - "Delete all data" now also deletes your copies on the backup server, and says so if
   it cannot.
