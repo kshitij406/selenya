@@ -1,5 +1,7 @@
 // Pieces of the health pages: cycle report, pregnancy, trying to conceive,
 // perimenopause and contraception. Port of app/src/styles/health.css.
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -593,6 +595,16 @@ class HealthEmpty extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Strokes an ellipse with even short dashes.
+void paintDashedOval(Canvas canvas, Rect rect, Paint paint) {
+  final length = math.pi * (rect.width + rect.height) / 2;
+  final count = math.max(8, length ~/ 6);
+  final step = math.pi * 2 / count;
+  for (var i = 0; i < count; i++) {
+    canvas.drawArc(rect, i * step, step * 0.55, false, paint);
+  }
 }
 
 /// A dashed rounded outline, or only a dashed top edge without a [radius].

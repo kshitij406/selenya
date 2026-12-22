@@ -17,11 +17,11 @@ import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/secure_vault.dart';
 import '../components/basics.dart';
+import '../components/health.dart';
 import '../components/icons.dart';
 import '../theme.dart';
 import 'onboarding_model.dart';
 import 'settings.dart' show privacyPolicyUri;
-import 'today_hero.dart' show paintDashedOval;
 
 /// Saves the finished questionnaire. The onboarded flag goes last, so an
 /// interrupted save starts setup again instead of opening a half-filled app.

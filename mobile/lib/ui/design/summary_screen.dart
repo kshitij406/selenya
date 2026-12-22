@@ -1,5 +1,5 @@
-// The new Summary screen. It gets its data and actions from outside and is only
-// used by the gallery until it replaces Today.
+// The Summary screen. It gets its data and actions from outside: from
+// screens/summary.dart in the app and from made-up data in the gallery.
 import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
@@ -10,7 +10,6 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/taxonomy.dart';
 import '../../app/router.dart' show Routes;
-import '../screens/today.dart' show disclaimerText;
 import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
@@ -20,6 +19,9 @@ import 'summary_model.dart';
 import 'summary_modes.dart';
 import 'tokens.dart';
 import 'week_strip.dart';
+
+const disclaimerText =
+    'Selenya is not a medical device. Predictions are estimates and are not contraception.';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({
@@ -111,6 +113,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
           )
         else
           ..._cycleCards(),
+        libraryCard(widget.onOpen),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
@@ -293,12 +296,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  String _span(DateWindow window) {
-    final start = dateOf(window.start), end = dateOf(window.end);
-    return start.month == end.month
-        ? '${start.day} to ${_short(window.end)}'
-        : '${_short(window.start)} to ${_short(window.end)}';
-  }
+  String _span(DateWindow window) =>
+      '${_short(window.start)} to ${_short(window.end)}';
 
   Widget _estimates() {
     final window = _model.periodWindow;

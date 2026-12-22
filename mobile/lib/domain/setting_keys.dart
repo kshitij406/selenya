@@ -36,4 +36,8 @@ abstract final class SK {
 
   /// Records of the original app that could not be read. Not in the original.
   static const legacyUnreadable = 'legacyUnreadable';
+
+  /// The logged day for which the safety questions last opened. This phone
+  /// only. Not in the original.
+  static const safetyListOpenedFor = 'safetyListOpenedFor';
 }

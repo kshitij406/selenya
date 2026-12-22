@@ -41,7 +41,7 @@ void main() {
         ],
       );
       await app.start();
-      await app.tap(find.text('Symptoms'));
+      await app.openLog();
       final bbt = find.widgetWithText(TextFormField, '99.00');
       expect(find.textContaining('Please check. BBT'), findsOneWidget);
       // Something else can be changed without touching it.
@@ -49,24 +49,25 @@ void main() {
         find.widgetWithText(TextFormField, 'old'),
         'newer',
       );
-      await app.tap(find.text('Save check-in'));
+      await app.tap(find.text('Save'));
       Future<DailyLog> stored() async =>
           (await app.tester.runAsync(() => app.store.dailyLog('2026-07-15')))!;
       expect((await stored()).json, containsPair('bbt', 9900));
       expect((await stored()).notes, 'newer');
 
-      await app.tap(find.text('Symptoms'));
+      // Also when the page stays open after saving.
       await app.tester.enterText(bbt, '98.6');
       await app.settle();
-      await app.tap(find.text('Save check-in'));
-      expect(find.textContaining('Not saved yet. BBT'), findsOneWidget);
+      await app.tap(find.text('Save'));
+      expect(find.text('Not saved yet'), findsOneWidget);
+      expect(find.textContaining('BBT must be from'), findsNWidgets(2));
       expect((await stored()).bbt, 9900);
       await app.tester.enterText(
         find.widgetWithText(TextFormField, '98.6'),
         '36.6',
       );
       await app.settle();
-      await app.tap(find.text('Save check-in'));
+      await app.tap(find.text('Save'));
       expect((await stored()).bbt, 3660);
     });
   });
@@ -112,7 +113,7 @@ void main() {
     expect((ObDraft()..birthYear = '1990').offersAssistant(2026), isTrue);
   });
 
-  testApp('paused estimates show a dash', (app) async {
+  testApp('estimates that are paused are not shown', (app) async {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.tester.runAsync(
       () => app.store.putHealthProfile({
@@ -120,8 +121,9 @@ void main() {
       }),
     );
     await app.start();
-    expect(find.text('–'), findsOneWidget);
-    expect(find.text(', '), findsNothing);
+    expect(find.text('Hidden'), findsOneWidget);
+    expect(find.text('Hormonal contraception'), findsOneWidget);
+    expect(find.text('–'), findsNothing);
   });
 
   testApp('the doctor report follows the contraception history', (app) async {

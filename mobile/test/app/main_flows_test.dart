@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:selenya/app/providers.dart';
 import 'package:selenya/data/transfer.dart';
+import 'package:selenya/domain/content/tracker_catalog.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/setting_keys.dart';
@@ -55,23 +56,100 @@ void main() {
     expect(dayMark('2026-07-15', const {}, null), DayMark.none);
   });
 
-  testApp('today shows an estimate, and logging changes the day', (app) async {
+  testApp('Summary shows an estimate, and logging changes the day', (
+    app,
+  ) async {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
-    expect(
-      find.text('Next period estimated in 14 days · ±5 days'),
-      findsOneWidget,
-    );
+    expect(find.text('9–19'), findsOneWidget);
+    expect(find.text('Period estimate Jul 24–Aug 3'), findsOneWidget);
 
-    await app.tap(find.text('Log period'));
-    expect(find.text('Wednesday, July 15'), findsOneWidget);
+    await app.openLog();
+    expect(find.text('July 15, day 15'), findsOneWidget);
     await app.tap(find.text('Heavy'));
+    // Heavy flow opens the safety questions.
+    expect(find.text('Thoughts of self-harm'), findsOneWidget);
     await app.tap(find.text('Cramps').first);
-    await app.tap(find.text('Save check-in'));
+    await app.tap(find.text('Save'));
+    expect(find.text('Saved'), findsOneWidget);
     final saved = await _log(app, '2026-07-15');
     expect(saved!.flow, 'heavy');
     expect(saved.symptoms, ['Cramps']);
-    expect(find.text('Wednesday, July 15'), findsNothing);
+    await app.tap(find.bySemanticsLabel('Close'));
+    expect(find.text('Period logged'), findsOneWidget);
+  });
+
+  testApp('the period button keeps the rest of the day', (app) async {
+    await app.seed(
+      settings: onboarded,
+      logs: [
+        ...periodLogs,
+        {
+          'date': '2026-07-15',
+          'flow': 'light',
+          'symptoms': ['Cramps'],
+          'fromLater': 1,
+        },
+      ],
+    );
+    await app.start();
+    await app.tap(find.text('Period logged'));
+    var log = await _log(app, '2026-07-15');
+    expect(log!.json.containsKey('flow'), isFalse);
+    expect(log.symptoms, ['Cramps']);
+    // A second tap brings the same flow back.
+    await app.tap(find.text('Log period'));
+    log = await _log(app, '2026-07-15');
+    expect(log!.flow, 'light');
+    expect(log.json['fromLater'], 1);
+  });
+
+  testApp('the period button removes a day with nothing else', (app) async {
+    await app.seed(settings: onboarded, logs: periodLogs);
+    await app.start();
+    await app.tap(find.text('Log period'));
+    expect((await _log(app, '2026-07-15'))!.flow, 'medium');
+    await app.tap(find.text('Period logged'));
+    expect(await _log(app, '2026-07-15'), isNull);
+  });
+
+  testApp('the safety questions open once for a day, also after a restart', (
+    app,
+  ) async {
+    await app.seed(
+      settings: onboarded,
+      logs: [
+        {'date': '2026-07-15', 'flow': 'heavy'},
+      ],
+    );
+    await app.start();
+    final question = find.text('Thoughts of self-harm');
+    await app.openLog();
+    expect(question, findsOneWidget);
+    expect((await _settings(app))[SK.safetyListOpenedFor], '2026-07-15');
+    await app.tap(find.bySemanticsLabel('Close'));
+    await app.openLog();
+    expect(question, findsNothing);
+    // It stays on this phone.
+    final export = await app.tester.runAsync(() => exportFile(app.store));
+    expect(export, isNot(contains(SK.safetyListOpenedFor)));
+  });
+
+  testApp('Log follows the chosen trackers', (app) async {
+    await app.seed(
+      settings: {
+        ...onboarded,
+        trackerCustomizationKey: '{"order":["notes","mood"],"hidden":["flow"]}',
+      },
+    );
+    await app.start();
+    await app.openLog();
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Flow'), findsNothing);
+    expect(
+      app.tester.getTopLeft(find.text('Notes')).dy,
+      lessThan(app.tester.getTopLeft(find.text('Mood')).dy),
+    );
   });
 
   testApp('the calendar keeps its key and warning above the months', (
@@ -274,9 +352,12 @@ void main() {
       logs: periodLogs,
     );
     await app.start();
-    await app.tap(find.text('Log period'));
+    expect(find.textContaining('Viewing Alex cycle'), findsOneWidget);
+    expect(find.text('Log period'), findsNothing);
+    await app.tap(find.bySemanticsLabel('See today’s log'));
+    expect(find.textContaining('read-only'), findsOneWidget);
     expect(find.text('Heavy'), findsNothing);
-    expect(find.text('Save check-in'), findsNothing);
+    expect(find.text('Save'), findsNothing);
   });
 
   for (final (name, logs) in [
@@ -287,9 +368,13 @@ void main() {
       await app.seed(settings: onboarded, logs: logs);
       await app.start(textScale: 2);
       expect(app.tester.takeException(), isNull);
-      await app.tap(find.text('Symptoms'));
+      for (final tab in ['Calendar', 'Cycles', 'Summary']) {
+        await app.tap(find.bySemanticsLabel(tab));
+        expect(app.tester.takeException(), isNull, reason: tab);
+      }
+      await app.openLog();
       expect(app.tester.takeException(), isNull);
-      await app.tap(find.bySemanticsLabel(RegExp('^Close')).last);
+      await app.tap(find.bySemanticsLabel('Close'));
       await app.open(Routes.settings);
       expect(app.tester.takeException(), isNull);
     });

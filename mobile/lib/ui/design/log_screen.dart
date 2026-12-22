@@ -1,6 +1,5 @@
-// The new Log screen. It edits a day with the app's own rules for a log
-// (domain/log_draft.dart) and hands the result to its owner. Only the gallery
-// uses it until it replaces the log sheet.
+// The Log screen. It edits a day with the app's own rules for a log
+// (domain/log_draft.dart) and hands the result to its owner.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show setEquals;
@@ -15,6 +14,7 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
+import '../../domain/limits.dart';
 import '../../domain/log_draft.dart';
 import '../../domain/taxonomy.dart';
 import '../screens/today_model.dart' show pregnancySafetyStatus;
@@ -119,10 +119,16 @@ class LogScreen extends StatefulWidget {
   State<LogScreen> createState() => _LogScreenState();
 }
 
-enum _SaveState { ready, saving, saved, failed }
+enum _SaveState { ready, saving, saved, refused, failed }
 
 class _LogScreenState extends State<LogScreen> {
   late DailyLog _draft = normalizeDailyLog(widget.log);
+
+  /// The day as it is stored. Its numbers are never refused.
+  late DailyLog _stored = _draft;
+
+  /// Saving was refused, so mistakes in numbers show as they are typed.
+  bool _checked = false;
   _SaveState _state = _SaveState.ready;
   String _query = '';
   bool _allSymptoms = false;
@@ -233,16 +239,29 @@ class _LogScreenState extends State<LogScreen> {
 
   Future<void> _save() async {
     if (_state == _SaveState.saving) return;
+    if (newNumberErrors(_stored, _draft).isNotEmpty) {
+      Haptics.warning();
+      setState(() {
+        _checked = true;
+        _state = _SaveState.refused;
+      });
+      return _showTop();
+    }
+    final saving = _draft;
     setState(() => _state = _SaveState.saving);
     try {
-      await widget.onSave(_draft);
+      await widget.onSave(saving);
+      _stored = saving;
+      _checked = false;
       Haptics.saved();
       // An edit made while saving still has to be saved.
       if (mounted && _state == _SaveState.saving) {
         setState(() => _state = _SaveState.saved);
       }
     } on Object {
-      if (mounted) setState(() => _state = _SaveState.failed);
+      if (!mounted) return;
+      setState(() => _state = _SaveState.failed);
+      _showTop();
     }
   }
 
@@ -267,6 +286,15 @@ class _LogScreenState extends State<LogScreen> {
               child: const NoticeCard(
                 title: 'Not saved',
                 text: 'This check-in could not be saved. Please try again.',
+                glyph: Glyphs.warning,
+              ),
+            ),
+          if (_state == _SaveState.refused)
+            Semantics(
+              liveRegion: true,
+              child: NoticeCard(
+                title: 'Not saved yet',
+                text: newNumberErrors(_stored, _draft).values.join(' '),
                 glyph: Glyphs.warning,
               ),
             ),
@@ -305,6 +333,17 @@ class _LogScreenState extends State<LogScreen> {
         ],
       ),
     );
+  }
+
+  /// What to say under a number field: a mistake, or a note about a saved value
+  /// that is out of range. That one can stay.
+  ({String? error, String? note}) _numberHelp(String field) {
+    final value = _draft.json[field] as num?;
+    if (value == _stored.json[field]) {
+      final old = limitError(field, value);
+      return (error: null, note: old == null ? null : 'Please check. $old');
+    }
+    return (error: _checked ? limitError(field, value) : null, note: null);
   }
 
   Widget _header() {
@@ -801,6 +840,7 @@ class _LogScreenState extends State<LogScreen> {
           initial: bbt == null ? '' : (bbt / 100).toStringAsFixed(2),
           hint: '36.50',
           decimals: true,
+          help: _numberHelp('bbt'),
           onChanged: (value) => _edit(
             setValue(
               _draft,
@@ -864,6 +904,7 @@ class _LogScreenState extends State<LogScreen> {
       note: _imported(name),
       initial: value == null ? '' : jsNumberText(value),
       decimals: decimals,
+      help: _numberHelp(name),
       onChanged: (value) => _edit(setValue(_draft, name, value)),
     );
     final fields = [
@@ -974,6 +1015,7 @@ class _NumberField extends StatelessWidget {
     required this.label,
     required this.initial,
     required this.onChanged,
+    required this.help,
     this.note,
     this.hint,
     this.decimals = false,
@@ -981,6 +1023,9 @@ class _NumberField extends StatelessWidget {
   final String label;
   final String initial;
   final ValueChanged<num?> onChanged;
+
+  /// Shown under the field: a mistake in red, or a note.
+  final ({String? error, String? note}) help;
   final String? note;
   final String? hint;
   final bool decimals;
@@ -1004,7 +1049,13 @@ class _NumberField extends StatelessWidget {
           // Some keyboards only offer a comma.
           onChanged: (text) =>
               onChanged(num.tryParse(text.replaceAll(',', '.'))),
-          decoration: InputDecoration(hintText: hint),
+          decoration: InputDecoration(
+            hintText: hint,
+            errorText: help.error,
+            errorMaxLines: 4,
+            helperText: help.note,
+            helperMaxLines: 4,
+          ),
         ),
       ],
     ),

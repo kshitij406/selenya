@@ -29,6 +29,7 @@ const Set<String> deviceOnlySettings = {
   SK.partnerLastSyncedAt,
   SK.backupEndpoint,
   SK.legacyUnreadable,
+  SK.safetyListOpenedFor,
 };
 
 Future<JsonMap> collectExport(HealthStore store) async => {

@@ -13,7 +13,7 @@ import '../../domain/engine/perimenopause.dart';
 import '../../domain/taxonomy.dart';
 import '../components/health.dart';
 import '../theme.dart';
-import 'log_sheet.dart';
+import 'log.dart';
 
 class PerimenopauseScreen extends ConsumerWidget {
   const PerimenopauseScreen({super.key});
@@ -312,9 +312,9 @@ class _Snapshot extends StatelessWidget {
   final ISODate today;
 
   void _checkIn(BuildContext context) {
-    // The sheet opens over the page underneath, once this one has closed.
+    // Log opens over the page underneath, once this one has closed.
     final navigator = Navigator.of(context)..pop();
-    openLogSheet(navigator.context, today);
+    openLog(navigator.context, today);
   }
 
   @override

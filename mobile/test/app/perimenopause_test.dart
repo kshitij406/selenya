@@ -108,10 +108,11 @@ void main() {
     await app.open(Routes.perimenopause);
     await app.tap(find.text('Start a check-in'));
     expect(find.byType(PerimenopauseScreen), findsNothing);
-    expect(find.text('Wednesday, July 15'), findsOneWidget);
+    expect(find.textContaining('July 15'), findsOneWidget);
 
+    await app.tap(find.text('All symptoms'));
     await app.tap(find.text('Insomnia').first);
-    await app.tap(find.text('Save check-in'));
+    await app.tap(find.text('Save'));
     final saved = await app.tester.runAsync<DailyLog?>(
       () => app.store.dailyLog('2026-07-15'),
     );
@@ -124,7 +125,7 @@ void main() {
     await app.open(Routes.perimenopause);
     await app.tap(find.text('Start a check-in'));
     expect(find.text('Wednesday, July 15'), findsOneWidget);
-    expect(find.text('Save check-in'), findsNothing);
+    expect(find.text('Save'), findsNothing);
   });
 
   testApp('fits at double text size', (app) async {

@@ -18,13 +18,13 @@ import '../ui/screens/cycle_report.dart';
 import '../ui/screens/doctor_report.dart';
 import '../ui/screens/graphs.dart';
 import '../ui/screens/insights.dart';
-import '../ui/screens/log_sheet.dart';
+import '../ui/screens/log.dart';
 import '../ui/screens/onboarding.dart';
 import '../ui/screens/perimenopause.dart';
 import '../ui/screens/pregnancy.dart';
 import '../ui/screens/settings.dart';
 import '../ui/screens/support_prompt.dart';
-import '../ui/screens/today.dart';
+import '../ui/screens/summary.dart';
 import '../ui/screens/trackers.dart';
 import '../ui/screens/ttc.dart';
 import '../ui/screens/update_notice.dart';
@@ -83,7 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _Tabs(shell: shell),
         branches: [
-          tab(Routes.today, (scroll) => TodayScreen(scroll: scroll)),
+          tab(Routes.today, (scroll) => SummaryPage(scroll: scroll)),
           tab(Routes.calendar, (scroll) => CalendarScreen(scroll: scroll)),
           tab(Routes.graphs, (scroll) => GraphsScreen(scroll: scroll)),
         ],
@@ -180,7 +180,7 @@ class _TabsState extends ConsumerState<_Tabs> {
         child: TabFrame(
           active: MainTab.values[widget.shell.currentIndex],
           onSelect: _select,
-          onLog: () => openLogSheet(context, ref.read(todayProvider)),
+          onLog: () => openLog(context, ref.read(todayProvider)),
           logLabel: ref.watch(partnerViewProvider).active
               ? 'See today’s log'
               : 'Log today',

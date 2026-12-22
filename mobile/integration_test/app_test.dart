@@ -83,9 +83,9 @@ void main() {
     await press('Continue to optional AI');
     await press('Connect later');
     await press('Enter Selenya');
-    await _waitFor(tester, find.text('Start with your dates'));
+    await _waitFor(tester, find.text('Log period'));
 
-    // An earlier period, then today's through the log sheet.
+    // An earlier period, then today's through Log.
     final store = container.read(storeProvider);
     final today = isoDateOf(DateTime.now());
     await store.putDailyLog(
@@ -94,16 +94,19 @@ void main() {
         'flow': 'medium',
       }),
     );
-    await press('Log period');
+    await tester.tap(find.bySemanticsLabel('Log today'));
+    await _waitFor(tester, find.text('Medium'));
     await press('Medium');
-    await press('Save check-in');
-    await _waitFor(tester, find.text('Edit period'));
-    expect(find.textContaining('Next period estimated in'), findsOneWidget);
+    await press('Save');
+    await _waitFor(tester, find.text('Saved'));
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await _waitFor(tester, find.text('Period logged'));
+    expect(find.textContaining('Period estimate '), findsOneWidget);
 
     await _close(tester, container);
     container = await _open(tester);
-    await _waitFor(tester, find.text('Edit period'));
-    expect(find.textContaining('Next period estimated in'), findsOneWidget);
+    await _waitFor(tester, find.text('Period logged'));
+    expect(find.textContaining('Period estimate '), findsOneWidget);
     final logs = await container.read(storeProvider).dailyLogs();
     expect(logs.map((log) => log.date), [addDays(today, -28), today]);
     await _close(tester, container);

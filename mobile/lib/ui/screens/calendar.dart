@@ -10,9 +10,9 @@ import '../../domain/log_draft.dart';
 import '../../domain/setting_keys.dart';
 import '../components/basics.dart';
 import '../components/dialogs.dart';
+import '../components/health.dart';
 import '../theme.dart';
-import 'log_sheet.dart';
-import 'today_hero.dart' show paintDashedOval;
+import 'log.dart';
 
 enum DayMark { none, period, predicted, fertile, ovulation }
 
@@ -128,7 +128,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Future<void> _pick(ISODate date) async {
-    if (!_editing) return openLogSheet(context, date);
+    if (!_editing) return openLog(context, date);
     final store = ref.read(storeProvider);
     await trySave(context, () async {
       final next = togglePeriodDay(await store.dailyLog(date), date);

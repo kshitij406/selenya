@@ -19,7 +19,17 @@ Widget partnerNotice(String label) => NoticeCard(
   glyph: Glyphs.partner,
 );
 
-/// The article that suits the day, as on Today.
+/// Every article, the search in them and the assistant.
+Widget libraryCard(ValueChanged<String> onOpen) => DesignCard(
+  child: CardRow(
+    title: 'All articles and assistant',
+    text: 'Read, search or ask a question.',
+    glyph: Glyphs.search,
+    onTap: () => onOpen(Routes.insights),
+  ),
+);
+
+/// The article that suits the day.
 Widget readingCard(TodayModel model, ValueChanged<String> onOpen) {
   final peri = model.goal == 'peri';
   final (title, text, slug) = model.fertileSoon
@@ -119,6 +129,7 @@ List<Widget> pregnancyCards(
       ),
       today,
       ?log,
+      const SectionTitle('Read more'),
     ];
   }
   final basis =

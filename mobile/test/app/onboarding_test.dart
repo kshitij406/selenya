@@ -98,8 +98,8 @@ void main() {
       await app.settle();
     }
 
-    expect(find.text('My daily insights · Today'), findsOneWidget);
-    expect(find.textContaining('Next period estimated in'), findsOneWidget);
+    expect(find.text('Your estimates'), findsOneWidget);
+    expect(find.textContaining('Period estimate '), findsOneWidget);
 
     final settings = (await tester.runAsync(app.store.settings))!;
     expect(settings[SK.onboarded], '1');

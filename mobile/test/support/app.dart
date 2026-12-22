@@ -191,11 +191,14 @@ class TestApp {
     await settle();
   }
 
-  /// Opens a page such as [Routes.ttc] on top of Today.
+  /// Opens a page such as [Routes.ttc] on top of the tabs.
   Future<void> open(String route) async {
     unawaited(container.read(routerProvider).push(route));
     await settle();
   }
+
+  /// Opens Log for today with the round button beside the tabs.
+  Future<void> openLog() => tap(find.bySemanticsLabel('Log today'));
 
   /// Saves what is on screen when run with `--update-goldens
   /// --dart-define=SHOTS=C:/some/folder`. Does nothing otherwise.
