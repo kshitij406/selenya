@@ -230,3 +230,11 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
   default but still asked for the old model.
 - Not checked: a real answer from a provider, because that needs someone's key.
 
+### Pregnancy guide
+- The date comes from `storedPregnancyDating`. Without a usable date it shows the original's "Check the pregnancy date" page.
+- "This week" was compared with the original. Checklist and Questions were checked against the source only.
+
+### Insights and articles
+- Compared with the original: empty, normal and heavy data, and an article.
+- An unknown article address shows an empty page with a back button.
+- Found on the way and fixed: pages with tabs could end behind the tab bar (`AppPage`).

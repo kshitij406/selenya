@@ -591,8 +591,9 @@
     {
       "path": "app/src/screens/ArticleScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/article.dart; test/app/insights_test.dart"
     },
     {
       "path": "app/src/screens/ContraceptionScreen.tsx",
@@ -615,8 +616,9 @@
     {
       "path": "app/src/screens/Insights.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/insights.dart; test/app/insights_test.dart"
     },
     {
       "path": "app/src/screens/Onboarding.tsx",
@@ -634,8 +636,9 @@
     {
       "path": "app/src/screens/PregnancyDetailScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/pregnancy.dart; test/app/pregnancy_test.dart"
     },
     {
       "path": "app/src/screens/Settings.test.ts",
@@ -850,8 +853,9 @@
     {
       "feature": "Insights and articles",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/insights_test.dart. Compared with the original by screenshot."
     },
     {
       "feature": "Graphs",
@@ -880,8 +884,9 @@
     {
       "feature": "Pregnancy mode and detail screen",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "ported",
+      "milestone": 6,
+      "note": "Detail screen verified. Today in pregnancy mode is still to be compared in milestone 7."
     },
     {
       "feature": "TTC (trying to conceive) detail screen",

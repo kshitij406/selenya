@@ -192,7 +192,8 @@ class AppPage extends StatelessWidget {
         AppLayout.gutter(context),
         18,
         AppLayout.gutter(context),
-        38,
+        // The tab bar lies over the end of the page.
+        38 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Center(
         child: ConstrainedBox(
