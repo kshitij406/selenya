@@ -1,7 +1,7 @@
 {
   "app": "lunara",
   "v": 1,
-  "exportedAt": "2026-12-22T15:24:55.256Z",
+  "exportedAt": "2026-12-22T18:25:51.209Z",
   "dailyLogs": [
     {
       "date": "2020-02-29",
@@ -945,7 +945,7 @@
     "id": "primary",
     "schemaVersion": 2,
     "createdAt": "2026-07-26T12:00:00.000Z",
-    "updatedAt": "2026-12-22T15:24:55.229Z",
+    "updatedAt": "2026-12-22T18:25:51.198Z",
     "goals": [
       "ttc"
     ],
@@ -987,5 +987,6 @@
     },
     "displayName": "Žofie",
     "birthYear": 1994
-  }
+  },
+  "contraceptionRegimens": []
 }

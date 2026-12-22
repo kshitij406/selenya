@@ -35,7 +35,8 @@ adb install -r "$folder/new-debug.apk" >/dev/null
 
 as_app "cp $vault files/vault.bak; sed -i /db-encryption-key/d $vault"
 fails key
-as_app "grep -c db-encryption-key $vault" | grep -qx 0 || { echo "FAIL: a new key was made"; exit 1; }
+keys=$(as_app "grep -c db-encryption-key $vault || true") # grep fails when it counts none
+[[ "$keys" == 0 ]] || { echo "FAIL: a new key was made ($keys)"; exit 1; }
 as_app "cp files/vault.bak $vault"
 
 as_app "cp -r $database files/database.bak; for f in $database/*; do echo damaged > \$f; done"

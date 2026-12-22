@@ -110,7 +110,8 @@ if (scenario === 'varied' || scenario === 'large') {
     await run(`document.querySelectorAll('.health-check-row')[${index}].click()`)
     await sleep(300)
   }
-  await run('oldApp.finish()')
+  // NO_LEAKS=1 skips these, so the PIN set above opens the updated app.
+  if (!process.env.NO_LEAKS) await run('oldApp.finish()')
 } else if (scenario.startsWith('version-')) {
   // Data as the first releases saved it: an older layout, not encrypted.
   const version = Number(scenario.at(-1))
