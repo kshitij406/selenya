@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'glyphs.dart';
+import 'tappable.dart';
 import 'tokens.dart';
 
 /// A scrolling page of cards with the colour fade behind its top.
@@ -12,8 +13,14 @@ class DesignPage extends StatelessWidget {
     required this.children,
     this.plain = false,
     this.bottomSpace = 24,
+    this.header,
+    this.scroll,
   });
   final List<Widget> children;
+
+  /// Stays at the top while the cards scroll under it.
+  final Widget? header;
+  final ScrollController? scroll;
 
   /// Leaves the fade out: pregnancy loss, safety and self-harm pages.
   final bool plain;
@@ -52,18 +59,35 @@ class DesignPage extends StatelessWidget {
                   ),
                 ),
               ),
-            SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.side + insets.left,
-                28 + insets.top,
-                Space.side + insets.right,
-                bottomSpace + insets.bottom,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Space.gap,
-                children: children,
-              ),
+            Column(
+              children: [
+                if (header != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      Space.side + insets.left,
+                      22 + insets.top,
+                      Space.side + insets.right,
+                      0,
+                    ),
+                    child: header,
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: scroll,
+                    padding: EdgeInsets.fromLTRB(
+                      Space.side + insets.left,
+                      header == null ? 28 + insets.top : Space.gap,
+                      Space.side + insets.right,
+                      bottomSpace + insets.bottom,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Space.gap,
+                      children: children,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -98,7 +122,12 @@ class PageHeader extends StatelessWidget {
                 ),
               Semantics(
                 header: true,
-                child: Text(title, style: TypeScale.largeTitle),
+                // One word that is too wide shrinks instead of breaking.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(title, style: TypeScale.largeTitle),
+                ),
               ),
             ],
           ),
@@ -166,29 +195,26 @@ class DesignCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (heading != null) ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // The trailing text goes below when both do not fit.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 7,
                 children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 7,
-                      children: [
-                        if (glyph != null) GlyphIcon(glyph!, color: color),
-                        Flexible(child: heading),
-                      ],
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 7,
+                    children: [
+                      if (glyph != null) GlyphIcon(glyph!, color: color),
+                      Flexible(child: heading),
+                    ],
                   ),
                   if (trailing != null)
-                    Flexible(
-                      child: Text(
-                        trailing!,
-                        textAlign: TextAlign.end,
-                        style: TypeScale.small.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: p.soft,
-                        ),
+                    Text(
+                      trailing!,
+                      style: TypeScale.small.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: p.soft,
                       ),
                     ),
                 ],
@@ -231,11 +257,121 @@ class CardPair extends StatelessWidget {
   }
 }
 
+/// A line in a card: an icon in a circle, words, and an arrow if it opens
+/// something.
+class CardRow extends StatelessWidget {
+  const CardRow({
+    super.key,
+    required this.title,
+    required this.glyph,
+    this.text,
+    this.tone,
+    this.onTap,
+  });
+  final String title;
+  final String? text;
+  final Glyph glyph;
+  final Tone? tone;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final colors = tone == null ? null : p.tone(tone!);
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors?.tint ?? p.inset,
+              shape: BoxShape.circle,
+            ),
+            child: GlyphIcon(glyph, size: 25, color: colors?.text ?? p.ink),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TypeScale.heading),
+                if (text != null)
+                  Text(text!, style: TypeScale.small.copyWith(color: p.soft)),
+              ],
+            ),
+          ),
+          if (onTap != null) GlyphIcon(Glyphs.next, size: 16, color: p.soft),
+        ],
+      ),
+    );
+    return onTap == null
+        ? MergeSemantics(child: row)
+        : Tappable(onTap: onTap, scale: 0.98, focusRadius: 12, child: row);
+  }
+}
+
+/// A quiet notice: an icon, a heading and plain words. No category colour, so
+/// it suits safety messages too.
+class NoticeCard extends StatelessWidget {
+  const NoticeCard({
+    super.key,
+    required this.title,
+    required this.text,
+    this.glyph = Glyphs.info,
+    this.points = const [],
+    this.small,
+  });
+  final String title;
+  final String text;
+  final Glyph glyph;
+  final List<String> points;
+
+  /// A closing line in small text.
+  final String? small;
+
+  @override
+  Widget build(BuildContext context) => DesignCard(
+    title: title,
+    glyph: glyph,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(text),
+        for (final point in points)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              const ExcludeSemantics(child: Text('•')),
+              Expanded(child: Text(point)),
+            ],
+          ),
+        if (small != null)
+          Text(
+            small!,
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+      ],
+    ),
+  );
+}
+
 /// A main number with its small unit, and a line of explanation below.
 class BigNumber extends StatelessWidget {
-  const BigNumber(this.value, {super.key, this.unit, this.note});
+  const BigNumber(
+    this.value, {
+    super.key,
+    this.unit,
+    this.note,
+    this.size = 30,
+  });
   final String value;
   final String? unit;
+  final double size;
   final String? note;
 
   @override
@@ -244,19 +380,25 @@ class BigNumber extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            text: value,
-            style: TypeScale.number(30),
-            children: [
-              if (unit != null)
-                TextSpan(
-                  text: ' $unit',
-                  style: TypeScale.number(17).copyWith(color: soft),
-                ),
-            ],
+        // Shrinks on a phone too narrow for two dates in half its width.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              text: value,
+              style: TypeScale.number(size),
+              children: [
+                if (unit != null)
+                  TextSpan(
+                    text: ' $unit',
+                    style: TypeScale.number(17).copyWith(color: soft),
+                  ),
+              ],
+            ),
           ),
         ),
+        const SizedBox(height: 2),
         if (note != null)
           Text(note!, style: TypeScale.small.copyWith(color: soft)),
       ],

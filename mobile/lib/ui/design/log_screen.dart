@@ -1,0 +1,879 @@
+// The new Log screen. It edits a day with the app's own rules for a log
+// (domain/log_draft.dart) and hands the result to its owner. Only the gallery
+// uses it until it replaces the log sheet.
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/content/tracker_catalog.dart';
+import '../../domain/daily_log.dart';
+import '../../domain/dates.dart';
+import '../../domain/engine/cycle.dart';
+import '../../domain/engine/safety.dart';
+import '../../domain/js_text.dart';
+import '../../domain/log_draft.dart';
+import '../../domain/taxonomy.dart';
+import 'buttons.dart';
+import 'card.dart';
+import 'glyphs.dart';
+import 'haptics.dart';
+import 'petal.dart';
+import 'summary_model.dart' show flowLevels;
+import 'summary_screen.dart' show SafetyNotice;
+import 'tokens.dart';
+
+const _firstSymptoms = [
+  'Cramps',
+  'Headache',
+  'Fatigue',
+  'Bloating',
+  'Tender breasts',
+  'Cravings',
+  'Acne',
+  'Nausea',
+];
+const _firstMoods = ['Happy', 'Calm', 'Sad', 'Irritable', 'Anxious'];
+
+const _safetyAnswers = [
+  ('heavySoakingTwoHoursPlus', 'Soaking a pad/tampon hourly, 2+ hrs'),
+  ('dizziness', 'Dizziness'),
+  ('lightheadedness', 'Lightheadedness'),
+  ('chestPain', 'Chest pain'),
+  ('shortnessOfBreath', 'Trouble breathing'),
+  ('bleedingBetweenPeriods', 'Bleeding between periods'),
+  ('bleedingAfterMenopause', 'Bleeding after menopause'),
+  ('suddenSeverePelvicPain', 'Sudden severe pelvic pain'),
+  ('persistentOrRecurringPelvicPain', 'Pelvic pain that keeps recurring'),
+];
+const _pregnancySafetyAnswers = [
+  ('pregnancyVaginalBleeding', 'Vaginal bleeding'),
+  ('pregnancyPelvicPain', 'Pelvic pain'),
+  ('pregnancyFainting', 'Fainting'),
+  ('pregnancyShoulderPain', 'Shoulder pain'),
+];
+const _opkResults = [
+  TaxonomyOption(id: 'positive', label: 'Positive'),
+  TaxonomyOption(id: 'negative', label: 'Negative'),
+];
+const _providers = {
+  'apple-health': 'Apple Health',
+  'health-connect': 'Health Connect',
+};
+
+const _severities = {
+  Strength.mild: 'mild',
+  Strength.medium: 'moderate',
+  Strength.strong: 'severe',
+};
+
+/// The strength of a symptom in [log]. One logged without a severity is
+/// [Strength.unrated], never a guess.
+Strength strengthOf(DailyLog log, String symptom) {
+  if (!(log.symptoms?.contains(symptom) ?? false)) return Strength.off;
+  final severity = (log.symptomRatings?[symptom] as Map?)?['severity'];
+  return switch (severity) {
+    'mild' => Strength.mild,
+    'moderate' => Strength.medium,
+    'severe' => Strength.strong,
+    _ => Strength.unrated,
+  };
+}
+
+/// [log] with [symptom] set to [strength]. Off removes it with its ratings.
+DailyLog withStrength(DailyLog log, String symptom, Strength strength) {
+  final logged = log.symptoms?.contains(symptom) ?? false;
+  if (strength == Strength.off) {
+    return logged ? toggleSymptom(log, symptom) : log;
+  }
+  final next = logged ? log : toggleSymptom(log, symptom);
+  final severity = _severities[strength];
+  if (severity == null || strengthOf(next, symptom) == strength) return next;
+  return rateSymptom(next, symptom, 'severity', severity);
+}
+
+class LogScreen extends StatefulWidget {
+  const LogScreen({
+    super.key,
+    required this.log,
+    required this.today,
+    required this.onSave,
+    required this.onClose,
+    this.cycleDay,
+    this.pregnancyStatus = 'none',
+    this.customization,
+  });
+  final DailyLog log;
+  final ISODate today;
+
+  /// Shown after the date when it is known.
+  final int? cycleDay;
+  final Future<void> Function(DailyLog log) onSave;
+  final VoidCallback onClose;
+
+  /// none | possible | confirmed, for the safety questions.
+  final String pregnancyStatus;
+
+  /// The user's order and hidden trackers. Null is the usual order.
+  final TrackerCustomization? customization;
+
+  @override
+  State<LogScreen> createState() => _LogScreenState();
+}
+
+enum _SaveState { ready, saving, saved, failed }
+
+class _LogScreenState extends State<LogScreen> {
+  late DailyLog _draft = normalizeDailyLog(widget.log);
+  _SaveState _state = _SaveState.ready;
+  String _query = '';
+  bool _allSymptoms = false;
+  bool _allMoods = false;
+
+  /// Open from the start when the day already has such an answer.
+  late bool _showImpact =
+      _draft.symptomRatings?.values.any(
+        (rating) => rating is Map && rating['impairment'] != null,
+      ) ??
+      false;
+
+  void _edit(DailyLog next) => setState(() {
+    _draft = next;
+    _state = _SaveState.ready;
+  });
+
+  Future<void> _save() async {
+    if (_state == _SaveState.saving) return;
+    setState(() => _state = _SaveState.saving);
+    try {
+      await widget.onSave(_draft);
+      Haptics.saved();
+      // An edit made while saving still has to be saved.
+      if (mounted && _state == _SaveState.saving) {
+        setState(() => _state = _SaveState.saved);
+      }
+    } on Object {
+      if (mounted) setState(() => _state = _SaveState.failed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final custom = widget.customization ?? normalizeTrackerCustomization(null);
+    final ids = [
+      for (final id in custom.order)
+        if (!custom.hidden.contains(id)) id,
+    ];
+    final searching = _query.trim().isNotEmpty;
+    return Scaffold(
+      body: DesignPage(
+        header: _header(),
+        children: [
+          if (_state == _SaveState.failed)
+            Semantics(
+              liveRegion: true,
+              child: const NoticeCard(
+                title: 'Not saved',
+                text: 'This check-in could not be saved. Please try again.',
+                glyph: Glyphs.warning,
+              ),
+            ),
+          for (final id in ids.take(3)) ?_section(id, ''),
+          _safety(),
+          const SectionTitle('More to log'),
+          TextField(
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              hintText: 'Search symptoms, tests, activity…',
+              fillColor: Palette.of(context).card,
+              prefixIcon: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Align(
+                  widthFactor: 1,
+                  child: GlyphIcon(Glyphs.search, size: 20),
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(minHeight: 48),
+            ),
+          ),
+          // A search also finds what is in the cards at the top.
+          for (final id in searching ? ids : ids.skip(3)) ?_section(id, _query),
+          _coverage(),
+        ],
+      ),
+    );
+  }
+
+  Widget _header() {
+    final p = Palette.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final day = dateOf(widget.log.date);
+    final title = switch (daysBetween(widget.today, widget.log.date)) {
+      0 => 'Today',
+      -1 => 'Yesterday',
+      1 => 'Tomorrow',
+      _ => DateFormat.EEEE(locale).format(day),
+    };
+    final large = TypeScale.isLarge(context);
+    final titles = Column(
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TypeScale.heading.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(
+          [
+            DateFormat.MMMMd(locale).format(day),
+            if (widget.cycleDay case final day?) 'day $day',
+          ].join(', '),
+          textAlign: TextAlign.center,
+          style: TypeScale.small.copyWith(color: p.soft),
+        ),
+      ],
+    );
+    final bar = Row(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 76),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: RoundButton(
+              glyph: Glyphs.close,
+              label: 'Close',
+              iconSize: 18,
+              color: p.card,
+              onTap: widget.onClose,
+            ),
+          ),
+        ),
+        Expanded(child: large ? const SizedBox() : titles),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 76),
+          child: PillButton(
+            _state == _SaveState.saved ? 'Saved' : 'Save',
+            small: true,
+            onTap: _save,
+          ),
+        ),
+      ],
+    );
+    // Large text needs the whole width for the date.
+    return large ? Column(children: [bar, titles]) : bar;
+  }
+
+  /// One tracker, or null when the search does not match it.
+  Widget? _section(String id, String query) => switch (id) {
+    'flow' => _flow(query),
+    'symptoms' => _body(query),
+    'mood' => _moods(query),
+    'discharge' => _options(
+      query,
+      title: 'Discharge',
+      search: 'Discharge',
+      glyph: Glyphs.discharge,
+      options: discharges,
+      selected: (id) => _draft.discharge == id,
+      onTap: (id) => toggleValue(_draft, 'discharge', id),
+    ),
+    'intimacy' => _options(
+      query,
+      title: 'Sex & drive',
+      search: 'Sex and sex drive intimacy',
+      text:
+          'Choose every item that applies. These entries stay on your device.',
+      glyph: Glyphs.intimacy,
+      options: sexOptions,
+      selected: (id) => _draft.intimacyEvents?.contains(id) ?? false,
+      onTap: (id) => toggleIntimacy(_draft, id),
+    ),
+    'fertility' => _fertility(query),
+    'digestion' => _structured(
+      query,
+      field: 'digestion',
+      title: 'Digestion',
+      text: 'Appetite, nausea, bloating, and stool changes',
+      search: 'Digestion appetite stool',
+      glyph: Glyphs.indigestion,
+      options: digestionEvents,
+    ),
+    'movement' => _structured(
+      query,
+      field: 'activities',
+      title: 'Movement',
+      text: 'Choose every activity that applies',
+      search: 'Movement activity exercise',
+      glyph: Glyphs.activity,
+      options: activityEvents,
+    ),
+    'wellbeing' => _structured(
+      query,
+      field: 'lifestyle',
+      title: 'Daily context',
+      text: 'Context for your own patterns—not a medical conclusion',
+      search: 'Daily context lifestyle',
+      glyph: Glyphs.lifestyle,
+      options: lifestyleEvents,
+    ),
+    'measurements' => _measurements(query),
+    'notes' => _notes(query),
+    _ => _events(id, query),
+  };
+
+  Widget? _flow(String query) {
+    final options = matchingOptions(
+      query,
+      'Period flow',
+      flows,
+      (option) => option.label,
+    );
+    if (options.isEmpty) return null;
+    final flow = _draft.flow;
+    return DesignCard(
+      title: 'Flow',
+      glyph: Glyphs.flow,
+      tone: Tone.period,
+      trailing:
+          _imported('flow') ?? (flow == null ? null : 'Tap again to clear'),
+      child: ChoiceGrid(
+        columns: flows.length,
+        minWidth: 60,
+        children: [
+          for (final option in options)
+            AmountPetal(
+              label: option.label,
+              // Clots is a kind of flow and says nothing about the amount.
+              level: option.id == 'clots' ? 0 : flowLevels[option.id]!,
+              glyph: option.id == 'clots' ? Glyphs.clots : null,
+              selected: flow == option.id,
+              onTap: () {
+                flow == option.id ? Haptics.empty() : Haptics.fill1();
+                _edit(toggleValue(_draft, 'flow', option.id));
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _body(String query) {
+    final searching = query.trim().isNotEmpty;
+    final logged = _draft.symptoms ?? const <String>[];
+    // Everything logged is always in view, also names from older versions.
+    final all = <String>{..._firstSymptoms, ...symptoms, ...logged}.toList();
+    final names = searching
+        ? matchingOptions(
+            query,
+            'Symptoms severity routine impact',
+            all,
+            (name) => name,
+          )
+        : [
+            for (final name in all)
+              if (_allSymptoms ||
+                  _firstSymptoms.contains(name) ||
+                  logged.contains(name))
+                name,
+          ];
+    if (names.isEmpty) return null;
+    final shownLogged = names.where(logged.contains).toList();
+    return DesignCard(
+      title: 'Body',
+      glyph: Glyphs.cramps,
+      tone: Tone.body,
+      trailing: 'Tap again for stronger',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          ChoiceGrid(
+            columns: 4,
+            minWidth: 64,
+            children: [
+              for (final name in names)
+                StrengthPetal(
+                  key: ValueKey(name),
+                  label: name,
+                  glyph: Glyphs.symptoms[name] ?? Glyphs.info,
+                  strength: strengthOf(_draft, name),
+                  onChanged: (strength) =>
+                      _edit(withStrength(_draft, name, strength)),
+                ),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (!searching)
+                _more(
+                  _allSymptoms ? 'Fewer symptoms' : 'All symptoms',
+                  () => setState(() => _allSymptoms = !_allSymptoms),
+                ),
+              if (shownLogged.isNotEmpty)
+                _more(
+                  _showImpact ? 'Hide effect' : 'Routine effect',
+                  () => setState(() => _showImpact = !_showImpact),
+                ),
+            ],
+          ),
+          if (_showImpact && shownLogged.isNotEmpty) _impact(shownLogged),
+        ],
+      ),
+    );
+  }
+
+  Widget _impact(List<String> names) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 10,
+    children: [
+      const _Subtitle('Effect on your routine', note: 'Optional detail'),
+      for (final name in names)
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: '$name: effect on your routine',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              ExcludeSemantics(child: Text(name, style: TypeScale.label)),
+              _Choices([
+                for (final option in symptomImpairments)
+                  ChoicePill(
+                    option.label,
+                    selected:
+                        (_draft.symptomRatings?[name] as Map?)?['impairment'] ==
+                        option.id,
+                    onTap: () => _edit(
+                      rateSymptom(_draft, name, 'impairment', option.id),
+                    ),
+                  ),
+              ]),
+            ],
+          ),
+        ),
+    ],
+  );
+
+  Widget? _moods(String query) {
+    final searching = query.trim().isNotEmpty;
+    final logged = _draft.moods ?? const <String>[];
+    final all = <String>{..._firstMoods, ...moods, ...logged}.toList();
+    final names = searching
+        ? matchingOptions(query, 'Mood', all, (name) => name)
+        : [
+            for (final name in all)
+              if (_allMoods ||
+                  _firstMoods.contains(name) ||
+                  logged.contains(name))
+                name,
+          ];
+    if (names.isEmpty) return null;
+    return DesignCard(
+      title: 'Mood',
+      glyph: Glyphs.good,
+      tone: Tone.mood,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          ChoiceGrid(
+            columns: 5,
+            children: [
+              for (final name in names)
+                FaceChoice(
+                  key: ValueKey(name),
+                  label: name,
+                  glyph: Glyphs.moods[name] ?? Glyphs.good,
+                  selected: logged.contains(name),
+                  onTap: () => _edit(
+                    _draft.copyWith({'moods': toggled(_draft.moods, name)}),
+                  ),
+                ),
+            ],
+          ),
+          if (!searching)
+            Center(
+              child: _more(
+                _allMoods ? 'Fewer moods' : 'All moods',
+                () => setState(() => _allMoods = !_allMoods),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _more(String label, VoidCallback onTap) =>
+      PillButton(label, small: true, look: ButtonLook.plain, onTap: onTap);
+
+  Widget _safety() {
+    final result = evaluateSafetyTriage(
+      buildSafetyTriageInput(
+        _draft.safetyCheckIn,
+        pregnancyStatus: widget.pregnancyStatus,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.gap,
+      children: [
+        _group(
+          title: 'Any of these right now?',
+          text: 'Optional. Answers here are used only for a local, non-diagnostic care-level check — nothing is sent anywhere.',
+          glyph: Glyphs.info,
+          child: _Choices([
+            for (final (id, label) in [
+              ..._safetyAnswers,
+              if (widget.pregnancyStatus != 'none') ..._pregnancySafetyAnswers,
+              ('thoughtsOfSelfHarm', 'Thoughts of self-harm'),
+            ])
+              ChoicePill(
+                label,
+                selected: _draft.safetyCheckIn?[id] == true,
+                onTap: () => _edit(toggleSafetyAnswer(_draft, id)),
+              ),
+          ]),
+        ),
+        if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
+      ],
+    );
+  }
+
+  Widget _group({
+    required String title,
+    required Glyph glyph,
+    required Widget child,
+    String? text,
+    Tone? tone,
+  }) => DesignCard(
+    title: title,
+    glyph: glyph,
+    tone: tone,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (text != null)
+          Text(
+            text,
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+        child,
+      ],
+    ),
+  );
+
+  Widget? _options(
+    String query, {
+    required String title,
+    required String search,
+    required Glyph glyph,
+    required List<TaxonomyOption> options,
+    required bool Function(String id) selected,
+    required DailyLog Function(String id) onTap,
+    String? text,
+  }) {
+    final shown = matchingOptions(
+      query,
+      search,
+      options,
+      (option) => option.label,
+    );
+    if (shown.isEmpty) return null;
+    return _group(
+      title: title,
+      text: text,
+      glyph: glyph,
+      child: _Choices([
+        for (final option in shown)
+          ChoicePill(
+            option.label,
+            selected: selected(option.id),
+            onTap: () => _edit(onTap(option.id)),
+          ),
+      ]),
+    );
+  }
+
+  Widget? _structured(
+    String query, {
+    required String field,
+    required String title,
+    required String text,
+    required String search,
+    required Glyph glyph,
+    required List<TaxonomyOption> options,
+  }) {
+    final chosen = structuredSelection(_draft, field, options);
+    return _options(
+      query,
+      title: title,
+      text: text,
+      search: search,
+      glyph: glyph,
+      options: options,
+      selected: chosen.contains,
+      onTap: (id) => toggleStructured(_draft, field, options, id),
+    );
+  }
+
+  Widget? _events(String id, String query) {
+    final group = trackerGroups.where((group) => group.id == id).firstOrNull;
+    if (group == null) return null;
+    return _options(
+      query,
+      title: group.label,
+      text: group.description,
+      search: '${group.label} ${group.description}',
+      glyph: switch (id) {
+        'sleep' => Glyphs.sleep,
+        'contraception' => Glyphs.contraception,
+        _ => Glyphs.care,
+      },
+      options: [
+        for (final item in group.items) TaxonomyOption(id: item, label: item),
+      ],
+      selected: (item) => _draft.events?.contains(item) ?? false,
+      onTap: (item) =>
+          _draft.copyWith({'events': toggled(_draft.events, item)}),
+    );
+  }
+
+  Widget? _fertility(String query) {
+    final tests = matchingOptions(
+      query,
+      'Pregnancy test fertility',
+      pregnancyTestResults,
+      (option) => option.label,
+    );
+    final bbt = _draft.bbt;
+    final parts = [
+      if (sectionMatches(query, const [
+        'fertility',
+        'basal body temperature bbt',
+      ]))
+        _NumberField(
+          key: const ValueKey('bbt'),
+          label: 'BBT (°C)',
+          note: _imported('bbt'),
+          initial: bbt == null ? '' : (bbt / 100).toStringAsFixed(2),
+          hint: '36.50',
+          decimals: true,
+          onChanged: (value) => _edit(
+            setValue(
+              _draft,
+              'bbt',
+              value == null ? null : (value * 100).round(),
+            ),
+          ),
+        ),
+      if (sectionMatches(query, const ['fertility', 'ovulation test opk']))
+        _single('Ovulation test', 'opk', _opkResults),
+      if (tests.isNotEmpty) _single('Pregnancy test', 'pregnancyTest', tests),
+    ];
+    if (parts.isEmpty) return null;
+    return _group(
+      title: 'Fertility',
+      glyph: Glyphs.fertile,
+      tone: Tone.fertile,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: parts,
+      ),
+    );
+  }
+
+  Widget _single(String title, String field, List<TaxonomyOption> options) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          _Subtitle(title, note: _imported(field)),
+          _Choices([
+            for (final option in options)
+              ChoicePill(
+                option.label,
+                selected: _draft.json[field] == option.id,
+                onTap: () => _edit(toggleValue(_draft, field, option.id)),
+              ),
+          ]),
+        ],
+      );
+
+  Widget? _measurements(String query) {
+    if (!sectionMatches(query, const [
+      'daily measurements',
+      'weight',
+      'water',
+      'sleep',
+      'steps',
+    ])) {
+      return null;
+    }
+    Widget field(
+      String label,
+      String name,
+      num? value, {
+      bool decimals = false,
+    }) => _NumberField(
+      key: ValueKey(name),
+      label: label,
+      note: _imported(name),
+      initial: value == null ? '' : jsNumberText(value),
+      decimals: decimals,
+      onChanged: (value) => _edit(setValue(_draft, name, value)),
+    );
+    final fields = [
+      field('Weight (kg)', 'weightKg', _draft.weightKg, decimals: true),
+      field('Water (ml)', 'waterMl', _draft.waterMl),
+      field('Sleep (minutes)', 'sleepMinutes', _draft.sleepMinutes),
+      field('Steps', 'steps', _draft.steps),
+    ];
+    return _group(
+      title: 'Daily measurements',
+      glyph: Glyphs.weight,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final field in fields)
+              SizedBox(
+                width: TypeScale.isLarge(context)
+                    ? constraints.maxWidth
+                    : (constraints.maxWidth - 12) / 2,
+                child: field,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget? _notes(String query) =>
+      !sectionMatches(query, const ['notes', 'journal free-form context'])
+      ? null
+      : _group(
+          title: 'Notes',
+          glyph: Glyphs.edit,
+          child: Semantics(
+            label: 'Notes',
+            child: TextFormField(
+              key: const ValueKey('notes'),
+              initialValue: _draft.notes,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (value) => _edit(
+                _draft.copyWith({'notes': value.isEmpty ? null : value}),
+              ),
+            ),
+          ),
+        );
+
+  Widget _coverage() {
+    final complete = _draft.checkInComplete == true;
+    return _group(
+      title: 'Check-in coverage',
+      text: 'Mark this after you have reviewed today—even if nothing needs logging.',
+      glyph: Glyphs.check,
+      child: _Choices([
+        ChoicePill(
+          complete ? 'Complete' : 'Mark complete',
+          selected: complete,
+          onTap: () => _edit(
+            _draft.copyWith({'checkInComplete': complete ? null : true}),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// Says that a value came from a health import, before it is edited away.
+  String? _imported(String field) {
+    final provider = (_draft.healthImports?[field] as Map?)?['provider'];
+    return provider == null
+        ? null
+        : 'Imported · ${_providers[provider] ?? provider}';
+  }
+}
+
+class _Choices extends StatelessWidget {
+  const _Choices(this.children);
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) =>
+      Wrap(spacing: 8, runSpacing: 4, children: children);
+}
+
+class _Subtitle extends StatelessWidget {
+  const _Subtitle(this.text, {this.note});
+  final String text;
+  final String? note;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(text, style: TypeScale.small.copyWith(fontWeight: FontWeight.w600)),
+      if (note != null)
+        Text(
+          note!,
+          style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
+        ),
+    ],
+  );
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({
+    super.key,
+    required this.label,
+    required this.initial,
+    required this.onChanged,
+    this.note,
+    this.hint,
+    this.decimals = false,
+  });
+  final String label;
+  final String initial;
+  final ValueChanged<num?> onChanged;
+  final String? note;
+  final String? hint;
+  final bool decimals;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        _Subtitle(label, note: note),
+        TextFormField(
+          initialValue: initial,
+          keyboardType: TextInputType.numberWithOptions(decimal: decimals),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(
+              RegExp(decimals ? r'^\d*[.,]?\d*' : r'\d'),
+            ),
+            LengthLimitingTextInputFormatter(8),
+          ],
+          // Some keyboards only offer a comma.
+          onChanged: (text) =>
+              onChanged(num.tryParse(text.replaceAll(',', '.'))),
+          decoration: InputDecoration(hintText: hint),
+        ),
+      ],
+    ),
+  );
+}

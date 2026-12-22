@@ -49,9 +49,13 @@ Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Andr
 - `DesignPage`, `PageHeader`, `SectionTitle`, `DesignCard` (icon and heading in the tone's colour), `CardPair`, `BigNumber`,
   `LoggedTag`.
 - `CycleRing` with `RingCentre`: one petal per day, made for 20 to 60 days. If the length is not known, pass only the known
-  days and more `slots`: the rest of the groove stays empty. Never invent petals.
+  days and more `slots`: the rest of the groove stays empty. Never invent petals:
+  `SummaryModel.drawsEstimates` is false when an estimate ends past day 60, and its range is then given in words.
 - `DayCapsule`: calendar, week strip, history rows, legends. `AmountPetal`: flow. `StrengthPetal`: symptoms. `FaceChoice`:
   moods. Lay them out with `ChoiceGrid`, which uses fewer columns for large text.
+- A symptom logged without a strength is `Strength.unrated`: tinted petal, no outline, a solid dot at the bottom, "Logged".
+  Outlines and hollow petals mean estimates. Never guess a strength. Clots is an `AmountPetal` with an icon and no level.
+- `ChoicePill`: other options, wrapped. `CardRow`: a line that opens something. `NoticeCard`: late, start and safety notes.
 - `PillButton`, `RoundButton`, `LiquidButton` (Log period), `FloatingTabBar` (`blur: false` where blur drops frames).
 
 ## Icons (`Glyphs`)

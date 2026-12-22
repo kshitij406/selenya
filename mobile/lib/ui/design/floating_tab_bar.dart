@@ -191,11 +191,15 @@ class _Tab extends StatelessWidget {
             GlyphIcon(tab.glyph, size: 25, color: color),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  tab.label,
-                  style: TypeScale.tab.copyWith(color: color),
+              // All three stop growing at the same size, so they stay alike.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tab.label,
+                    style: TypeScale.tab.copyWith(color: color),
+                  ),
                 ),
               ),
             ),

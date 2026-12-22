@@ -217,6 +217,8 @@ class FillPetal extends StatelessWidget {
     this.selected = false,
     this.tinted,
     this.glyph,
+    this.dot = false,
+    this.glyphSize = 34,
   });
   final double level;
   final Tone tone;
@@ -227,11 +229,16 @@ class FillPetal extends StatelessWidget {
   /// Whether the empty part has the tone's tint. Defaults to having a level.
   final bool? tinted;
   final Glyph? glyph;
+  final double glyphSize;
+
+  /// A small solid dot at the bottom: logged, but not how much.
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final colors = p.tone(tone);
+    final onTint = tinted ?? level > 0;
     return Container(
       width: width,
       height: height,
@@ -247,7 +254,7 @@ class FillPetal extends StatelessWidget {
       child: ClipPath(
         clipper: const ShapeBorderClipper(shape: StadiumBorder()),
         child: ColoredBox(
-          color: tinted ?? level > 0 ? colors.tint : p.inset,
+          color: onTint ? colors.tint : p.inset,
           child: TweenAnimationBuilder(
             tween: Tween(end: level),
             duration: Motion.of(context, Motion.level),
@@ -262,6 +269,18 @@ class FillPetal extends StatelessWidget {
                   height: height * value.clamp(0, 1),
                   child: ColoredBox(color: colors.fill),
                 ),
+                if (dot)
+                  Positioned(
+                    bottom: 12,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: colors.text,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
                 ?icon,
               ],
             ),
@@ -269,10 +288,10 @@ class FillPetal extends StatelessWidget {
                 ? null
                 : GlyphIcon(
                     glyph!,
-                    size: 34,
+                    size: glyphSize,
                     color: level > 0.5
                         ? colors.onFill
-                        : level > 0
+                        : onTint
                         ? colors.text
                         : p.ink,
                   ),
@@ -286,6 +305,9 @@ class FillPetal extends StatelessWidget {
 /// How strong a symptom is. Each tap goes one up, and past the last to off.
 enum Strength {
   off('', 0),
+
+  /// Logged without a strength, as many older entries are. Never guess one.
+  unrated('Logged', 0),
   mild('Mild', 0.24),
   medium('Medium', 0.74),
   strong('Strong', 1);
@@ -293,7 +315,13 @@ enum Strength {
   const Strength(this.word, this.level);
   final String word;
   final double level;
-  Strength get next => values[(index + 1) % values.length];
+
+  Strength get next => switch (this) {
+    off || unrated => mild,
+    mild => medium,
+    medium => strong,
+    strong => off,
+  };
 }
 
 /// A body symptom that goes up one strength per tap.
@@ -317,7 +345,7 @@ class StrengthPetal extends StatelessWidget {
     onTap: () {
       final next = strength.next;
       switch (next) {
-        case Strength.off:
+        case Strength.off || Strength.unrated:
           Haptics.empty();
         case Strength.mild:
           Haptics.fill1();
@@ -331,7 +359,13 @@ class StrengthPetal extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FillPetal(level: strength.level, tone: Tone.body, glyph: glyph),
+        FillPetal(
+          level: strength.level,
+          tone: Tone.body,
+          glyph: glyph,
+          tinted: strength != Strength.off,
+          dot: strength == Strength.unrated,
+        ),
         const SizedBox(height: 6),
         // Two words go on two lines, so they need not shrink.
         _Fit(
@@ -365,8 +399,12 @@ class AmountPetal extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.tone = Tone.period,
+    this.glyph,
   });
   final String label;
+
+  /// An icon for a choice that is not an amount. Give it a [level] of 0.
+  final Glyph? glyph;
   final double level;
   final bool selected;
   final VoidCallback onTap;
@@ -389,6 +427,8 @@ class AmountPetal extends StatelessWidget {
             height: 92,
             selected: selected,
             tinted: true,
+            glyph: glyph,
+            glyphSize: 26,
           ),
         ),
         const SizedBox(height: 2),

@@ -1,0 +1,381 @@
+// The new Summary screen. It gets its data and actions from outside and is only
+// used by the gallery until it replaces Today.
+import 'dart:math' as math;
+
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/dates.dart';
+import '../../domain/engine/cycle.dart';
+import '../../domain/engine/safety.dart';
+import '../../domain/taxonomy.dart';
+import '../screens/today.dart' show disclaimerText;
+import 'buttons.dart';
+import 'card.dart';
+import 'cycle_ring.dart';
+import 'floating_tab_bar.dart';
+import 'glyphs.dart';
+import 'summary_model.dart';
+import 'tokens.dart';
+import 'week_strip.dart';
+
+class SummaryScreen extends StatefulWidget {
+  const SummaryScreen({
+    super.key,
+    required this.model,
+    required this.onTogglePeriod,
+    required this.onLog,
+    required this.onSettings,
+    required this.onTab,
+    required this.onEstimates,
+  });
+  final SummaryModel model;
+
+  /// Logs a period for today, or takes it away again.
+  final VoidCallback onTogglePeriod;
+  final ValueChanged<ISODate> onLog;
+  final VoidCallback onSettings;
+  final ValueChanged<MainTab> onTab;
+
+  /// Opens the page that explains the estimates.
+  final VoidCallback onEstimates;
+
+  @override
+  State<SummaryScreen> createState() => _SummaryScreenState();
+}
+
+class _SummaryScreenState extends State<SummaryScreen> {
+  late int _day = widget.model.todayIndex;
+
+  SummaryModel get _model => widget.model;
+
+  @override
+  void didUpdateWidget(SummaryScreen old) {
+    super.didUpdateWidget(old);
+    // Logging can start or remove a cycle, which gives every day a new number.
+    if (old.model.cycleStart != _model.cycleStart ||
+        old.model.today != _model.today) {
+      _day = _model.todayIndex;
+    } else {
+      _day = _day.clamp(0, math.max(0, _model.days.length - 1));
+    }
+  }
+
+  String get _locale => Localizations.localeOf(context).toString();
+  String _short(ISODate date) => formatShort(date, _locale);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(
+      children: [
+        Positioned.fill(
+          child: DesignPage(
+            bottomSpace: 112,
+            children: [
+              PageHeader(
+                above: DateFormat.MMMMEEEEd(_locale)
+                    .format(dateOf(_model.today)),
+                title: 'Summary',
+                trailing: RoundButton(
+                  glyph: Glyphs.settings,
+                  label: 'Settings',
+                  color: Palette.of(context).card,
+                  onTap: widget.onSettings,
+                ),
+              ),
+              if (_model.model.safety.urgency != SafetyUrgency.none)
+                SafetyNotice(_model.model.safety),
+              _cycle(),
+              if (_model.cycleStart == null) _start(),
+              if (_model.daysLate > 0) _late(),
+              CardPair(_fertile(), _lastPeriod()),
+              if (_model.highlights.isNotEmpty) ...[
+                const SectionTitle('Highlights'),
+                for (final highlight in _model.highlights)
+                  _HighlightCard(highlight),
+              ],
+              const SectionTitle('Your estimates'),
+              _estimates(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  disclaimerText,
+                  textAlign: TextAlign.center,
+                  style: TypeScale.caption.copyWith(
+                    color: Palette.of(context).soft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: FloatingTabBar(
+            active: MainTab.summary,
+            onSelect: widget.onTab,
+            onLog: () => widget.onLog(_model.today),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _cycle() {
+    final known = _model.cycleStart != null;
+    final selected = known ? _model.dateAt(_day) : _model.today;
+    return DesignCard(
+      title: 'Cycle',
+      glyph: Glyphs.flow,
+      tone: Tone.period,
+      trailing: !known
+          ? null
+          : selected == _model.today
+          ? 'Day ${_day + 1}'
+          : DateFormat.MMMEd(_locale).format(dateOf(selected)),
+      child: Column(
+        children: [
+          WeekStrip(
+            selected: selected,
+            markOf: _model.markOf,
+            canSelect: (date) {
+              if (!known) return false;
+              final index = daysBetween(_model.cycleStart!, date);
+              return index >= 0 && index < _model.days.length;
+            },
+            onSelected: (date) =>
+                setState(() => _day = daysBetween(_model.cycleStart!, date)),
+          ),
+          const SizedBox(height: 10),
+          CycleRing(
+            days: _model.days,
+            slots: _model.slots,
+            selected: known ? _day : 0,
+            onSelected: (day) => setState(() => _day = day),
+            dateOf: (day) =>
+                DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),
+            centre: _centre(known),
+          ),
+          const SizedBox(height: 14),
+          LiquidButton(
+            filled: _model.loggedToday,
+            label: 'Log period',
+            filledLabel: 'Period logged',
+            onTap: () {
+              setState(() => _day = _model.todayIndex);
+              widget.onTogglePeriod();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  RingCentre _centre(bool known) {
+    if (!known) {
+      return _model.model.diagnostics.stale
+          ? const RingCentre(
+              top: 'Estimates are',
+              value: 'Paused',
+              unit: 'log your last period',
+            )
+          : const RingCentre(
+              top: 'Log your first',
+              value: 'period',
+              unit: 'to start the ring',
+            );
+    }
+    final answer = _model.answer(_day, _short);
+    return RingCentre(
+      top: answer.top,
+      value: answer.value,
+      unit: answer.unit,
+      note: answer.note == DayNote.none ? null : answer.note.text,
+      tone: switch (answer.note) {
+        DayNote.fertile => Tone.fertile,
+        DayNote.symptoms => Tone.body,
+        _ => Tone.period,
+      },
+    );
+  }
+
+  /// Nothing to count from yet, or a gap too long to count across.
+  Widget _start() => NoticeCard(
+    title: _model.model.hero.title,
+    text: _model.model.hero.body,
+    glyph: Glyphs.calendar,
+  );
+
+  Widget _late() {
+    final days = _model.daysLate;
+    return NoticeCard(
+      title: 'A late estimate is not a diagnosis',
+      text:
+          'This date is $days ${days == 1 ? 'day' : 'days'} beyond the upper end of the displayed estimate. '
+          'Cycles shift for many reasons. If pregnancy is possible, follow your test instructions.',
+    );
+  }
+
+  /// "21–27" and "Dec", or the whole of "28 Dec–3 Jan".
+  (String, String?) _range(DateWindow window) {
+    final start = dateOf(window.start), end = dateOf(window.end);
+    final month = DateFormat.MMM(_locale);
+    return start.month == end.month
+        ? (
+            start == end ? '${start.day}' : '${start.day}–${end.day}',
+            month.format(start),
+          )
+        : ('${_short(window.start)}–${_short(window.end)}', null);
+  }
+
+  Widget _fertile() {
+    final window = _model.model.prediction.fertileWindow;
+    final (value, unit) = window == null ? ('Unknown', null) : _range(window);
+    return DesignCard(
+      title: 'Fertile days',
+      glyph: Glyphs.fertile,
+      tone: Tone.fertile,
+      child: BigNumber(
+        value,
+        unit: unit,
+        size: window != null && unit == null ? 22 : 30,
+        note: window == null ? 'No estimate yet' : 'Estimate only',
+      ),
+    );
+  }
+
+  Widget _lastPeriod() {
+    final period = _model.lastPeriod;
+    final days = period == null ? 0 : daysBetween(period.start, period.end) + 1;
+    return DesignCard(
+      title: 'Last period',
+      glyph: Glyphs.flow,
+      tone: Tone.period,
+      child: period == null
+          ? const BigNumber('None', note: 'Not logged yet')
+          : BigNumber(
+              '$days',
+              unit: days == 1 ? 'day' : 'days',
+              note: days == 1 ? _short(period.start) : _span(period),
+            ),
+    );
+  }
+
+  String _span(DateWindow window) {
+    final start = dateOf(window.start), end = dateOf(window.end);
+    return start.month == end.month
+        ? '${start.day} to ${_short(window.end)}'
+        : '${_short(window.start)} to ${_short(window.end)}';
+  }
+
+  Widget _estimates() {
+    final window = _model.periodWindow;
+    final period = switch (window) {
+      final window? => [_range(window).$1, ?_range(window).$2].join(' '),
+      null => null,
+    };
+    final reason = _model.model.context.reasons.firstOrNull;
+    return DesignCard(
+      child: CardRow(
+        title: window == null
+            ? 'No period estimate'
+            : 'Period estimate $period',
+        text: [_model.model.predictionBasis, ?reason?.message].join('. '),
+        glyph: Glyphs.info,
+        onTap: widget.onEstimates,
+      ),
+    );
+  }
+}
+
+/// The app's safety message in the new look, word for word.
+class SafetyNotice extends StatelessWidget {
+  const SafetyNotice(this.result, {super.key});
+  final SafetyTriageResult result;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: NoticeCard(
+      title: result.headline,
+      text: result.action,
+      glyph: Glyphs.warning,
+      points: [for (final reason in result.reasons) reason.detail],
+      small: result.caveat,
+    ),
+  );
+}
+
+class _HighlightCard extends StatelessWidget {
+  const _HighlightCard(this.highlight);
+  final Highlight highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final signal = highlight.pattern.signal;
+    final tone = moods.contains(signal) ? Tone.mood : Tone.body;
+    final evidence = highlight.pattern.evidence;
+    final counts = highlight.perDay;
+    final peak = math.max(3, counts.fold(0, math.max));
+    final ends = TypeScale.caption.copyWith(color: p.soft);
+    return DesignCard(
+      title: signal,
+      glyph: Glyphs.moods[signal] ?? Glyphs.symptoms[signal] ?? Glyphs.info,
+      tone: tone,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            highlight.pattern.title,
+            style: TypeScale.body.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${evidence.occurrences} complete check-ins in '
+            '${evidence.cyclesObserved} cycles. Association only.',
+            style: TypeScale.small.copyWith(color: p.soft),
+          ),
+          const SizedBox(height: 14),
+          ExcludeSemantics(
+            child: SizedBox(
+              height: 46,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final count in counts)
+                    Expanded(
+                      child: Center(
+                        heightFactor: 1,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.64,
+                          child: Container(
+                            height: 7 + 37.5 * count / peak,
+                            decoration: BoxDecoration(
+                              color: count == 0 ? p.idle : p.tone(tone).fill,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Day 1', style: ends),
+                Text('Day ${counts.length}', style: ends),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

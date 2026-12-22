@@ -40,11 +40,11 @@ class CycleRing extends StatefulWidget {
     int? slots,
     this.maxSize = 360,
   }) : slots = slots ?? days.length,
-       assert(days.length > 0),
-       assert(selected >= 0 && selected < days.length),
+       assert(selected >= 0 && (days.length == 0 || selected < days.length)),
        assert(slots == null || slots >= days.length);
 
-  /// The days that are known, from the first day of the cycle.
+  /// The days that are known, from the first day of the cycle. None leaves an
+  /// empty groove without a bead.
   final List<DayMark> days;
 
   /// Places in the ring. More than [days] leaves the rest of the groove empty,
@@ -73,13 +73,20 @@ class _CycleRingState extends State<CycleRing>
     vsync: this,
     value: widget.selected.toDouble(),
   );
-  late int _day = widget.selected;
+  late int _day;
   bool _dragging = false;
 
   /// Where the bead was touched, until the finger moves. The bead covers the
   /// petals beside it, so a touch that never moves is a tap on one of those.
   Offset? _touched;
   bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not a lazy value: the first change must find the day before it.
+    _day = widget.selected;
+  }
 
   @override
   void didUpdateWidget(CycleRing old) {
@@ -142,6 +149,7 @@ class _CycleRingState extends State<CycleRing>
   }
 
   void _tap(Offset point, double size) {
+    if (widget.days.isEmpty) return;
     final from = (point - Offset(size / 2, size / 2)).distance;
     if (from < (_Ring.middle - _Ring.groove / 2) * size / _Ring.size) return;
     final day = _placeAt(point, size).round() % widget.slots;
@@ -158,6 +166,7 @@ class _CycleRingState extends State<CycleRing>
   }
 
   bool _onBead(Offset point, double size) {
+    if (widget.days.isEmpty) return false;
     final scale = size / _Ring.size;
     final angle = _bead.value / widget.slots * 2 * math.pi;
     final bead =
@@ -183,6 +192,9 @@ class _CycleRingState extends State<CycleRing>
       '${widget.dateOf(day)}, ${widget.days[day].description}';
 
   Widget _ring(Palette palette, double size) {
+    if (widget.days.isEmpty) {
+      return ExcludeSemantics(child: _picture(palette, size));
+    }
     final day = widget.selected, last = widget.days.length - 1;
     return Semantics(
       container: true,
@@ -231,25 +243,27 @@ class _CycleRingState extends State<CycleRing>
                           _tap(details.localPosition, size),
                 ),
           },
-          child: RepaintBoundary(
-            child: CustomPaint(
-              size: Size.square(size),
-              painter: RingPainter(
-                days: widget.days,
-                slots: widget.slots,
-                bead: _bead,
-                palette: palette,
-                focused:
-                    _focused &&
-                    FocusManager.instance.highlightMode ==
-                        FocusHighlightMode.traditional,
-              ),
-            ),
-          ),
+          child: _picture(palette, size),
         ),
       ),
     );
   }
+
+  Widget _picture(Palette palette, double size) => RepaintBoundary(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: RingPainter(
+        days: widget.days,
+        slots: widget.slots,
+        bead: _bead,
+        palette: palette,
+        focused:
+            _focused &&
+            FocusManager.instance.highlightMode ==
+                FocusHighlightMode.traditional,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -346,6 +360,7 @@ class RingPainter extends CustomPainter {
 
     if (focused) canvas.drawCircle(Offset.zero, 162, stroke(3, p.ink));
 
+    if (days.isEmpty) return;
     final angle = bead.value * turn;
     final at = Offset(math.sin(angle), -math.cos(angle)) * _Ring.middle;
     final tone = days[bead.value.round().clamp(0, days.length - 1)].tone;

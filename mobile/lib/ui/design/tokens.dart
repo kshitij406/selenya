@@ -253,6 +253,12 @@ abstract final class TypeScale {
 
 ThemeData designTheme(Brightness brightness) {
   final p = brightness == Brightness.light ? Palette.light : Palette.dark;
+  OutlineInputBorder field([Color? line]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: line == null
+        ? BorderSide.none
+        : BorderSide(color: line, width: 2),
+  );
   return ThemeData(
     brightness: brightness,
     fontFamily: TypeScale.textFamily,
@@ -268,7 +274,19 @@ ThemeData designTheme(Brightness brightness) {
       onSurfaceVariant: p.soft,
       outlineVariant: p.line,
     ),
-    textTheme: TextTheme(bodyMedium: TypeScale.body.copyWith(color: p.ink)),
+    textTheme: TextTheme(
+      bodyMedium: TypeScale.body.copyWith(color: p.ink),
+      bodyLarge: TypeScale.body.copyWith(color: p.ink),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: p.inset,
+      hintStyle: TypeScale.body.copyWith(color: p.soft),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      border: field(),
+      enabledBorder: field(),
+      focusedBorder: field(p.ink),
+    ),
     iconTheme: IconThemeData(color: p.ink),
     extensions: [p],
   );

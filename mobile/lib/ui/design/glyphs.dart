@@ -121,6 +121,10 @@ abstract final class Glyphs {
   // Kinds of tracking.
   static const drop = Glyph(fill: _drop);
   static const flow = Glyph(fill: _drop, cut: 'M8.8 15.2a3.7 3.7 0 0 0 2.3 3');
+  static const clots = Glyph(
+    fill: _drop,
+    cut: 'M12 10h.01M9.3 14.5h.01M14.3 13.8h.01M12 17.8h.01',
+  );
   static const fertile = Glyph(
     fill: 'M12 8.3a3.7 3.7 0 1 0 .01 7.4 3.7 3.7 0 0 0-.01-7.4',
     stroke: 'M12 3a9 9 0 1 0 .01 18A9 9 0 0 0 12 3',
@@ -430,6 +434,7 @@ abstract final class Glyphs {
     'Assistant': assistant,
     'Partner': partner,
     'Flow': flow,
+    'Clots': clots,
     'Fertile': fertile,
     'Contraception': contraception,
     'Pregnancy': pregnancy,

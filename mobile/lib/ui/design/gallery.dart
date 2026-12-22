@@ -9,6 +9,7 @@ import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
+import 'sample_screens.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -29,6 +30,10 @@ class _GalleryAppState extends State<GalleryApp> {
     theme: designTheme(Brightness.light),
     darkTheme: designTheme(Brightness.dark),
     themeMode: _mode,
+    // The reference pictures write dates this way.
+    locale: const Locale('en', 'GB'),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [Locale('en', 'GB')],
     home: GalleryScreen(
       mode: _mode,
       onMode: (mode) => setState(() => _mode = mode),
@@ -84,6 +89,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   int _day = _today;
   bool _logged = false;
   bool _blur = true;
+  bool _largeText = false;
   MainTab _tab = MainTab.summary;
   String _flow = 'None';
   final Map<String, Strength> _body = {
@@ -176,6 +182,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         widget.onMode(dark ? ThemeMode.light : ThemeMode.dark),
                   ),
                 ),
+                _screensCard(),
                 _cycleCard(),
                 const CardPair(
                   DesignCard(
@@ -229,6 +236,33 @@ class _GalleryScreenState extends State<GalleryScreen> {
       ),
     );
   }
+
+  Widget _screensCard() => DesignCard(
+    title: 'Screens',
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final sample in SampleCase.values)
+          PillButton(
+            sample.label,
+            small: true,
+            look: ButtonLook.tinted,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    SampleHome(sample, textScale: _largeText ? 2 : null),
+              ),
+            ),
+          ),
+        ChoicePill(
+          'Large text',
+          selected: _largeText,
+          onTap: () => setState(() => _largeText = !_largeText),
+        ),
+      ],
+    ),
+  );
 
   Widget _cycleCard() {
     final days = _days;

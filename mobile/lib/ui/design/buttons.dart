@@ -60,6 +60,54 @@ class PillButton extends StatelessWidget {
   }
 }
 
+/// One of several words to pick. A chosen one is dark and has a tick.
+class ChoicePill extends StatelessWidget {
+  const ChoicePill(
+    this.label, {
+    super.key,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final ink = selected ? p.card : p.ink;
+    return Tappable(
+      onTap: onTap,
+      selected: selected,
+      focusRadius: 100,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: ShapeDecoration(
+          color: selected ? p.ink : p.inset,
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            if (selected) GlyphIcon(Glyphs.check, size: 14, color: ink),
+            Flexible(
+              child: Text(
+                label,
+                style: TypeScale.small.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Capsule extends StatelessWidget {
   const _Capsule({
     required this.height,
