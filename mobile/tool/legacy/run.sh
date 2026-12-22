@@ -10,9 +10,9 @@ set -euo pipefail
 device="$1"; folder="$2"; scenario="$3"; kills="${4:-0}"
 [[ "$device" == emulator-* ]] || { echo "Refusing to run on $device"; exit 1; }
 cd "$(dirname "$0")"
-export ADB="${ADB:-$(type -P adb)}"
+export ADB="${ADB:-adb}"
 package=app.lunara.mobile
-adb() { "$ADB" -s "$device" "$@"; }
+adb() { command "$ADB" -s "$device" "$@"; }
 start() { adb shell am start -n "$package/.MainActivity" >/dev/null; }
 
 adb uninstall "$package" >/dev/null 2>&1 || true

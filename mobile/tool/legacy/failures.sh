@@ -6,9 +6,9 @@ set -euo pipefail
 device="$1"; folder="$2"
 [[ "$device" == emulator-* ]] || { echo "Refusing to run on $device"; exit 1; }
 cd "$(dirname "$0")"
-export ADB="${ADB:-$(type -P adb)}" MSYS_NO_PATHCONV=1 # Git Bash must not rewrite device paths
+export ADB="${ADB:-adb}" MSYS_NO_PATHCONV=1 # Git Bash must not rewrite device paths
 package=app.lunara.mobile
-adb() { "$ADB" -s "$device" "$@"; }
+adb() { command "$ADB" -s "$device" "$@"; }
 as_app() { adb shell "run-as $package sh -c '$1'"; }
 start() { adb shell am start -n "$package/.MainActivity" >/dev/null; }
 stop() { adb shell am force-stop "$package"; }
