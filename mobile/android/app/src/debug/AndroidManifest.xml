@@ -4,4 +4,16 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- `flutter run` and the integration tests ignore an activity-alias when
+         they look for what to start. No launcher sends the scheme below, so
+         this adds no second icon. -->
+    <application>
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <data android:scheme="selenya-flutter-tool"/>
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:path_parsing/path_parsing.dart';
 
@@ -80,11 +78,7 @@ class _LineIconPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = _parsed.putIfAbsent(data, () {
-      final proxy = _FlutterPath();
-      writeSvgPathDataToPath(data, proxy);
-      return proxy.path;
-    });
+    final path = _parsed.putIfAbsent(data, () => _parsePath(data));
     canvas
       ..scale(size.width / box)
       ..drawPath(
@@ -103,16 +97,12 @@ class _LineIconPainter extends CustomPainter {
       old.data != data || old.color != color || old.strokeWidth != strokeWidth;
 }
 
-/// The brand mark: a ring of eight moon phases around a centre dot.
+/// The Selenya logo in its light-page colours: a waxing moon holding a drop.
+/// From docs/logo. Do not recolour, rotate or fade it, and leave clear space
+/// of at least the drop's width around it.
 class SelenyaMark extends StatelessWidget {
-  const SelenyaMark({
-    super.key,
-    this.size = 32,
-    this.color = const Color(0xFFD64B68),
-    this.label,
-  });
+  const SelenyaMark({super.key, this.size = 32, this.label});
   final double size;
-  final Color color;
 
   /// Spoken name. Leave out where the mark is only decoration.
   final String? label;
@@ -121,48 +111,34 @@ class SelenyaMark extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     image: label != null,
     label: label,
-    child: CustomPaint(size: Size.square(size), painter: _MarkPainter(color)),
+    child: CustomPaint(size: Size.square(size), painter: const _MarkPainter()),
   );
 }
 
 class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.color);
-  final Color color;
-
-  /// Lit width of each dot; the fifth, at the bottom of the ring, is full.
-  static const _phases = [0.95, 2.92, 4.7, 6.73, 9.4];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const radius = 4.7;
-    final fill = Paint()..color = color;
-    final outline = Paint()
-      ..color = color.withValues(alpha: color.a * 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.6;
-    canvas
-      ..scale(size.width / 64)
-      ..translate(32, 32)
-      ..drawCircle(Offset.zero, 3.3, fill);
-    for (var i = 0; i < 8; i++) {
-      canvas
-        ..save()
-        ..rotate(i * math.pi / 4)
-        ..translate(0, -21)
-        ..drawCircle(Offset.zero, radius, outline)
-        ..clipRect(
-          Rect.fromLTWH(
-            -radius,
-            -radius,
-            _phases[i <= 4 ? i : 8 - i],
-            radius * 2,
-          ),
-        )
-        ..drawCircle(Offset.zero, radius, fill)
-        ..restore();
-    }
-  }
+  const _MarkPainter();
+  static final _moon = _parsePath(
+    'M48.932 13.867A34 34 0 1 0 85.034 56.891A1.5 1.5 0 0 0 82.477 55.480'
+    'A25.6 25.6 0 1 1 49.878 16.630A1.5 1.5 0 0 0 48.932 13.867Z',
+  );
+  static final _drop = _parsePath(
+    'M63.747 22.863C69.248 29.904 73.465 34.128 73.465 41.787'
+    'A10.9 10.9 0 0 1 51.665 41.787C51.665 34.128 55.882 29.904 61.383 22.863'
+    'A1.5 1.5 0 0 1 63.747 22.863Z',
+  );
 
   @override
-  bool shouldRepaint(_MarkPainter old) => old.color != color;
+  void paint(Canvas canvas, Size size) => canvas
+    ..scale(size.width / 100)
+    ..drawPath(_moon, Paint()..color = const Color(0xFF3A1230))
+    ..drawPath(_drop, Paint()..color = const Color(0xFFD9143F));
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => false;
+}
+
+Path _parsePath(String data) {
+  final proxy = _FlutterPath();
+  writeSvgPathDataToPath(data, proxy);
+  return proxy.path;
 }

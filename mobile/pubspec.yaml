@@ -37,6 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/app_icons/
     - assets/fonts/Newsreader-OFL.txt
     - assets/fonts/Figtree-OFL.txt
   fonts:

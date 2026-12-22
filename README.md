@@ -1,4 +1,9 @@
-# Selenya
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/selenya-wordmark-dark.svg">
+    <img src="docs/logo/selenya-wordmark-light.svg" alt="Selenya" width="294">
+  </picture>
+</h1>
 
 > A fork of [Blueturboguy07/lunara](https://github.com/Blueturboguy07/lunara),
 > published under the same AGPL-3.0 licence. See the commit history and

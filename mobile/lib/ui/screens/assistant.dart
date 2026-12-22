@@ -867,7 +867,7 @@ class _MarkTile extends StatelessWidget {
         color: AppColors.teal100,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: SelenyaMark(size: mark, color: AppColors.teal700),
+      child: SelenyaMark(size: mark),
     ),
   );
 }

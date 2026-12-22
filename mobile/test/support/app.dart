@@ -24,7 +24,12 @@ class FakeDevice implements DeviceServices {
   final shared = <({String name, String text})>[];
   final opened = <Uri>[];
   String? picked;
+  AppIconChoice? icon = AppIconChoice.selenya;
 
+  @override
+  Future<AppIconChoice?> appIcon() async => icon;
+  @override
+  Future<void> setAppIcon(AppIconChoice icon) async => this.icon = icon;
   @override
   Future<String> timeZone() async => 'Europe/London';
   @override

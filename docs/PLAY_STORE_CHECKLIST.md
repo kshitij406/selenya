@@ -24,8 +24,10 @@ unaffected. `TODO.md` lists the store documents that still need updating.
 4. **Create the listing:** name Selenya, category Health & Fitness, free.
 5. **Store assets:**
    - descriptions: `docs/STORE_LISTING_COPY.md` (edit first);
+   - app icon: `docs/logo/google-play-512.png`;
    - feature graphic 1024×500, not yet made;
    - at least 2 phone screenshots, see `docs/store-screenshots/`.
+     These still show the old logo; retake them after the redesign.
 6. **Content rating:** answer the IARC questionnaire honestly, including the
    AI assistant and no ads.
 7. **Data Safety form:** use `docs/PLAY_CONSOLE_SUBMISSION_DATA.md`, minus the

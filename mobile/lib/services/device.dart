@@ -5,10 +5,29 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// The app icons to choose from. Names match AppIcon.kt and AppDelegate.swift.
+enum AppIconChoice {
+  selenya('Selenya'),
+  pride('Pride'),
+  trans('Trans');
+
+  const AppIconChoice(this.label);
+  final String label;
+}
+
 /// Small platform services the screens need. Replaced as a whole in tests.
 class DeviceServices {
   const DeviceServices();
   static const _channel = MethodChannel('app.lunara.mobile/device');
+  static const _icon = MethodChannel('app.lunara.mobile/icon');
+
+  /// The icon in use, or null where it cannot be changed. The system remembers
+  /// it. Never save it, so it stays out of exports, backups and requests.
+  Future<AppIconChoice?> appIcon() async => AppIconChoice.values
+      .asNameMap()[await _icon.invokeMethod<String>('current')];
+
+  Future<void> setAppIcon(AppIconChoice icon) =>
+      _icon.invokeMethod<void>('set', {'name': icon.name});
 
   /// The IANA name of the device's time zone, such as `Europe/Paris`.
   Future<String> timeZone() async =>

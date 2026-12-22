@@ -14,6 +14,7 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/health_import.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/setting_keys.dart';
+import '../../services/device.dart';
 import '../../services/native_services.dart';
 import '../../services/secure_vault.dart';
 import '../components/basics.dart';
@@ -62,6 +63,11 @@ final deviceFactsProvider = FutureProvider.autoDispose<DeviceFacts>((
     },
   );
 });
+
+/// The app icon in use. Null where it cannot be changed.
+final appIconProvider = FutureProvider.autoDispose<AppIconChoice?>(
+  (ref) => ref.watch(deviceProvider).appIcon(),
+);
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.scroll});
@@ -162,6 +168,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await store.setSetting(SK.biometricLock, '1');
     return 'Biometric unlock enabled. Your PIN remains the fallback.';
   }, failure: 'Biometric unlock could not be changed.');
+
+  Future<void> _changeIcon(AppIconChoice current, {required bool ios}) =>
+      _run(() async {
+        final icon = await showDialog<AppIconChoice>(
+          context: context,
+          builder: (context) => _AppIconDialog(current: current, ios: ios),
+        );
+        if (icon == null || icon == current) return null;
+        await ref.read(deviceProvider).setAppIcon(icon);
+        ref.invalidate(appIconProvider);
+        return 'App icon changed to ${icon.label}.';
+      }, failure: 'The app icon could not be changed.');
 
   Future<void> _export({required bool encrypted}) => _run(() async {
     final store = ref.read(storeProvider);
@@ -371,7 +389,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
         _goalSection(settings, profile),
-        _personalizeSection(settings, profile),
+        _personalizeSection(settings, profile, ios: ios),
         SettingsSection(
           title: 'Privacy & lock',
           rows: [
@@ -482,8 +500,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _personalizeSection(
     Map<String, String> settings,
-    HealthProfile profile,
-  ) {
+    HealthProfile profile, {
+    required bool ios,
+  }) {
+    final icon = ref.watch(appIconProvider).value;
     final goal = profile.primaryGoal;
     final dating = storedPregnancyDating(profile, settings);
     final method = _datingMethod ?? dating?.method ?? 'lmp';
@@ -508,6 +528,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           detail: '›',
           onTap: () => context.push(Routes.contraception),
         ),
+        if (icon != null)
+          (
+            title: 'App icon',
+            detail: '${icon.label} ›',
+            onTap: () => _changeIcon(icon, ios: ios),
+          ),
         if (goal == 'ttc')
           (
             title: 'TTC daily guide',
@@ -767,6 +793,62 @@ typedef SettingLine = ({String title, String detail, VoidCallback? onTap});
 
 Widget _detail(String text) =>
     Text(text, textAlign: TextAlign.end, style: AppText.muted);
+
+/// Picks an app icon. Says what may happen before anything changes.
+class _AppIconDialog extends StatelessWidget {
+  const _AppIconDialog({required this.current, required this.ios});
+  final AppIconChoice current;
+  final bool ios;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('App icon'),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          ios
+              ? 'The choice stays on this phone.'
+              : 'Changing the icon may close Selenya or remove its shortcut from your home screen. '
+                    'You can add the shortcut again from the app drawer. Your data is not affected. '
+                    'The choice stays on this phone.',
+          style: AppText.sans(13, color: AppColors.ink650, height: 1.5),
+        ),
+        const SizedBox(height: 8),
+        for (final icon in AppIconChoice.values)
+          Pressable(
+            onTap: () => Navigator.pop(context, icon),
+            scale: 1,
+            selected: icon == current,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                spacing: 14,
+                children: [
+                  Image.asset(
+                    'assets/app_icons/${icon.name}.png',
+                    width: 52,
+                    height: 52,
+                    excludeFromSemantics: true,
+                  ),
+                  Expanded(child: Text(icon.label, style: AppText.sans(15))),
+                  ExcludeSemantics(child: Text(icon == current ? '●' : '○')),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+    ],
+  );
+}
 
 /// A titled card of rows. [children] follow the rows.
 class SettingsSection extends StatelessWidget {

@@ -304,7 +304,7 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 # Stage 2: integrate and release
 
 Spec: `.prompts/4-integrate-and-release.md` (untracked, local only), plus the owner's additions of 2026-12-22: carry over checklist ticks
-and contraception history, fix those two bugs right after milestone 1, replace the icon and launch screen in milestone 5, leave the other
+and contraception history, fix those two bugs right after milestone 1, (later replaced by the new logo, below) replace the icon and launch screen in milestone 5, leave the other
 known bugs, skip visual polish.
 
 ## Milestone 1: Moving the original app's data (Android)
@@ -327,3 +327,21 @@ known bugs, skip visual polish.
 
 Tests: `test/data/legacy_migration_test.dart` replays `test/fixtures/legacyDatabase.json`, which the original app wrote on an
 emulator. `tool/legacy/run.sh` does the whole update on an emulator, `tool/legacy/failures.sh` the failure cases.
+
+Checked on the API 36 emulator (22 December 2026), updating the original app in place: varied, empty, version 1 and version 2
+data; 5000 days killed 10 times (release) and again 5 times (debug) and 6 times (release) on the final code. Every record and
+secret matched each time. A missing key and a damaged database are reported, change nothing, make no new key, and the move
+finishes once they are repaired. A PIN set in the original app opens the updated one.
+
+### New logo
+
+- Files come from the owner's logo folder, unchanged. Sources for the README and the store are in `docs/logo`.
+- Android has one launcher entry per icon (`activity-alias`), switched by `AppIcon.kt`. The system remembers the choice, so it is
+  in no setting, export or backup. `MainActivity` stays enabled, so notifications and widgets must open that, never an alias.
+- Checked with the Pixel launcher only: a home screen shortcut of the original app survives the update, and survives every
+  switch. Switching can close the app's screen, which the dialog says first. Other launchers are not tested.
+- The iPhone side has never been compiled or run yet. That is milestone 3.
+- `res/raw/keep.xml` keeps `ic_notification` in release builds.
+- The debug manifest has an extra launcher filter that no launcher matches, because `flutter run` ignores aliases.
+- Old artwork left: the launcher and splash images inside `app/` (deleted with it in milestone 4) and
+  `docs/store-screenshots` (retake after the redesign).

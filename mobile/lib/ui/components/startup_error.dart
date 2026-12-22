@@ -43,10 +43,7 @@ class StartupErrorScreen extends StatelessWidget {
                         border: Border.all(color: AppColors.rose200),
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      child: const SelenyaMark(
-                        size: 34,
-                        color: AppColors.rose700,
-                      ),
+                      child: const SelenyaMark(size: 34),
                     ),
                     const SectionLabel('Startup interrupted'),
                     Semantics(

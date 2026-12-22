@@ -14,11 +14,48 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureVault") {
       SecureVault.register(messenger: registrar.messenger())
+      AppIcon.register(messenger: registrar.messenger())
       FlutterMethodChannel(
         name: "app.lunara.mobile/device", binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in
         call.method == "timeZone"
           ? result(TimeZone.current.identifier) : result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+}
+
+/// The app icon the user picked. iOS itself remembers it, so the choice is in no
+/// setting, export or backup.
+enum AppIcon {
+  /// Names match AppIconChoice in Dart, icon sets match Assets.xcassets.
+  private static let sets: [String: String?] = [
+    "selenya": nil, "pride": "AppIcon-Pride", "trans": "AppIcon-Trans",
+  ]
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "app.lunara.mobile/icon", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      let app = UIApplication.shared
+      switch call.method {
+      case "current":
+        guard app.supportsAlternateIcons else { return result(nil) }
+        result(sets.first { $0.value == app.alternateIconName }?.key ?? "selenya")
+      case "set":
+        guard let name = (call.arguments as? [String: Any])?["name"] as? String,
+          let set = sets[name]
+        else {
+          return result(FlutterError(code: "INVALID_ARGUMENT", message: "Unknown icon.", details: nil))
+        }
+        app.setAlternateIconName(set) { error in
+          DispatchQueue.main.async {
+            result(
+              error == nil
+                ? nil : FlutterError(code: "ICON_FAILED", message: "The icon did not change.", details: nil))
+          }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
       }
     }
   }

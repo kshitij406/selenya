@@ -183,7 +183,10 @@ class LoadingPage extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: AppText.muted,
+                  // There is no Material above this page to do it.
+                  style: AppText.muted.copyWith(
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ),
           ],

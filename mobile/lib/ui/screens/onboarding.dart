@@ -1029,7 +1029,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         height: 140,
         orbit: Size(250, 110),
         colors: [Color(0xFFE5F2EE), Color(0xFFE5DCF0)],
-        child: Moonseed(scale: 0.93, quiet: true),
+        child: Moonseed(scale: 0.93),
       ),
       _Question(
         eyebrow: 'Your final wellbeing chapter',
@@ -1061,7 +1061,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         height: 146,
         orbit: Size(250, 104),
         label: 'Baseline assembled on this device',
-        child: Moonseed(scale: 0.83, teal: true),
+        child: Moonseed(scale: 0.83),
       ),
       _Question(
         eyebrow: 'Here is what your answers actually change',
@@ -1444,15 +1444,8 @@ class _Progress extends StatelessWidget {
 
 /// The brand mark inside its tilted orbit.
 class Moonseed extends StatelessWidget {
-  const Moonseed({
-    super.key,
-    this.scale = 1,
-    this.teal = false,
-    this.quiet = false,
-  });
+  const Moonseed({super.key, this.scale = 1});
   final double scale;
-  final bool teal;
-  final bool quiet;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -1464,15 +1457,7 @@ class Moonseed extends StatelessWidget {
         child: Stack(
           children: [
             const Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
-            Center(
-              child: Opacity(
-                opacity: quiet ? 0.7 : 1,
-                child: SelenyaMark(
-                  size: 58,
-                  color: teal ? AppColors.teal600 : AppColors.rose600,
-                ),
-              ),
-            ),
+            const Center(child: SelenyaMark(size: 58)),
             Positioned(
               top: 0,
               right: 0,
@@ -1782,7 +1767,7 @@ class _ChapterBand extends StatelessWidget {
     child: Row(
       spacing: 13,
       children: [
-        Moonseed(scale: 0.83, teal: teal),
+        const Moonseed(scale: 0.83),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
