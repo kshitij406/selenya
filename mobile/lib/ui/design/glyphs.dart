@@ -118,6 +118,31 @@ abstract final class Glyphs {
     fill: 'M8.5 4a3.7 3.7 0 1 0 .01 7.4A3.7 3.7 0 0 0 8.5 4zM2 20c0-4 2.5-7 6.5-7s6.5 3 6.5 7zM17 6.5a3 3 0 1 0 .01 6a3 3 0 0 0-.01-6zM16.8 20H22c0-3.4-1.8-5.8-5-5.8-.6 0-1.2.1-1.7.3 1 1.5 1.5 3.4 1.5 5.5z',
   );
 
+  static const heart = Glyph(fill: _heart);
+  static const phone = Glyph(
+    fill: 'M8 2h8a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 16 22H8a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 8 2z',
+    cut: 'M11 18.5h2',
+  );
+  static const trackers = Glyph(
+    fill: 'M4 3h16a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 20 9H4a1.5 1.5 0 0 1-1.5-1.5v-3A1.5 1.5 0 0 1 4 3zM4 15h16a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 20 21H4a1.5 1.5 0 0 1-1.5-1.5v-3A1.5 1.5 0 0 1 4 15z',
+    stroke: 'M4 12h16',
+  );
+  static const help = Glyph(
+    fill: _disc,
+    cut: 'M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7M12 16.9h.01',
+  );
+  static const done = Glyph(fill: _disc, cut: 'M7.5 12.3l3 3 6-6.3');
+  static const bump = Glyph(
+    fill: 'M6.5 2.5h5c.3 4.3 8 5.7 8 11.7 0 4.3-3.5 6-6 7.3H6.2c-.8-3 0-5.5.4-8.5.5-3.7-1.1-6.5-.1-10.5z',
+    cut: 'M13.3 14.3h.01',
+  );
+
+  /// Half light, half dark.
+  static const appearance = Glyph(
+    fill: 'M12 2.5a9.5 9.5 0 0 0 0 19z',
+    stroke: 'M12 3.5a8.5 8.5 0 0 1 0 17',
+  );
+
   // Kinds of tracking.
   static const drop = Glyph(fill: _drop);
   static const flow = Glyph(fill: _drop, cut: 'M8.8 15.2a3.7 3.7 0 0 0 2.3 3');

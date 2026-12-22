@@ -9,6 +9,7 @@ import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
+import 'sample_parts.dart';
 import 'sample_screens.dart';
 import 'tappable.dart';
 import 'tokens.dart';
@@ -183,6 +184,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 ),
                 _screensCard(),
                 _cycleCard(),
+                const SampleParts(),
                 const CardPair(
                   DesignCard(
                     title: 'Fertile days',

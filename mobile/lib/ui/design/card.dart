@@ -14,7 +14,11 @@ class DesignPage extends StatelessWidget {
     this.plain = false,
     this.header,
     this.scroll,
+    this.top = 28,
   });
+
+  /// Above the first child, below the status bar.
+  final double top;
   final List<Widget> children;
 
   /// Stays at the top while the cards scroll under it.
@@ -72,7 +76,7 @@ class DesignPage extends StatelessWidget {
                     controller: scroll,
                     padding: EdgeInsets.fromLTRB(
                       Space.side + insets.left,
-                      header == null ? 28 + insets.top : Space.gap,
+                      header == null ? top + insets.top : Space.gap,
                       Space.side + insets.right,
                       24 + insets.bottom,
                     ),
@@ -284,12 +288,16 @@ class CardRow extends StatelessWidget {
     required this.glyph,
     this.text,
     this.tone,
+    this.trailing,
     this.onTap,
   });
   final String title;
   final String? text;
   final Glyph glyph;
   final Tone? tone;
+
+  /// In place of the arrow, such as a switch.
+  final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
@@ -297,7 +305,7 @@ class CardRow extends StatelessWidget {
     final p = Palette.of(context);
     final colors = tone == null ? null : p.tone(tone!);
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         spacing: 12,
         children: [
@@ -321,7 +329,10 @@ class CardRow extends StatelessWidget {
               ],
             ),
           ),
-          if (onTap != null) GlyphIcon(Glyphs.next, size: 16, color: p.soft),
+          if (trailing != null)
+            trailing!
+          else if (onTap != null)
+            GlyphIcon(Glyphs.next, size: 16, color: p.soft),
         ],
       ),
     );

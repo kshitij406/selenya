@@ -14,6 +14,7 @@ import '../ui/screens/article.dart';
 import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
 import '../ui/screens/contraception.dart';
+import '../ui/screens/cycle_length.dart';
 import '../ui/screens/cycle_report.dart';
 import '../ui/screens/cycles.dart';
 import '../ui/screens/doctor_report.dart';
@@ -23,6 +24,7 @@ import '../ui/screens/log.dart';
 import '../ui/screens/onboarding.dart';
 import '../ui/screens/perimenopause.dart';
 import '../ui/screens/pregnancy.dart';
+import '../ui/screens/privacy.dart';
 import '../ui/screens/settings.dart';
 import '../ui/screens/support_prompt.dart';
 import '../ui/screens/summary.dart';
@@ -40,6 +42,8 @@ abstract final class Routes {
   static const settings = '/settings';
   static const calendar = '/calendar';
   static const cycles = '/cycles';
+  static const cycleLength = '/cycle-length';
+  static const privacy = '/privacy';
   static const cycleReport = '/cycle-report';
   static const ttc = '/ttc';
   static const pregnancy = '/pregnancy';
@@ -93,6 +97,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.settings, (_) => const SubPage(child: SettingsScreen())),
       page(Routes.insights, (_) => const SubPage(child: InsightsScreen())),
       page(Routes.graphs, (_) => const SubPage(child: GraphsScreen())),
+      page(Routes.cycleLength, (_) => const CycleLengthScreen()),
+      page(Routes.privacy, (_) => const PrivacyScreen()),
       page(Routes.cycleReport, (_) => const CycleReportScreen()),
       page(Routes.ttc, (_) => const TtcScreen()),
       page(Routes.pregnancy, (_) => const PregnancyScreen()),

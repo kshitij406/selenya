@@ -61,6 +61,10 @@ Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Andr
 - `SafetyCheck`: one row under the date in Log, above Flow. It opens the questions in place, self-harm first, and by itself
   for heavy flow, clots, a ticked answer or `strongPains`, once per logged day. The owner of `LogScreen` keeps which days.
   Closing goes back to the same place. A `SafetyNotice` goes above everything. Never move it lower.
+- `SubScreen`: every page over the tabs, with the round back button and large title. `RowsCard` with `CardRow`, `SwitchRow`,
+  `PetalRow` (on, sent or done) and `TextRow`: settings and lists. `DarkCard`: one per page at most. `GlyphChoice`: the goal.
+- `Segments`: two to four views of the same thing. `PetalChart` with `BandLegend`: amounts side by side, tap for one.
+  `WeekRing`: 40 weeks. `showNote`: says what a button did. `test/support/contrast.dart` finds text that cannot be read.
 - `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone, an ended pregnancy.
 
 ## Later

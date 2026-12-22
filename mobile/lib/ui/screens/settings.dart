@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device_facts.dart';
 import '../../app/health_import.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -16,7 +17,6 @@ import '../../domain/health_profile.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/device.dart';
 import '../../services/native_services.dart';
-import '../../services/secure_vault.dart';
 import '../components/basics.dart';
 import '../components/dialogs.dart';
 import '../theme.dart';
@@ -30,45 +30,6 @@ final privacyPolicyUri = Uri.parse(
   'https://github.com/kshitij406/selenya/blob/main/PRIVACY_POLICY.md',
 );
 final sourceCodeUri = Uri.parse('https://github.com/kshitij406/selenya');
-
-/// Facts from the device that Settings shows. Loaded once per visit.
-typedef DeviceFacts = ({
-  String vault,
-  BiometricStatus biometrics,
-  HealthPlatformStatus health,
-  bool widget,
-  Set<String> aiKeys,
-});
-
-const _aiKeyNames = {
-  'anthropic': SecureSecretKeys.anthropicApiKey,
-  'openai': SecureSecretKeys.openAiApiKey,
-  'openrouter': SecureSecretKeys.openRouterApiKey,
-};
-
-final deviceFactsProvider = FutureProvider.autoDispose<DeviceFacts>((
-  ref,
-) async {
-  final vault = ref.watch(vaultProvider);
-  final status = await vault.status();
-  return (
-    vault: status.persistence == 'memory'
-        ? 'Session memory'
-        : '${status.persistence}${status.hardwareBacked ? ' · hardware protected' : ''}',
-    biometrics: await ref.watch(biometricsProvider).status(),
-    health: await ref.watch(healthDataProvider).status(),
-    widget: await ref.watch(widgetServiceProvider).available(),
-    aiKeys: {
-      for (final MapEntry(key: provider, value: name) in _aiKeyNames.entries)
-        if ((await vault.read(name))?.isNotEmpty ?? false) provider,
-    },
-  );
-});
-
-/// The app icon in use. Null where it cannot be changed.
-final appIconProvider = FutureProvider.autoDispose<AppIconChoice?>(
-  (ref) => ref.watch(deviceProvider).appIcon(),
-);
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -296,7 +257,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _removeAiKey(String provider) => _run(() async {
-    await ref.read(vaultProvider).delete(_aiKeyNames[provider]!);
+    await ref.read(vaultProvider).delete(aiKeyNames[provider]!);
     await ref.read(storeProvider).removeSetting(SK.aiKey);
     ref.invalidate(deviceFactsProvider);
     return switch (provider) {
@@ -761,7 +722,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _assistantSection(Map<String, String> settings, DeviceFacts? facts) {
-    final provider = _aiKeyNames.containsKey(settings[SK.aiProvider])
+    final provider = aiKeyNames.containsKey(settings[SK.aiProvider])
         ? settings[SK.aiProvider]!
         : 'anthropic';
     final connected = facts?.aiKeys.contains(provider) ?? false;
