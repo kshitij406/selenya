@@ -84,7 +84,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     }
     setState(() {
       _authBusy = false;
-      if (result.errorCode != null && result.errorCode != 'USER_CANCEL') {
+      if (result.errorCode != null && result.errorCode != 'USER_CANCELLED') {
         _authError = 'Biometric unlock was unavailable. Use your PIN.';
       }
     });

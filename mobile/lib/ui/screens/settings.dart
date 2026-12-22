@@ -263,6 +263,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(notificationsProvider).cancelAll();
+      await ref.read(widgetServiceProvider).clear();
       final failed = await eraseAllData(
         ref.read(storeProvider),
         ref.read(relayProvider),

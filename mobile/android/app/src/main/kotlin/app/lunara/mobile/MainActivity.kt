@@ -13,6 +13,8 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         SecureVault(applicationContext).register(messenger)
         AppIcon(applicationContext).register(messenger)
+        Biometrics(this).register(messenger)
+        LunaraCycleWidgetProvider.register(applicationContext, messenger)
         legacyWebData = LegacyWebData(this).also { it.register(messenger) }
         MethodChannel(messenger, "app.lunara.mobile/device").setMethodCallHandler { call, result ->
             if (call.method == "timeZone") result.success(TimeZone.getDefault().id)

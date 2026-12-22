@@ -96,6 +96,9 @@ abstract interface class NotificationService {
 abstract interface class WidgetService {
   Future<bool> available();
   Future<void> publish(CycleWidgetSnapshot snapshot);
+
+  /// Removes the summary, so the widget shows nothing about the user.
+  Future<void> clear();
 }
 
 /// Prints a report or shares it as a PDF, through the system's own screens.
@@ -171,4 +174,6 @@ class UnavailableWidgets implements WidgetService {
   Future<bool> available() async => false;
   @override
   Future<void> publish(CycleWidgetSnapshot snapshot) async {}
+  @override
+  Future<void> clear() async {}
 }

@@ -2,6 +2,7 @@
 // platform channel themselves.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -18,10 +19,15 @@ import '../domain/engine/cycle.dart';
 import '../domain/engine/pregnancy.dart';
 import '../domain/health_profile.dart';
 import '../domain/setting_keys.dart';
+import '../services/biometrics.dart';
 import '../services/device.dart';
+import '../services/home_widget.dart';
 import '../services/legacy_data.dart';
 import '../services/native_services.dart';
 import '../services/secure_vault.dart';
+
+/// The iPhone side of some services does not exist yet.
+bool get _android => defaultTargetPlatform == TargetPlatform.android;
 
 final vaultProvider = Provider<SecureVault>(
   (ref) => const PlatformSecureVault(),
@@ -55,7 +61,8 @@ final deviceProvider = Provider<DeviceServices>(
   (ref) => const DeviceServices(),
 );
 final biometricsProvider = Provider<BiometricService>(
-  (ref) => const UnavailableBiometrics(),
+  (ref) =>
+      _android ? const PlatformBiometrics() : const UnavailableBiometrics(),
 );
 final healthDataProvider = Provider<HealthDataService>(
   (ref) => const UnavailableHealthData(),
@@ -64,7 +71,7 @@ final notificationsProvider = Provider<NotificationService>(
   (ref) => const UnavailableNotifications(),
 );
 final widgetServiceProvider = Provider<WidgetService>(
-  (ref) => const UnavailableWidgets(),
+  (ref) => _android ? const PlatformWidgets() : const UnavailableWidgets(),
 );
 
 final reportsProvider = Provider<ReportService>(

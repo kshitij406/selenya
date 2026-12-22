@@ -71,6 +71,8 @@ class TestApp {
   DateTime now = DateTime(2026, 7, 15, 10);
   http.Client client = MockClient((_) async => http.Response('', 404));
   NotificationService? notifications;
+  BiometricService biometrics = const UnavailableBiometrics();
+  WidgetService widgets = const UnavailableWidgets();
   final legacy = FakeLegacyData();
   late ProviderContainer container;
 
@@ -105,6 +107,8 @@ class TestApp {
         storeProvider.overrideWithValue(store),
         legacyDataProvider.overrideWithValue(legacy),
         deviceProvider.overrideWithValue(device),
+        biometricsProvider.overrideWithValue(biometrics),
+        widgetServiceProvider.overrideWithValue(widgets),
         httpProvider.overrideWithValue(client),
         clockProvider.overrideWithValue(() => now),
         if (notifications case final service?)
