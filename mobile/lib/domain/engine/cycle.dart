@@ -365,8 +365,9 @@ ISODate? predictOvulation(
   }
 
   // EXTENSION: calendar fallback used until real ovulation data exists.
-  if (predictedPeriod != null)
+  if (predictedPeriod != null) {
     return addDays(predictedPeriod, -defaultLutealDays);
+  }
   return null;
 }
 
