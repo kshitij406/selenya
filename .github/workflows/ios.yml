@@ -1,0 +1,61 @@
+# Builds an unsigned iPhone app for installing with Sideloadly. The app has no
+# widget and no Apple Health here, because a free Apple ID cannot sign those.
+name: iPhone build
+
+on:
+  push:
+    branches: [flutter]
+    paths:
+      - mobile/**
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.0
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign
+      - name: Check the app
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          test "$(plist CFBundleIdentifier)" = app.lunara.mobile
+          plist CFBundleShortVersionString
+          plist CFBundleVersion
+          for icon in AppIcon-Pride AppIcon-Trans; do
+            plist "CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName"
+          done
+          test ! -d "$app/PlugIns"
+      - name: Package
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry Selenya-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Selenya-unsigned-ipa
+          path: mobile/build/ipa/Selenya-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
