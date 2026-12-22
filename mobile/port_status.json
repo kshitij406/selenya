@@ -496,9 +496,9 @@
     {
       "path": "app/src/native/runtime.ts",
       "kind": "source",
-      "status": "not_applicable",
+      "status": "not_started",
       "milestone": 5,
-      "reason": "Capacitor runtime detection; Flutter is always native"
+      "note": "Port behaviour, not the Capacitor calls: Android back-button/exit-attempt handling (initializeNativeRuntime) and haptic taps (nativeTap)."
     },
     {
       "path": "app/src/native/secureVault.ts",
