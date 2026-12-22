@@ -46,6 +46,44 @@ void main() {
     expect(find.text('Now, from July 15'), findsOneWidget);
   });
 
+  testApp('a long gap in logging is not counted as a cycle', (app) async {
+    await _openCycles(
+      app,
+      logs: [
+        {'date': '2020-02-29', 'flow': 'light'},
+        ...periodLogs,
+      ],
+    );
+    expect(find.text('Last 2 cycles'), findsOneWidget);
+    expect(find.text('Every one 28 days'), findsOneWidget);
+    expect(find.text('February 29'), findsNothing);
+
+    // The old entry can still be reached on Calendar.
+    await app.tap(find.bySemanticsLabel('Calendar'));
+    await app.tap(find.text('July'));
+    for (var year = 2026; year > 2020; year--) {
+      await app.tap(find.bySemanticsLabel('Previous year'));
+    }
+    await app.tap(find.text('Feb'));
+    await app.tap(find.bySemanticsLabel(RegExp('February 29')));
+    expect(find.textContaining('Period logged'), findsOneWidget);
+  });
+
+  testApp('history keeps the last period in a pregnancy', (app) async {
+    await _openCycles(
+      app,
+      settings: {
+        ...onboarded,
+        SK.goal: 'pregnancy',
+        SK.pregnancyLMP: '2026-07-01',
+      },
+      logs: periodLogs,
+    );
+    expect(find.text('July 1'), findsOneWidget);
+    expect(find.text('Last period'), findsOneWidget);
+    expect(find.textContaining('Now, from'), findsNothing);
+  });
+
   for (final (row, page) in [
     ('Graphs', GraphsScreen),
     ('Cycle report', CycleReportScreen),

@@ -41,9 +41,7 @@ class CyclesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cycles = completedCycles(model.starts).reversed
-        .take(_window)
-        .toList();
+    final cycles = model.cycles.reversed.take(_window).toList();
     return DesignPage(
       scroll: scroll,
       children: [
@@ -68,7 +66,9 @@ class CyclesScreen extends StatelessWidget {
             )
           else
             _LengthCard(
-              statistics: cycleWindowStatistics(model.starts, _window),
+              statistics: cycleLengthStatistics([
+                for (final cycle in model.cycles) cycle.length,
+              ], _window),
               cycles: cycles.reversed.toList(),
             ),
           if (model.starts.isNotEmpty)
@@ -339,18 +339,31 @@ class _HistoryCard extends StatelessWidget {
           name: 'Now, from ${name(start)}',
           length: 'Day ${model.todayIndex + 1}',
           days: model.days,
+        )
+      // No day is counted, in a pregnancy or after a long gap, but the last
+      // period is still history.
+      else if (model.lastPeriod case final period?)
+        (
+          name: name(period.start),
+          length: 'Last period',
+          days: [
+            for (
+              var day = 0;
+              day <= daysBetween(period.start, period.end);
+              day++
+            )
+              model.markOf(addDays(period.start, day)),
+          ],
         ),
       for (final cycle in cycles)
-        // A gap this long is missing data, not a cycle.
-        if (cycle.length <= maxPlausibleCycleDay)
-          (
-            name: name(cycle.start),
-            length: '${cycle.length} days',
-            days: [
-              for (var day = 0; day < cycle.length; day++)
-                model.markOf(addDays(cycle.start, day)),
-            ],
-          ),
+        (
+          name: name(cycle.start),
+          length: '${cycle.length} days',
+          days: [
+            for (var day = 0; day < cycle.length; day++)
+              model.markOf(addDays(cycle.start, day)),
+          ],
+        ),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     // A short history keeps petals of the usual width.

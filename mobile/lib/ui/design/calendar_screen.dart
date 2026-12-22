@@ -1,5 +1,7 @@
 // The new Calendar screen: one month of petals and a panel for the chosen day.
 // ui/screens/calendar.dart gives it the stored data.
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,7 +67,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// No estimates at all in a pregnancy and after one.
   bool get _estimates => !_model.plain && _model.model.goal != 'pregnancy';
   int get _thisMonth => _monthOf(_model.today);
-  int get _first => _thisMonth - _monthsBack;
+
+  /// Five years back, or further when something was logged before that.
+  int get _first => math.min(
+    _thisMonth - _monthsBack,
+    _monthOf(_model.firstLogged ?? _model.today),
+  );
   int get _last => _thisMonth + _monthsAhead;
   String get _locale => Localizations.localeOf(context).toString();
 

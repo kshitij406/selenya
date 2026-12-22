@@ -91,6 +91,18 @@ class SummaryModel {
 
   bool get plain => ended != null;
 
+  /// Completed cycles, the oldest first. A gap too long for a cycle is missing
+  /// data and is left out.
+  late final List<CompletedCycle> cycles = [
+    for (final cycle in completedCycles(starts))
+      if (cycle.length <= maxPlausibleCycleDay) cycle,
+  ];
+
+  /// The first day with anything logged.
+  late final ISODate? firstLogged = _logs.keys.isEmpty
+      ? null
+      : _logs.keys.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+
   /// First day of the current cycle. Null without one, or when tracking has
   /// paused for so long that a day count would mean nothing.
   final ISODate? cycleStart;

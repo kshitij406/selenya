@@ -139,10 +139,17 @@ CycleWindowStatistics cycleWindowStatistics(
   int windowCycles,
 ) {
   final starts = periodStarts.toSet().toList()..sort();
-  final lengths = takeLast(
-    completedCycles(starts),
-    windowCycles,
-  ).map((cycle) => cycle.length).toList();
+  return cycleLengthStatistics([
+    for (final cycle in completedCycles(starts)) cycle.length,
+  ], windowCycles);
+}
+
+/// The same for [allLengths], the oldest first.
+CycleWindowStatistics cycleLengthStatistics(
+  List<int> allLengths,
+  int windowCycles,
+) {
+  final lengths = takeLast(allLengths, windowCycles);
   final slope = _linearSlope(lengths);
   final empty = lengths.isEmpty;
   return CycleWindowStatistics(
