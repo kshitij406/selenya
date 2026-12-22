@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:selenya/app/providers.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/domain/widget_snapshot.dart';
 import 'package:selenya/services/native_services.dart';
@@ -8,6 +10,7 @@ import '../support/app.dart';
 class _Biometrics implements BiometricService {
   _Biometrics(this.code);
   final String? code;
+  var prompts = 0;
   @override
   Future<BiometricStatus> status() async => const BiometricStatus(
     available: true,
@@ -15,8 +18,10 @@ class _Biometrics implements BiometricService {
     kind: 'fingerprint',
   );
   @override
-  Future<BiometricResult> authenticate(String reason) async =>
-      (authenticated: code == null, errorCode: code);
+  Future<BiometricResult> authenticate(String reason) async {
+    prompts++;
+    return (authenticated: code == null, errorCode: code);
+  }
 }
 
 class _Widgets implements WidgetService {
@@ -42,6 +47,38 @@ void main() {
     await app.seed(settings: locked);
     await app.start();
     expect(find.text('Enter PIN'), findsNothing);
+  });
+
+  testApp('coming back asks only once the app is active', (app) async {
+    final biometrics = _Biometrics('USER_CANCELLED');
+    app.biometrics = biometrics;
+    await app.seed(settings: locked);
+    await app.start();
+    expect(biometrics.prompts, 1);
+
+    final binding = app.tester.binding;
+    addTearDown(
+      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    // Opened with the PIN, then left and returned to.
+    app.container.read(sessionProvider.notifier).unlock();
+    await app.settle();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+    ]) {
+      binding.handleAppLifecycleStateChanged(state);
+    }
+    await app.settle();
+    expect(find.text('Enter PIN'), findsOneWidget);
+    expect(biometrics.prompts, 1);
+
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await app.settle();
+    expect(biometrics.prompts, 2);
   });
 
   testApp('cancelling the prompt shows no error', (app) async {

@@ -107,20 +107,6 @@ abstract interface class ReportService {
   Future<void> share(ReportDocument report);
 }
 
-class UnavailableBiometrics implements BiometricService {
-  const UnavailableBiometrics();
-  @override
-  Future<BiometricStatus> status() async => const BiometricStatus(
-    available: false,
-    enrolled: false,
-    kind: 'none',
-    reason: 'Biometric unlock is not available in this version.',
-  );
-  @override
-  Future<BiometricResult> authenticate(String reason) async =>
-      (authenticated: false, errorCode: 'UNAVAILABLE');
-}
-
 class UnavailableHealthData implements HealthDataService {
   const UnavailableHealthData();
   static const _status = HealthPlatformStatus(

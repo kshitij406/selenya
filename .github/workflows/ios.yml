@@ -1,5 +1,5 @@
-# Builds an unsigned iPhone app for installing with Sideloadly. The app has no
-# widget and no Apple Health here, because a free Apple ID cannot sign those.
+# Builds an unsigned iPhone app for installing with Sideloadly. This build leaves
+# out the widget and the Apple Health entitlement.
 name: iPhone build
 
 on:
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: 3.50.0

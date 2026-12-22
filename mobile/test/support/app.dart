@@ -45,6 +45,16 @@ class FakeDevice implements DeviceServices {
   }
 }
 
+class NoBiometrics implements BiometricService {
+  const NoBiometrics();
+  @override
+  Future<BiometricStatus> status() async =>
+      const BiometricStatus(available: false, enrolled: false, kind: 'none');
+  @override
+  Future<BiometricResult> authenticate(String reason) async =>
+      (authenticated: false, errorCode: 'UNAVAILABLE');
+}
+
 /// Keeps what would have been printed or shared.
 class FakeReports implements ReportService {
   FakeReports({this.fails = false});
@@ -103,7 +113,7 @@ class TestApp {
   DateTime now = DateTime(2026, 7, 15, 10);
   http.Client client = MockClient((_) async => http.Response('', 404));
   NotificationService? notifications;
-  BiometricService biometrics = const UnavailableBiometrics();
+  BiometricService biometrics = const NoBiometrics();
   WidgetService widgets = const UnavailableWidgets();
   final legacy = FakeLegacyData();
   late ProviderContainer container;

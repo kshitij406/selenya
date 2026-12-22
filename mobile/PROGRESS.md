@@ -375,5 +375,5 @@ Still to do, after the iPhone build works and in this order, building after each
 ### Milestone 3: iPhone build (in progress)
 
 - `.github/workflows/ios.yml` builds an unsigned IPA on every push to `flutter` that changes `mobile/`, and keeps it for 14 days as an
-  artifact. A new push cancels a build that is still waiting.
+  artifact. A new push waits for the build before it. The first build, with the icon choice, passed on 22 December 2026.
 - Signing files: the owner has them, with an encrypted copy off this laptop. Do not open or copy them before milestone 5, and ask first.

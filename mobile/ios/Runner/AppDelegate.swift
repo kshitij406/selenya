@@ -15,6 +15,7 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureVault") {
       SecureVault.register(messenger: registrar.messenger())
       AppIcon.register(messenger: registrar.messenger())
+      Biometrics.register(messenger: registrar.messenger())
       FlutterMethodChannel(
         name: "app.lunara.mobile/device", binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in

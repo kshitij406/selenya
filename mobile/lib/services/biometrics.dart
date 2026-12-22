@@ -2,7 +2,8 @@ import 'package:flutter/services.dart';
 
 import 'native_services.dart';
 
-/// The system's fingerprint or face prompt, through Biometrics.kt.
+/// The system's fingerprint or face prompt, through Biometrics.kt and
+/// Biometrics.swift.
 class PlatformBiometrics implements BiometricService {
   const PlatformBiometrics();
   static const _channel = MethodChannel('app.lunara.mobile/biometrics');

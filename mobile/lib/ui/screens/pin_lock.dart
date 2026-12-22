@@ -32,6 +32,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   String? _authError;
   String _biometricKind = 'none';
   Timer? _ticker;
+  AppLifecycleListener? _resume;
 
   int get _now => ref.read(clockProvider)().millisecondsSinceEpoch;
   int get _waitSeconds => math.max(0, ((_lockUntil - _now) / 1000).ceil());
@@ -42,12 +43,13 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     final settings = ref.read(settingsProvider).value ?? const {};
     _failCount = int.tryParse(settings[SK.pinFailCount] ?? '') ?? 0;
     _setLockUntil(int.tryParse(settings[SK.pinLockUntil] ?? '') ?? 0);
-    if (settings[SK.biometricLock] == '1') unawaited(_offerBiometrics());
+    if (settings[SK.biometricLock] == '1') _offerWhenActive();
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _resume?.dispose();
     _shake.dispose();
     super.dispose();
   }
@@ -60,6 +62,23 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
       if (_waitSeconds == 0) timer.cancel();
       setState(() {});
     });
+  }
+
+  /// This screen can be built while the app is still coming back to the front,
+  /// and an iPhone refuses to show Face ID before it is there.
+  void _offerWhenActive() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) {
+      unawaited(_offerBiometrics());
+      return;
+    }
+    _resume = AppLifecycleListener(
+      onResume: () {
+        _resume?.dispose();
+        _resume = null;
+        unawaited(_offerBiometrics());
+      },
+    );
   }
 
   Future<void> _offerBiometrics() async {

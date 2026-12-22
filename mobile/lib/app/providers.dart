@@ -63,8 +63,7 @@ final deviceProvider = Provider<DeviceServices>(
   (ref) => const DeviceServices(),
 );
 final biometricsProvider = Provider<BiometricService>(
-  (ref) =>
-      _android ? const PlatformBiometrics() : const UnavailableBiometrics(),
+  (ref) => const PlatformBiometrics(),
 );
 final healthDataProvider = Provider<HealthDataService>(
   (ref) => const UnavailableHealthData(),
