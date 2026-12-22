@@ -62,7 +62,7 @@ class SummaryPage extends ConsumerWidget {
       onTogglePeriod: () => togglePeriod(context, ref, summary.today),
       onLog: (date) => openLog(context, date),
       onSafetyCheck: () => openLog(context, summary.today, safety: true),
-      onSettings: () => context.push(Routes.settings),
+      onSettings: () => context.push(Routes.you),
       onOpen: context.push,
     );
   }

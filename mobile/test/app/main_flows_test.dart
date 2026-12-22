@@ -10,6 +10,7 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/screens/settings_actions.dart';
 
 import 'package:selenya/app/router.dart';
+import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
 
@@ -232,18 +233,21 @@ void main() {
   group('settings', () {
     Future<void> open(
       TestApp app, {
+      required String at,
       Map<String, String> more = const {},
     }) async {
       await app.seed(settings: {...onboarded, ...more}, logs: periodLogs);
       await app.start();
-      await app.open(Routes.settings);
+      await app.open(at);
     }
 
     testApp('switching to pregnancy asks for a date and saves it', (app) async {
-      await open(app);
+      await open(app, at: Routes.you);
       await app.tap(find.text('Pregnancy'));
-      expect(find.textContaining('Add your current dating'), findsOneWidget);
-      await app.tap(find.text('First day of last period').last);
+      expect(find.textContaining('Add a pregnancy date'), findsOneWidget);
+      await app.tap(find.text('Add your pregnancy date'));
+      await app.tap(find.text('Set the date'));
+      await app.tap(find.text('Choose a date'));
       await app.tap(find.text('1'));
       await app.tap(find.text('OK'));
       await app.tap(find.text('Update pregnancy timeline'));
@@ -253,7 +257,7 @@ void main() {
     });
 
     testApp('export and import work through files', (app) async {
-      await open(app);
+      await open(app, at: Routes.settings(SettingsPart.backup));
       await app.tap(find.text('Export a backup file'));
       final file = app.device.shared.single;
       expect(file.name, 'lunara-backup-2026-07-15.json');
@@ -268,7 +272,7 @@ void main() {
     testApp('an encrypted import with the wrong passphrase says so', (
       app,
     ) async {
-      await open(app);
+      await open(app, at: Routes.settings(SettingsPart.backup));
       app.device.picked = await app.tester.runAsync(
         () => encryptedExportFile(app.store, 'right words'),
       );
@@ -282,17 +286,14 @@ void main() {
     });
 
     testApp('a file that is not an export is refused', (app) async {
-      await open(app);
+      await open(app, at: Routes.settings(SettingsPart.backup));
       app.device.picked = '{"hello": 1}';
       await app.tap(find.text('Import from file'));
       expect(find.text('Not a Lunara export file'), findsOneWidget);
     });
 
     testApp('unfinished features say they are unavailable', (app) async {
-      await open(app);
-      expect(find.text('Share my data with a partner'), findsNothing);
-      expect(find.text('Encrypted cloud backup'), findsNothing);
-      expect(find.textContaining('Apple Health'), findsNothing);
+      await open(app, at: Routes.settings(SettingsPart.reminders));
       await app.tap(find.byType(Switch).at(2));
       expect(
         find.textContaining(
@@ -307,7 +308,7 @@ void main() {
     });
 
     testApp('delete all data returns to setup', (app) async {
-      await open(app);
+      await open(app, at: Routes.privacy);
       await app.tap(find.text('Delete all data'));
       await app.tap(find.text('Delete everything'));
       expect(find.text('A clearer map of your changing body.'), findsOneWidget);
@@ -318,6 +319,7 @@ void main() {
       app.client = MockClient((_) async => http.Response('', 500));
       await open(
         app,
+        at: Routes.privacy,
         more: {
           SK.backupEndpoint: 'https://relay.example',
           SK.recoveryCode: 'ABCD-EFGH-JKLM-NPQR',
@@ -366,7 +368,7 @@ void main() {
       await app.openLog();
       expect(app.tester.takeException(), isNull);
       await app.tap(find.bySemanticsLabel('Close'));
-      await app.open(Routes.settings);
+      await app.open(Routes.you);
       expect(app.tester.takeException(), isNull);
     });
   }

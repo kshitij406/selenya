@@ -36,6 +36,7 @@ class SelenyaApp extends ConsumerStatefulWidget {
 class _SelenyaAppState extends ConsumerState<SelenyaApp>
     with WidgetsBindingObserver {
   ProviderSubscription<bool>? _pin;
+  ProviderSubscription<Brightness?>? _appearance;
 
   @override
   void initState() {
@@ -68,7 +69,9 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   /// drawn again. What the user has typed stays.
   @override
   void didChangePlatformBrightness() {
-    AppColors.brightness = _phoneBrightness;
+    final brightness = _appearance?.read() ?? _phoneBrightness;
+    if (brightness == AppColors.brightness) return;
+    AppColors.brightness = brightness;
     void redraw(Element element) {
       element
         ..markNeedsBuild()
@@ -100,6 +103,11 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
         (_, set) => unawaited(ref.read(deviceProvider).hidePages(hide: set)),
         fireImmediately: true,
       );
+      _appearance ??= ref.listenManual(
+        appearanceProvider,
+        (_, _) => didChangePlatformBrightness(),
+      );
+      didChangePlatformBrightness();
     });
     final startup = ref.watch(startupProvider);
     if (startup.isLoading) {

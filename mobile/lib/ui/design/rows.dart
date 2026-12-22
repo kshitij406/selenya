@@ -169,6 +169,65 @@ class SwitchRow extends StatelessWidget {
   );
 }
 
+/// One of several choices in a list. The chosen one has a tick.
+class CheckRow extends StatelessWidget {
+  const CheckRow({
+    super.key,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.text,
+    this.leading,
+  });
+  final String title;
+  final String? text;
+  final Widget? leading;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Tappable(
+      onTap: onTap == null
+          ? null
+          : () {
+              if (!selected) Haptics.tick();
+              onTap!();
+            },
+      scale: 0.98,
+      focusRadius: 12,
+      selected: selected,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            spacing: 14,
+            children: [
+              ?leading,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TypeScale.heading),
+                    if (text != null)
+                      Text(
+                        text!,
+                        style: TypeScale.small.copyWith(color: p.soft),
+                      ),
+                  ],
+                ),
+              ),
+              if (selected) GlyphIcon(Glyphs.check, size: 22, color: p.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A small petal, a name and a state. Solid means that it is on, sent or done.
 class PetalRow extends StatelessWidget {
   const PetalRow({

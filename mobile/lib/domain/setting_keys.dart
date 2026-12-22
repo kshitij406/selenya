@@ -40,4 +40,8 @@ abstract final class SK {
   /// The logged day for which the safety questions last opened. This phone
   /// only. Not in the original.
   static const safetyListOpenedFor = 'safetyListOpenedFor';
+
+  /// 'light' or 'dark'. Unset follows the phone. This phone only. Not in the
+  /// original.
+  static const appearance = 'appearance';
 }

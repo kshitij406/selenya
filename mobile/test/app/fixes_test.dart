@@ -192,7 +192,7 @@ void main() {
     expect(find.bySemanticsLabel('Log period on this day'), findsNothing);
     expect(find.text('See this day'), findsOneWidget);
     await app.open(Routes.pregnancy);
-    await app.tap(find.text('Checklist'));
+    await app.tap(find.text('To do'));
     expect(find.textContaining(readOnly), findsWidgets);
   });
 
@@ -200,13 +200,13 @@ void main() {
     await app.seed(settings: onboarded);
     await app.start();
     expect(app.device.hidden, isFalse);
-    await app.open(Routes.settings);
+    await app.open(Routes.privacy);
     expect(find.textContaining('also blocks screenshots'), findsOneWidget);
-    await app.tap(find.text('PIN lock'));
+    await app.tap(find.text('PIN'));
     await app.tester.enterText(find.byType(TextField).last, '1234');
     await app.tap(find.text('Set PIN'));
     expect(app.device.hidden, isTrue);
-    await app.tap(find.text('PIN lock'));
+    await app.tap(find.text('PIN'));
     expect(app.device.hidden, isFalse);
   });
 

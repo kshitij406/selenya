@@ -13,13 +13,6 @@ import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/native_services.dart';
 
-const Map<String, String> goalLabels = {
-  'cycle': 'Cycle tracking',
-  'ttc': 'Trying to conceive',
-  'pregnancy': 'Pregnancy',
-  'peri': 'Perimenopause',
-};
-
 typedef DatingOption = ({String method, String label, String dateLabel});
 
 const List<DatingOption> datingSources = [
@@ -55,7 +48,8 @@ const List<DatingOption> datingSources = [
     ? (first: addDays(today, -21), last: addDays(today, 300))
     : (first: addDays(today, -300), last: today);
 
-Future<String> setGoal(
+/// Returns a message only when something is still missing.
+Future<String?> setGoal(
   HealthStore store,
   HealthProfile profile,
   String goal, {
@@ -71,8 +65,8 @@ Future<String> setGoal(
     ],
   });
   return goal == 'pregnancy' && !hasPregnancyDate
-      ? 'Pregnancy mode selected. Add your current dating source below.'
-      : 'Mode set to ${goalLabels[goal]}';
+      ? 'Add a pregnancy date to see your week.'
+      : null;
 }
 
 /// An empty [date] clears the pregnancy timeline.

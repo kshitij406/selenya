@@ -10,6 +10,8 @@ import '../domain/setting_keys.dart';
 import '../services/secure_vault.dart';
 import '../ui/components/basics.dart';
 import '../ui/design/floating_tab_bar.dart';
+import '../ui/screens/app_icon.dart';
+import '../ui/screens/appearance.dart';
 import '../ui/screens/article.dart';
 import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
@@ -30,6 +32,7 @@ import '../ui/screens/support_prompt.dart';
 import '../ui/screens/summary.dart';
 import '../ui/screens/trackers.dart';
 import '../ui/screens/ttc.dart';
+import '../ui/screens/you.dart';
 import '../ui/screens/update_notice.dart';
 import '../ui/theme.dart';
 import 'providers.dart';
@@ -39,7 +42,12 @@ abstract final class Routes {
   static const today = '/today';
   static const insights = '/insights';
   static const graphs = '/graphs';
-  static const settings = '/settings';
+  static const you = '/you';
+  static const appearance = '/appearance';
+  static const appIcon = '/app-icon';
+
+  /// The settings that do not have a page of their own yet.
+  static String settings(SettingsPart part) => '/settings/${part.name}';
   static const calendar = '/calendar';
   static const cycles = '/cycles';
   static const cycleLength = '/cycle-length';
@@ -94,7 +102,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           tab(Routes.cycles, (scroll) => CyclesPage(scroll: scroll)),
         ],
       ),
-      page(Routes.settings, (_) => const SubPage(child: SettingsScreen())),
+      page(Routes.you, (_) => const YouScreen()),
+      page(Routes.appearance, (_) => const AppearanceScreen()),
+      page(Routes.appIcon, (_) => const AppIconScreen()),
+      page(
+        '/settings/:part',
+        (state) => SubPage(
+          child: SettingsScreen(
+            part: SettingsPart.values.byName(state.pathParameters['part']!),
+          ),
+        ),
+      ),
       page(Routes.insights, (_) => const SubPage(child: InsightsScreen())),
       page(Routes.graphs, (_) => const SubPage(child: GraphsScreen())),
       page(Routes.cycleLength, (_) => const CycleLengthScreen()),

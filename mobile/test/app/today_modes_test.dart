@@ -4,7 +4,7 @@ import 'package:selenya/ui/screens/cycle_report.dart';
 import 'package:selenya/ui/screens/insights.dart';
 import 'package:selenya/ui/screens/perimenopause.dart';
 import 'package:selenya/ui/screens/pregnancy.dart';
-import 'package:selenya/ui/screens/settings.dart';
+import 'package:selenya/ui/screens/you.dart';
 import 'package:selenya/ui/screens/support_prompt.dart';
 import 'package:selenya/ui/screens/ttc.dart';
 
@@ -75,7 +75,7 @@ void main() {
     expect(find.byType(InsightsScreen), findsOneWidget);
     await app.tap(find.bySemanticsLabel('Back'));
     await app.tap(find.bySemanticsLabel('Settings'));
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(YouScreen), findsOneWidget);
   });
 
   testApp('leaving asks for support once and opens its links', (app) async {

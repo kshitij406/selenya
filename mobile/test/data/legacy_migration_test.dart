@@ -487,7 +487,9 @@ void main() {
       expect(find.textContaining('delete the copy you shared'), findsOneWidget);
       await app.tap(find.text('Got it'));
       expect(find.text('Selenya has been rebuilt'), findsNothing);
-      await app.open(Routes.settings);
+      await app.open(Routes.you);
+      await waitFor(find.text('2 records could not be read'));
+      await app.tap(find.text('2 records could not be read'));
       await waitFor(find.text('Records left behind'));
       app.legacy.database = database();
       await app.tap(find.text('Try to read them again'));

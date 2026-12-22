@@ -1,8 +1,11 @@
+// The pregnancy page: where the pregnancy is, and the week's reading, checklist
+// and questions.
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -10,11 +13,18 @@ import '../../domain/content/pregnancy_guide.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/safety.dart';
-import '../components/basics.dart';
 import '../components/dialogs.dart';
-import '../components/health.dart';
-import '../components/safety_banner.dart';
-import '../theme.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/glyphs.dart';
+import '../design/rows.dart';
+import '../design/safety_check.dart';
+import '../design/segments.dart';
+import '../design/summary_modes.dart' show safetyRow;
+import '../design/tokens.dart';
+import '../design/week_ring.dart';
+import 'log.dart' show openLog;
+import 'pregnancy_dates.dart';
 
 const _checklistKey = 'pregnancyChecklistCompleted';
 
@@ -25,6 +35,9 @@ const _datingReferenceLabels = {
   'ivf-day-3': 'Day-3 embryo-transfer date',
   'ivf-day-5': 'Day-5 embryo-transfer date',
 };
+
+/// The last week the guide has content for.
+const _lastWeek = 42;
 
 /// Ticked item ids in the order they were ticked. Also holds ids this version
 /// does not know.
@@ -37,14 +50,13 @@ Set<String> _savedTicks(String? json) {
   }
 }
 
-enum _Tab {
-  week('This week'),
-  checklist('Checklist'),
-  questions('Questions');
+String _count(int number, String one) =>
+    '$number ${number == 1 ? one : '${one}s'}';
 
-  const _Tab(this.label);
-  final String label;
-}
+void _push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+enum _View { week, checklist, questions }
 
 class PregnancyScreen extends ConsumerStatefulWidget {
   const PregnancyScreen({super.key});
@@ -54,8 +66,10 @@ class PregnancyScreen extends ConsumerStatefulWidget {
 }
 
 class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
-  var _tab = _Tab.week;
-  int? _selectedWeek;
+  var _view = _View.week;
+
+  /// Null follows the current week.
+  int? _week;
 
   /// Reads the saved list again before changing it, so nothing saved is lost.
   Future<void> _toggle(String id) {
@@ -78,20 +92,6 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
       ref.watch(settingsProvider).requireValue,
     );
     final current = dating == null ? null : pregnancyTimeline(dating, today);
-    if (current == null) {
-      return const HealthPage(
-        title: 'Pregnancy',
-        backLabel: 'Close',
-        children: [
-          HealthEmpty(
-            'Check the pregnancy date',
-            'The dating source is missing or outside the supported pregnancy '
-                'window. Update it in pregnancy settings.',
-          ),
-        ],
-      );
-    }
-
     final log = ref
         .watch(logsProvider)
         .requireValue
@@ -99,83 +99,167 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
     final safety = evaluateSafetyTriage(
       buildSafetyTriageInput(log?.safetyCheckIn, pregnancyStatus: 'confirmed'),
     );
-    final locale = Localizations.localeOf(context).toString();
-    final reference =
-        '${_datingReferenceLabels[current.dating.method]}: '
-        '${formatShort(current.dating.inputDate, locale)}';
+    final readOnly = ref.watch(partnerViewProvider).active;
 
-    return HealthPage(
-      title: 'Pregnancy guide',
-      backLabel: 'Close pregnancy guide',
+    return SubScreen(
+      title: 'Pregnancy',
       children: [
-        if (safety.urgency != SafetyUrgency.none)
-          Semantics(
-            container: true,
-            label: 'Safety notice',
-            child: SafetyBanner(safety),
-          ),
-        _hero(current, reference, locale),
-        _Tabs(selected: _tab, onSelect: (tab) => setState(() => _tab = tab)),
-        ...switch (_tab) {
-          _Tab.week => _week(current),
-          _Tab.checklist => _checklist(),
-          _Tab.questions => _questions(),
-        },
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            '$reference · Educational only, not prenatal care',
-            textAlign: TextAlign.center,
-            style: healthLede,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _hero(PregnancyTimeline current, String reference, String locale) {
-    final provisional = current.dating.provisional;
-    return HealthHero(
-      kicker: 'Trimester ${current.trimester}',
-      title: '${current.week} weeks, ${current.dayOfWeek} days.',
-      children: [
-        const SizedBox(height: 12),
+        if (safety.urgency != SafetyUrgency.none) SafetyNotice(safety),
+        // A partner's log has no safety questions to open.
+        if (!readOnly) safetyRow(() => openLog(context, today, safety: true)),
+        if (current == null)
+          _noDate(readOnly)
+        else ...[
+          _ringCard(current),
+          ..._guide(current, readOnly),
+        ],
         Text(
-          '${provisional ? 'Estimated due date' : 'Due date'} '
-          '${formatLong(current.estimatedDueDate, locale)} · '
-          '${current.daysRemaining} days on the calendar',
-          style: healthLede,
+          'Educational only, not prenatal care',
+          textAlign: TextAlign.center,
+          style: TypeScale.small.copyWith(color: Palette.of(context).soft),
         ),
-        const SizedBox(height: 12),
-        HealthNote(
-          '$reference · '
-          '${provisional ? 'Provisional until reviewed by your prenatal-care team' : 'Clinician assigned'}',
-        ),
-        const SizedBox(height: 11),
-        HealthMeter(
-          (current.week * 7 + current.dayOfWeek) / 280,
-          height: 5,
-          end: AppColors.body.fill,
-        ),
-        const SizedBox(height: 3),
       ],
     );
   }
 
-  List<Widget> _week(PregnancyTimeline current) {
-    final selected = _selectedWeek ??= math.min(current.week, 42);
-    final week = pregnancyWeekDetail(selected);
-    void select(int value) => setState(() => _selectedWeek = value);
+  Widget _noDate(bool readOnly) => DesignCard(
+    title: 'Check the pregnancy date',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        const Text(
+          'The dating source is missing or outside the supported pregnancy '
+          'window.',
+        ),
+        if (readOnly)
+          const Text(partnerReadOnlyText)
+        else
+          PillButton(
+            'Set the date',
+            onTap: () => _push(context, const PregnancyDatesScreen()),
+          ),
+      ],
+    ),
+  );
+
+  Widget _ringCard(PregnancyTimeline current) {
+    final p = Palette.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final dating = current.dating;
+    final due = DateFormat.MMMMd(locale)
+        .format(dateOf(current.estimatedDueDate));
+    final input = DateFormat.MMMd(locale).format(dateOf(dating.inputDate));
+    final days = current.dayOfWeek;
+    return DesignCard(
+      title:
+          '${const ['First', 'Second', 'Third'][current.trimester - 1]} '
+          'trimester',
+      glyph: Glyphs.bump,
+      tone: Tone.period,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WeekRing(
+            weeks: math.min(current.week, WeekRing.total),
+            centre: WeekRingCentre(
+              value: '${current.week}',
+              unit:
+                  '${current.week == 1 ? 'week' : 'weeks'}, '
+                  '${_count(days, 'day')}',
+              note: dating.provisional
+                  ? 'Estimated due date\n$due'
+                  : 'Due $due',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${_count(current.daysRemaining, 'day')} left',
+            textAlign: TextAlign.center,
+            style: TypeScale.small.copyWith(color: p.soft),
+          ),
+          const SizedBox(height: 10),
+          const RowLine(),
+          CardRow(
+            title: 'Dates',
+            text:
+                '${_datingReferenceLabels[dating.method]}: $input · '
+                '${dating.provisional ? 'Provisional until reviewed by your prenatal-care team' : 'Clinician assigned'}',
+            glyph: Glyphs.calendar,
+            onTap: () => _push(context, const PregnancyDatesScreen()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _guide(PregnancyTimeline current, bool readOnly) {
+    final now = math.min(current.week, _lastWeek);
+    final week = pregnancyWeekDetail(_week ?? now);
+    final switcher = Segments<_View>(
+      onCard: true,
+      values: {
+        _View.week: week.title,
+        _View.checklist: 'To do',
+        _View.questions: 'To ask',
+      },
+      selected: _view,
+      onSelect: (view) => setState(() => _view = view),
+    );
+    Widget top(List<Widget> below) => DesignCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [switcher, const SizedBox(height: 6), ...below],
+      ),
+    );
+    return switch (_view) {
+      _View.week => [
+        top(_weekRows(week, now)),
+        const NoticeCard(
+          title: 'Warning signs',
+          glyph: Glyphs.warning,
+          text:
+              'Bleeding heavier than spotting, severe persistent belly pain, '
+              'trouble breathing, fainting, fluid leaking, or a noticeable '
+              'reduction in baby movement can need immediate care. Contact '
+              'emergency services or your maternity team; do not wait for an '
+              'app.',
+        ),
+      ],
+      _View.checklist => _checklist(top, readOnly),
+      _View.questions => [top(_questions()), _sources()],
+    };
+  }
+
+  List<Widget> _weekRows(PregnancyWeekDetail week, int now) {
+    void select(int value) =>
+        setState(() => _week = value == now ? null : value);
+    final selected = week.week;
     return [
+      TextRow(title: 'Your baby', text: week.development),
+      const RowLine(),
+      TextRow(title: 'You', text: week.body),
+      const RowLine(),
+      TextRow(
+        title: selected == now ? 'This week' : 'Focus for week $selected',
+        text: week.focus,
+      ),
+      const RowLine(),
+      TextRow(
+        title: 'About these weeks',
+        text:
+            '${week.overview} Your own care team’s dates and advice take '
+            'priority over general week-by-week information.',
+      ),
+      const RowLine(),
+      const SizedBox(height: 10),
       Row(
         spacing: 10,
         children: [
-          HealthIconButton(
+          RoundButton(
+            glyph: Glyphs.back,
             label: 'Previous week',
-            onTap: selected == 0
-                ? null
-                : () => select(math.max(0, selected - 1)),
-            child: const HealthGlyph('‹'),
+            onTap: selected == 0 ? null : () => select(selected - 1),
           ),
           Expanded(
             child: Semantics(
@@ -183,280 +267,137 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
               child: Text(
                 week.title,
                 textAlign: TextAlign.center,
-                style: healthTitle(22, height: 1.15, tracking: 0),
+                style: TypeScale.heading,
               ),
             ),
           ),
-          HealthIconButton(
+          RoundButton(
+            glyph: Glyphs.next,
             label: 'Next week',
-            onTap: selected == 42
-                ? null
-                : () => select(math.min(42, selected + 1)),
-            child: const HealthGlyph('›'),
+            onTap: selected == _lastWeek ? null : () => select(selected + 1),
           ),
         ],
       ),
-      if (selected != current.week)
-        HealthAction(
+      if (selected != now) ...[
+        const SizedBox(height: 10),
+        PillButton(
           'Return to your current week',
-          secondary: true,
-          onTap: () => select(current.week),
+          small: true,
+          look: ButtonLook.plain,
+          onTap: () => select(now),
         ),
-      HealthPanel(
-        children: [
-          const HealthKicker('Development'),
-          const SizedBox(height: 7),
-          _Heading(
-            'What is taking shape',
-            style: healthTitle(25, height: 1.15, tracking: 0),
-          ),
-          const SizedBox(height: 10),
-          Text(week.development, style: healthLede),
-        ],
-      ),
-      HealthPanel(
-        children: [
-          const HealthKicker('Your body'),
-          const SizedBox(height: 9),
-          Text(week.body, style: healthLede),
-          const SizedBox(height: 14),
-          HealthNote(week.overview),
-        ],
-      ),
-      HealthReliefCard(
-        children: [
-          HealthKicker('One useful focus', color: HealthColors.deepMoss),
-          const SizedBox(height: 7),
-          _Heading(week.focus, style: HealthReliefCard.heading),
-          const SizedBox(height: 6),
-          Text(
-            'Your own care team’s dates and advice take priority over general '
-            'week-by-week information.',
-            style: HealthReliefCard.text,
-          ),
-        ],
-      ),
-      const HealthNote(
-        'Bleeding heavier than spotting, severe persistent belly pain, trouble '
-        'breathing, fainting, fluid leaking, or a noticeable reduction in baby '
-        'movement can need immediate care. Contact emergency services or your '
-        'maternity team; do not wait for an app.',
-      ),
+      ],
     ];
   }
 
-  List<Widget> _checklist() {
+  List<Widget> _checklist(Widget Function(List<Widget>) top, bool readOnly) {
     final ticks = _savedTicks(
       ref.watch(settingsProvider).requireValue[_checklistKey],
     );
     final items = pregnancyChecklists.expand((group) => group.items);
     final done = items.where((item) => ticks.contains(item.id)).length;
-    final completion = (done / items.length * 100).round();
-    final readOnly = ref.watch(partnerViewProvider).active;
     return [
-      if (readOnly) const HealthNote(partnerReadOnlyText),
-      HealthPanel(
-        children: [
-          HealthSectionHead('Your plan', '$completion% complete'),
-          const SizedBox(height: 14),
-          HealthMeter(completion / 100),
-          const SizedBox(height: 10),
-          Text(
-            'A flexible private list. Nothing here replaces the schedule made '
-            'with your prenatal-care team.',
-            style: healthLede,
-          ),
-        ],
-      ),
+      top([
+        TextRow(
+          title: '$done of ${items.length} done',
+          text:
+              'A flexible private list. Nothing here replaces the schedule made '
+              'with your prenatal-care team.',
+        ),
+        if (readOnly) const Text(partnerReadOnlyText),
+      ]),
       for (final group in pregnancyChecklists)
-        HealthPanel(
+        DesignCard(
           key: ValueKey(group.id),
-          children: [
-            HealthSectionHead(group.title, group.weeks),
-            const SizedBox(height: 6),
-            for (final item in group.items)
-              _CheckRow(
-                item: item,
-                checked: ticks.contains(item.id),
-                last: item == group.items.last,
-                onTap: readOnly ? null : () => _toggle(item.id),
-              ),
-          ],
+          title: group.title,
+          trailing: group.weeks,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, item) in group.items.indexed) ...[
+                if (index > 0) const RowLine(),
+                PetalRow(
+                  title: item.label,
+                  text: item.detail,
+                  filled: ticks.contains(item.id),
+                  toggles: true,
+                  onTap: readOnly ? null : () => _toggle(item.id),
+                ),
+              ],
+            ],
+          ),
         ),
     ];
   }
 
   List<Widget> _questions() => [
-    HealthPanel(
-      children: [
-        const HealthKicker('Quick answers'),
-        const SizedBox(height: 8),
-        _Heading(
-          'Questions that deserve calm answers.',
-          style: healthTitle(34, height: 0.96, tracking: -0.045),
-        ),
-        const SizedBox(height: 14),
-        for (final faq in pregnancyFaqs)
-          HealthDetails(
-            key: ValueKey(faq.id),
-            title: faq.question,
-            child: SourcedText(faq.answer, faq.sourceUrl),
-          ),
-      ],
-    ),
-    HealthPanel(
-      children: [
-        const HealthKicker('Reviewed sources'),
-        const SizedBox(height: 9),
-        Text(
-          'Content is original and grounded in current public-health guidance.',
-          style: healthLede,
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final source in pregnancySources)
-              SourceLink(source.label, source.url),
-          ],
-        ),
-      ],
-    ),
+    for (final (index, faq) in pregnancyFaqs.indexed) ...[
+      if (index > 0) const RowLine(),
+      CardRow(
+        key: ValueKey(faq.id),
+        title: faq.question,
+        glyph: Glyphs.help,
+        onTap: () => _push(context, _AnswerScreen(faq)),
+      ),
+    ],
   ];
-}
 
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.selected, required this.onSelect});
-  final _Tab selected;
-  final ValueChanged<_Tab> onSelect;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border.all(color: HealthColors.line),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      spacing: 4,
-      children: [
-        for (final tab in _Tab.values)
-          Expanded(
-            child: Pressable(
-              selected: tab == selected,
-              onTap: () => onSelect(tab),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 38),
-                alignment: Alignment.center,
-                decoration: tab == selected
-                    ? BoxDecoration(
-                        color: HealthColors.ink,
-                        borderRadius: BorderRadius.circular(12),
-                      )
-                    : null,
-                child: Text(
-                  tab.label,
-                  textAlign: TextAlign.center,
-                  style: AppText.sans(
-                    12,
-                    weight: 750,
-                    color: tab == selected
-                        ? AppColors.card
-                        : HealthColors.softInk,
-                  ),
-                ),
-              ),
+  Widget _sources() => RowsCard(
+    title: 'Reviewed sources',
+    rows: [
+      const Padding(
+        padding: EdgeInsets.only(bottom: 10),
+        child: Text(
+          'Content is original and grounded in current public-health guidance.',
+        ),
+      ),
+      for (final source in pregnancySources)
+        MergeSemantics(
+          child: Semantics(
+            link: true,
+            child: CardRow(
+              title: source.label,
+              glyph: Glyphs.article,
+              onTap: () =>
+                  ref.read(deviceProvider).openLink(Uri.parse(source.url)),
             ),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text, {required this.style});
-  final String text;
-  final TextStyle style;
+class _AnswerScreen extends ConsumerWidget {
+  const _AnswerScreen(this.faq);
+  final PregnancyFaq faq;
 
   @override
-  Widget build(BuildContext context) =>
-      Semantics(header: true, child: Text(text, style: style));
-}
-
-class _CheckRow extends StatelessWidget {
-  const _CheckRow({
-    required this.item,
-    required this.checked,
-    required this.last,
-    required this.onTap,
-  });
-  final PregnancyChecklistItem item;
-  final bool checked;
-  final bool last;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Pressable(
-      toggled: checked,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(bottom: BorderSide(color: HealthColors.line)),
-        ),
-        child: Row(
+  Widget build(BuildContext context, WidgetRef ref) => SubScreen(
+    title: 'To ask',
+    children: [
+      DesignCard(
+        title: faq.question,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 14,
           children: [
-            Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: checked ? HealthColors.moss : null,
-                border: Border.all(
-                  color: checked ? HealthColors.moss : AppColors.line,
-                  width: 1.5,
+            Text(faq.answer),
+            MergeSemantics(
+              child: Semantics(
+                link: true,
+                child: PillButton(
+                  'Read source',
+                  small: true,
+                  look: ButtonLook.plain,
+                  onTap: () => ref
+                      .read(deviceProvider)
+                      .openLink(Uri.parse(faq.sourceUrl)),
                 ),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: checked
-                  ? ExcludeSemantics(
-                      child: Icon(Icons.check, size: 16, color: AppColors.card),
-                    )
-                  : null,
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
-                children: [
-                  Text(
-                    item.label,
-                    style: AppText.sans(
-                      14,
-                      weight: 700,
-                      color: HealthColors.ink,
-                    ),
-                  ),
-                  Text(
-                    item.detail,
-                    style: AppText.sans(
-                      11,
-                      color: HealthColors.softInk,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
         ),
       ),
-    ),
+    ],
   );
 }

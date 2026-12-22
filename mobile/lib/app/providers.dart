@@ -141,6 +141,12 @@ final partnerViewProvider = Provider<({bool active, String label})>((ref) {
   return (active: true, label: label.isEmpty ? 'your partner\'s' : label);
 });
 
+/// Light or dark as chosen in the app. Null follows the phone.
+final appearanceProvider = Provider<Brightness?>(
+  (ref) => Brightness.values
+      .asNameMap()[ref.watch(settingsProvider).value?[SK.appearance]],
+);
+
 final pinSetProvider = Provider<bool>(
   (ref) => ref.watch(settingsProvider).value?[SK.pinHash] != null,
 );

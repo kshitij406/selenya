@@ -12,7 +12,7 @@ void main() {
   Future<void> openIcons(TestApp app) async {
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
-    await app.open(Routes.settings);
+    await app.open(Routes.you);
     await app.tester.ensureVisible(find.text('App icon'));
     await app.tap(find.text('App icon'));
   }
@@ -23,12 +23,14 @@ void main() {
     expect(app.device.icon, AppIconChoice.selenya);
     await app.tap(find.text('Pride'));
     expect(app.device.icon, AppIconChoice.pride);
-    expect(find.text('Pride ›'), findsOneWidget);
+    expect(find.text('App icon changed to Pride.'), findsOneWidget);
+    await app.tap(find.bySemanticsLabel('Back'));
+    expect(find.text('Pride'), findsOneWidget);
   });
 
-  testApp('cancelling keeps the icon', (app) async {
+  testApp('leaving keeps the icon', (app) async {
     await openIcons(app);
-    await app.tap(find.text('Cancel'));
+    await app.tap(find.bySemanticsLabel('Back'));
     expect(app.device.icon, AppIconChoice.selenya);
   });
 
@@ -47,7 +49,7 @@ void main() {
     app.device.icon = null;
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
-    await app.open(Routes.settings);
+    await app.open(Routes.you);
     expect(find.text('App icon', skipOffstage: false), findsNothing);
   });
 

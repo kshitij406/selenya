@@ -7,6 +7,7 @@ import 'package:selenya/domain/widget_snapshot.dart';
 import 'package:selenya/services/native_services.dart';
 
 import 'package:selenya/app/router.dart';
+import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
 
@@ -107,9 +108,9 @@ void main() {
     try {
       await app.seed(settings: const {SK.onboarded: '1'});
       await app.start();
-      await app.open(Routes.settings);
-      // Those three rows, biometrics (none here), partner sharing and reminders.
-      expect(find.text('Unavailable'), findsNWidgets(6));
+      await app.open(Routes.you);
+      await app.tap(find.text('Apple Health'));
+      expect(find.text('Unavailable'), findsNWidgets(2));
       for (final row in [
         'Import period history from Apple Health',
         'Import other Apple Health data',
@@ -120,8 +121,8 @@ void main() {
           findsWidgets,
         );
       }
-      await app.tap(find.text('Home-screen widget'));
-      expect(app.tester.takeException(), isNull);
+      await app.open(Routes.settings(SettingsPart.about));
+      expect(find.text('Unavailable'), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -133,7 +134,7 @@ void main() {
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
     expect(widgets.shown, isNotNull);
-    await app.open(Routes.settings);
+    await app.open(Routes.privacy);
     await app.tester.ensureVisible(find.text('Delete all data'));
     await app.tap(find.text('Delete all data'));
     await app.tap(find.text('Delete everything'));

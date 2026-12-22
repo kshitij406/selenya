@@ -49,6 +49,7 @@ stop
 as_app "rm -r $database/*; cp files/database.good/* $database/"
 start; sleep 5
 tap 'Settings'
+tap 'could not be read'
 tap 'Try to read them again' scroll
 sleep 5; adb exec-out screencap -p > "$folder/unreadable-recovered.png"
 stop
