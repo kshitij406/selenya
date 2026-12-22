@@ -14,6 +14,7 @@ import '../../domain/taxonomy.dart';
 import 'card.dart';
 import 'glyphs.dart';
 import 'petal.dart';
+import 'rows.dart';
 import 'summary_model.dart';
 import 'summary_modes.dart';
 import 'tokens.dart';
@@ -70,6 +71,7 @@ class CyclesScreen extends StatelessWidget {
                 for (final cycle in model.cycles) cycle.length,
               ], _window),
               cycles: cycles.reversed.toList(),
+              onMore: () => onOpen(Routes.cycleLength),
             ),
           if (model.starts.isNotEmpty)
             _HistoryCard(model: model, cycles: cycles),
@@ -154,7 +156,12 @@ class _Line extends StatelessWidget {
 }
 
 class _LengthCard extends StatelessWidget {
-  const _LengthCard({required this.statistics, required this.cycles});
+  const _LengthCard({
+    required this.statistics,
+    required this.cycles,
+    required this.onMore,
+  });
+  final VoidCallback onMore;
   final CycleWindowStatistics statistics;
 
   /// The oldest first.
@@ -221,6 +228,13 @@ class _LengthCard extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+          const SizedBox(height: 12),
+          const RowLine(),
+          CardRow(
+            title: 'More about cycle length',
+            glyph: Glyphs.cycles,
+            onTap: onMore,
           ),
         ],
       ),

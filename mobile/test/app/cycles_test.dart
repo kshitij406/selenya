@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/ui/screens/cycle_length.dart';
 import 'package:selenya/ui/screens/cycle_report.dart';
 import 'package:selenya/ui/screens/doctor_report.dart';
 import 'package:selenya/ui/screens/graphs.dart';
@@ -34,6 +35,14 @@ void main() {
     expect(find.text('Now, from July 1'), findsOneWidget);
     expect(find.text('Day 15'), findsOneWidget);
     expect(find.text('May 6'), findsOneWidget);
+  });
+
+  testApp('Cycles opens Cycle length', (app) async {
+    await _openCycles(app, logs: periodLogs);
+    await app.tap(find.text('More about cycle length'));
+    expect(find.byType(CycleLengthScreen), findsOneWidget);
+    await app.tap(find.bySemanticsLabel('Back'));
+    expect(find.text('Last 2 cycles'), findsOneWidget);
   });
 
   testApp('Cycles follows what is logged on Summary', (app) async {
