@@ -610,8 +610,9 @@
     {
       "path": "app/src/screens/Graphs.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/graphs.dart, graphs_painters.dart; test/app/graphs_test.dart"
     },
     {
       "path": "app/src/screens/Insights.tsx",
@@ -860,8 +861,9 @@
     {
       "feature": "Graphs",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/graphs_test.dart. Compared with the original by screenshot."
     },
     {
       "feature": "Cycle report",

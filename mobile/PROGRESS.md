@@ -72,6 +72,8 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
   Seen in the running old app. Ported as it is, but it loses what people saved, so it should be fixed.
 - Pregnancy guide: from week 43 it opens on week 42 and still offers "Return to your current week". Checklist ticks can also be
   changed while viewing a partner's data.
+- Trends shows "Positive OPK logs" only with three or more temperatures, so someone who logs only ovulation tests never sees it. The
+  count also covers more days than the chart above it. Ported as it is.
 
 ## Milestone 2: Domain logic (done)
 
@@ -238,3 +240,8 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 - Compared with the original: empty, normal and heavy data, and an article.
 - An unknown article address shows an empty page with a back button.
 - Found on the way and fixed: pages with tabs could end behind the tab bar (`AppPage`).
+
+### Trends (Graphs)
+- Compared with the original: empty, normal and heavy data. Drawings are in `graphs_painters.dart`.
+- The 6 or 12 cycle choice and the article search text stay when you change tabs, because Flutter keeps the tabs. The original
+  forgot them. The bars do not grow in when the page opens.
