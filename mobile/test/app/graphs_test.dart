@@ -28,7 +28,8 @@ List<JsonMap> _history() {
   return logs.values.toList();
 }
 
-Future<void> _openTrends(TestApp app) => app.tap(find.text('Trends'));
+Future<void> _openTrends(TestApp app) =>
+    app.tap(find.bySemanticsLabel('Cycles'));
 
 void main() {
   testApp('with nothing logged every chart explains itself', (app) async {

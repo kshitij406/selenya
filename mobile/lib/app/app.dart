@@ -40,6 +40,7 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   @override
   void initState() {
     super.initState();
+    AppColors.brightness = _phoneBrightness;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -60,6 +61,23 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     }
   }
 
+  static Brightness get _phoneBrightness =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+  /// Pages that read [AppColors] do not depend on the theme, so everything is
+  /// drawn again. What the user has typed stays.
+  @override
+  void didChangePlatformBrightness() {
+    AppColors.brightness = _phoneBrightness;
+    void redraw(Element element) {
+      element
+        ..markNeedsBuild()
+        ..visitChildren(redraw);
+    }
+
+    redraw(context as Element);
+  }
+
   /// Back must not reach the pages behind the lock.
   @override
   Future<bool> didPopRoute() async => ref.read(sessionProvider).locked;
@@ -67,7 +85,7 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   Widget _app({required Widget home}) => MaterialApp(
     title: 'Selenya',
     debugShowCheckedModeBanner: false,
-    theme: appTheme(),
+    theme: designTheme(AppColors.brightness),
     home: home,
   );
 
@@ -113,7 +131,7 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     return MaterialApp.router(
       title: 'Selenya',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(),
+      theme: designTheme(AppColors.brightness),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: _locales,
       routerConfig: ref.watch(routerProvider),

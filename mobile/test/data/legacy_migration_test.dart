@@ -23,6 +23,8 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/legacy_data.dart';
 import 'package:selenya/services/secure_vault.dart';
 
+import 'package:selenya/app/router.dart';
+
 import '../support/app.dart';
 import '../support/memory_vault.dart';
 
@@ -485,12 +487,12 @@ void main() {
       expect(find.textContaining('delete the copy you shared'), findsOneWidget);
       await app.tap(find.text('Got it'));
       expect(find.text('Selenya has been rebuilt'), findsNothing);
-      await app.tap(find.text('Settings').last);
-      await waitFor(find.text('RECORDS LEFT BEHIND'));
+      await app.open(Routes.settings);
+      await waitFor(find.text('Records left behind'));
       app.legacy.database = database();
       await app.tap(find.text('Try to read them again'));
       await waitFor(find.text('Everything was recovered: 2 records.'));
-      expect(find.text('RECORDS LEFT BEHIND'), findsNothing);
+      expect(find.text('Records left behind'), findsNothing);
     });
   });
 

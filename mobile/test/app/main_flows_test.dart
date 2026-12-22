@@ -10,6 +10,8 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/screens/calendar.dart';
 import 'package:selenya/ui/screens/settings_actions.dart';
 
+import 'package:selenya/app/router.dart';
+
 import '../support/app.dart';
 
 Future<DailyLog?> _log(TestApp app, String date) =>
@@ -77,7 +79,7 @@ void main() {
   ) async {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
-    await app.tap(find.bySemanticsLabel('Open calendar'));
+    await app.tap(find.bySemanticsLabel('Calendar'));
     final warning = find.textContaining('must not be used');
     final legend = find.text('Fertile window (estimate)');
     final before = app.tester.getTopLeft(warning);
@@ -93,7 +95,7 @@ void main() {
   testApp('period days can be added and removed on the calendar', (app) async {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
-    await app.tap(find.bySemanticsLabel('Open calendar'));
+    await app.tap(find.bySemanticsLabel('Calendar'));
     await app.tap(find.text('Edit period dates'));
     await app.tap(find.bySemanticsLabel(RegExp('July 6')));
     await app.tap(find.bySemanticsLabel(RegExp('July 5')));
@@ -165,7 +167,7 @@ void main() {
     }) async {
       await app.seed(settings: {...onboarded, ...more}, logs: periodLogs);
       await app.start();
-      await app.tap(find.text('Settings'));
+      await app.open(Routes.settings);
     }
 
     testApp('switching to pregnancy asks for a date and saves it', (app) async {
@@ -288,7 +290,7 @@ void main() {
       await app.tap(find.text('Symptoms'));
       expect(app.tester.takeException(), isNull);
       await app.tap(find.bySemanticsLabel(RegExp('^Close')).last);
-      await app.tap(find.text('Settings'));
+      await app.open(Routes.settings);
       expect(app.tester.takeException(), isNull);
     });
   }

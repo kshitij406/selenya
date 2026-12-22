@@ -2,6 +2,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/buttons.dart';
+import '../design/glyphs.dart';
+import '../design/tokens.dart';
 import '../theme.dart';
 import 'icons.dart';
 
@@ -78,7 +81,10 @@ class _PressableState extends State<Pressable> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: _focused
-                  ? Border.all(color: const Color(0x6B2F8584), width: 3)
+                  ? Border.all(
+                      color: AppColors.ink.withValues(alpha: 0.42),
+                      width: 3,
+                    )
                   : null,
             ),
             child: AnimatedScale(
@@ -94,38 +100,32 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// The paper background with its two soft washes of coral and teal.
+/// The page's colour, with the fade behind its top.
 class PaperBackground extends StatelessWidget {
-  const PaperBackground({
-    super.key,
-    required this.child,
-    this.washes = _washes,
-  });
+  const PaperBackground({super.key, required this.child});
   final Widget child;
-  final List<RadialGradient> washes;
-
-  static const _washes = [
-    RadialGradient(
-      center: Alignment(-0.72, -1.1),
-      radius: 0.9,
-      colors: [Color(0x26F28B75), Color(0x00F28B75)],
-    ),
-    RadialGradient(
-      center: Alignment(0.92, -0.64),
-      radius: 0.85,
-      colors: [Color(0x1C45A29F), Color(0x0045A29F)],
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.paper100,
-    child: DecoratedBox(
-      decoration: BoxDecoration(gradient: washes[0]),
-      child: DecoratedBox(
-        decoration: BoxDecoration(gradient: washes[1]),
-        child: child,
-      ),
+    color: AppColors.page,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Align(
+          alignment: Alignment.topCenter,
+          child: Container(
+            height: 300,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.fade, AppColors.page],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
     ),
   );
 }
@@ -136,26 +136,11 @@ class BrandTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     alignment: Alignment.center,
-    decoration: BoxDecoration(
-      gradient: const RadialGradient(
-        center: Alignment(-0.32, -0.52),
-        radius: 0.7,
-        colors: [Color(0xFFFFFDFD), AppColors.rose100],
-      ),
-      border: Border.all(color: const Color(0x24D64B68)),
-      borderRadius: BorderRadius.circular(15),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x17B83E58),
-          offset: Offset(0, 6),
-          blurRadius: 18,
-        ),
-      ],
-    ),
-    child: const SelenyaMark(size: 24),
+    decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
+    child: const SelenyaMark(size: 26),
   );
 }
 
@@ -234,6 +219,36 @@ class AppPage extends StatelessWidget {
   );
 }
 
+/// Puts a back button over a page that was once a tab.
+class SubPage extends StatelessWidget {
+  const SubPage({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: PaperBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppLayout.gutter(context),
+                12,
+                AppLayout.gutter(context),
+                0,
+              ),
+              child: BackSquare(onTap: () => Navigator.of(context).maybePop()),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// A full-screen page over the tabs, with a back button and centred title.
 class OverlayPage extends StatelessWidget {
   const OverlayPage({
@@ -264,9 +279,6 @@ class OverlayPage extends StatelessWidget {
             Container(
               constraints: const BoxConstraints(minHeight: 62),
               padding: const EdgeInsets.fromLTRB(17, 10, 17, 8),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.lineMedium)),
-              ),
               child: Row(
                 spacing: 12,
                 children: [
@@ -284,7 +296,7 @@ class OverlayPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  trailing ?? const SizedBox(width: 38),
+                  trailing ?? const SizedBox(width: 44),
                 ],
               ),
             ),
@@ -319,26 +331,12 @@ class BackSquare extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Pressable(
+  Widget build(BuildContext context) => RoundButton(
+    glyph: Glyphs.back,
     label: label,
-    excludeChildSemantics: true,
-    scale: 0.94,
+    iconSize: 20,
+    color: AppColors.card,
     onTap: onTap,
-    child: Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xB8FFFDF9),
-        border: Border.all(color: AppColors.lineSoft),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        '‹',
-        textScaler: TextScaler.noScaling,
-        style: AppText.display(24, color: AppColors.ink800, height: 1),
-      ),
-    ),
   );
 }
 
@@ -347,22 +345,16 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.padding = const EdgeInsets.all(19),
-    this.color = AppColors.surfaceRaised,
-    this.borderColor = AppColors.lineSoft,
+    this.padding = Space.cardPadding,
+    this.color,
     this.radius = AppRadii.card,
-    this.gradient,
     this.label,
   });
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
   final double radius;
-
-  /// Replaces [color].
-  final Gradient? gradient;
   final String? label;
 
   @override
@@ -371,11 +363,8 @@ class AppCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       padding: padding,
       decoration: BoxDecoration(
-        color: gradient == null ? color : null,
-        gradient: gradient,
-        border: Border.all(color: borderColor),
+        color: color ?? AppColors.card,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: AppShadows.card,
       ),
       child: child,
     );
@@ -385,7 +374,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
-enum CtaTone { primary, secondary, yellow }
+enum CtaTone { primary, secondary }
 
 /// The large full-width action button.
 class CtaButton extends StatelessWidget {
@@ -405,63 +394,21 @@ class CtaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground, border, shadow) = onTap == null
-        ? (
-            AppColors.paper200,
-            const Color(0x6B38292F),
-            const Color(0x00000000),
-            const <BoxShadow>[],
-          )
+    final (background, foreground) = onTap == null
+        ? (AppColors.inset, AppColors.soft)
         : switch (tone) {
-            CtaTone.primary => (
-              AppColors.rose600,
-              AppColors.onAccent,
-              const Color(0x2E8E273E),
-              AppShadows.rose,
-            ),
-            CtaTone.secondary => (
-              AppColors.rose100,
-              AppColors.rose700,
-              AppColors.rose200,
-              const <BoxShadow>[],
-            ),
-            CtaTone.yellow => (
-              AppColors.yellow500,
-              AppColors.ink900,
-              const Color(0x26875912),
-              AppShadows.yellow,
-            ),
+            CtaTone.primary => (AppColors.period.fill, AppColors.period.onFill),
+            CtaTone.secondary => (AppColors.period.tint, AppColors.period.text),
           };
     return Pressable(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 58),
+        constraints: const BoxConstraints(minHeight: Space.button),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        decoration: BoxDecoration(
-          color: onTap != null && tone == CtaTone.primary ? null : background,
-          gradient: onTap != null && tone == CtaTone.primary
-              ? const LinearGradient(
-                  begin: Alignment(-0.9, -1),
-                  end: Alignment(0.9, 1),
-                  colors: [Color(0xFFDB6279), AppColors.rose600],
-                  stops: [0, 0.38],
-                )
-              : null,
-          border: Border.all(color: border),
-          borderRadius: BorderRadius.circular(AppRadii.cta),
-          boxShadow: shadow,
+        decoration: ShapeDecoration(
+          color: background,
+          shape: const StadiumBorder(),
         ),
-        foregroundDecoration: onTap == null
-            ? null
-            : ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.cta),
-                  side: const BorderSide(
-                    color: Color(0x2EFFFFFF),
-                    strokeAlign: -3,
-                  ),
-                ),
-              ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 12,
@@ -470,12 +417,7 @@ class CtaButton extends StatelessWidget {
               child: Text(
                 text,
                 textAlign: TextAlign.center,
-                style: AppText.sans(
-                  16,
-                  weight: 700,
-                  color: foreground,
-                  tracking: -0.01,
-                ),
+                style: AppText.sans(18, weight: 600, color: foreground),
               ),
             ),
             ?trailing,
@@ -493,24 +435,14 @@ class AppChip extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onTap,
-    this.icon,
-    this.teal = false,
   });
   final String text;
   final bool selected;
   final VoidCallback? onTap;
 
-  /// An emoji shown before the text and hidden from screen readers.
-  final String? icon;
-  final bool teal;
-
   @override
   Widget build(BuildContext context) {
-    final (background, border, foreground) = !selected
-        ? (const Color(0xC7FFFDF9), AppColors.lineMedium, AppColors.ink800)
-        : teal
-        ? (AppColors.teal100, AppColors.teal500, AppColors.teal700)
-        : (AppColors.rose100, AppColors.rose400, AppColors.rose700);
+    final foreground = selected ? AppColors.card : AppColors.ink;
     return Pressable(
       onTap: onTap,
       scale: 0.96,
@@ -518,32 +450,22 @@ class AppChip extends StatelessWidget {
       toggled: selected,
       excludeChildSemantics: true,
       haptic: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        constraints: const BoxConstraints(minHeight: 39),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: background,
-          border: Border.all(color: border),
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x094B2D32),
-              offset: Offset(0, 2),
-              blurRadius: 8,
-            ),
-          ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: ShapeDecoration(
+          color: selected ? AppColors.ink : AppColors.inset,
+          shape: const StadiumBorder(),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
-            if (icon case final icon? when icon.isNotEmpty)
-              Text(icon, style: const TextStyle(fontSize: 15, height: 1)),
+            if (selected) GlyphIcon(Glyphs.check, size: 14, color: foreground),
             Flexible(
               child: Text(
                 text,
-                style: AppText.sans(13, weight: 650, color: foreground),
+                style: AppText.sans(15, weight: 600, color: foreground),
               ),
             ),
           ],
@@ -553,7 +475,7 @@ class AppChip extends StatelessWidget {
   }
 }
 
-/// Small capitals above a section.
+/// Above a section.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.color});
   final String text;
@@ -561,13 +483,12 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
-    semanticsLabel: text,
+    text,
     style: color == null ? AppText.label : AppText.label.copyWith(color: color),
   );
 }
 
-/// Kicker, large serif title and an optional sentence.
+/// Kicker, large title and an optional sentence.
 class PageTitleBlock extends StatelessWidget {
   const PageTitleBlock({
     super.key,
@@ -589,16 +510,10 @@ class PageTitleBlock extends StatelessWidget {
           SectionLabel(kicker),
           const SizedBox(height: 10),
         ],
-        Semantics(
-          header: true,
-          child: Text(title, style: AppText.pageTitle(context)),
-        ),
+        Semantics(header: true, child: Text(title, style: AppText.pageTitle)),
         if (text case final text?) ...[
           const SizedBox(height: 12),
-          Text(
-            text,
-            style: AppText.sans(14, color: AppColors.ink650, height: 1.55),
-          ),
+          Text(text, style: AppText.muted),
         ],
       ],
     ),
@@ -618,12 +533,12 @@ class AppField extends StatelessWidget {
       spacing: 7,
       children: [
         Text(
-          label.toUpperCase(),
+          label,
           semanticsLabel: label,
           style: AppText.sans(
             10,
             weight: 800,
-            color: AppColors.ink650,
+            color: AppColors.soft,
             tracking: 0.07,
           ),
         ),
@@ -641,7 +556,7 @@ class SettingRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.last = false,
-    this.color = AppColors.ink800,
+    this.color,
     this.selected,
   });
   final String title;
@@ -650,7 +565,7 @@ class SettingRow extends StatelessWidget {
 
   /// Leaves out the line below.
   final bool last;
-  final Color color;
+  final Color? color;
   final bool? selected;
 
   @override
@@ -659,9 +574,7 @@ class SettingRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 54),
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.lineSoft)),
+        border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -670,7 +583,7 @@ class SettingRow extends StatelessWidget {
           Flexible(
             child: Text(
               title,
-              style: AppText.sans(13, weight: 650, color: color),
+              style: AppText.sans(17, weight: 500, color: color),
             ),
           ),
           if (trailing case final trailing?) Flexible(child: trailing),
@@ -706,15 +619,10 @@ class RoundIconButton extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0x94FFFFFF),
-        border: Border.all(color: AppColors.lineSoft),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
       ),
-      child: LineIcon(
-        icon,
-        size: 18,
-        strokeWidth: 1.7,
-        color: AppColors.ink650,
-      ),
+      child: LineIcon(icon, size: 18, strokeWidth: 1.7, color: AppColors.soft),
     ),
   );
 }

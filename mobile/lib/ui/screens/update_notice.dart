@@ -62,7 +62,7 @@ Future<void> showUpdateNotice(
         onPressed: () => Navigator.pop(context),
         child: Text(
           'Got it',
-          style: AppText.sans(14, weight: 700, color: AppColors.rose700),
+          style: AppText.sans(14, weight: 700, color: AppColors.period.text),
         ),
       ),
     ],

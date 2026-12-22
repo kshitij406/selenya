@@ -155,7 +155,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
         HealthMeter(
           (current.week * 7 + current.dayOfWeek) / 280,
           height: 5,
-          end: const Color(0xFFEFA537),
+          end: AppColors.body.fill,
         ),
         const SizedBox(height: 3),
       ],
@@ -225,7 +225,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
       ),
       HealthReliefCard(
         children: [
-          const HealthKicker('One useful focus', color: HealthColors.deepMoss),
+          HealthKicker('One useful focus', color: HealthColors.deepMoss),
           const SizedBox(height: 7),
           _Heading(week.focus, style: HealthReliefCard.heading),
           const SizedBox(height: 6),
@@ -335,7 +335,7 @@ class _Tabs extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: const Color(0xADFFFFFF),
+      color: AppColors.card,
       border: Border.all(color: HealthColors.line),
       borderRadius: BorderRadius.circular(16),
     ),
@@ -354,13 +354,6 @@ class _Tabs extends StatelessWidget {
                     ? BoxDecoration(
                         color: HealthColors.ink,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x2934272E),
-                            offset: Offset(0, 7),
-                            blurRadius: 16,
-                          ),
-                        ],
                       )
                     : null,
                 child: Text(
@@ -370,7 +363,7 @@ class _Tabs extends StatelessWidget {
                     12,
                     weight: 750,
                     color: tab == selected
-                        ? Colors.white
+                        ? AppColors.card
                         : HealthColors.softInk,
                   ),
                 ),
@@ -414,7 +407,7 @@ class _CheckRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: HealthColors.line)),
+              : Border(bottom: BorderSide(color: HealthColors.line)),
         ),
         child: Row(
           spacing: 14,
@@ -426,14 +419,14 @@ class _CheckRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: checked ? HealthColors.moss : null,
                 border: Border.all(
-                  color: checked ? HealthColors.moss : const Color(0x3D46333C),
+                  color: checked ? HealthColors.moss : AppColors.line,
                   width: 1.5,
                 ),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: checked
-                  ? const ExcludeSemantics(
-                      child: Icon(Icons.check, size: 16, color: Colors.white),
+                  ? ExcludeSemantics(
+                      child: Icon(Icons.check, size: 16, color: AppColors.card),
                     )
                   : null,
             ),

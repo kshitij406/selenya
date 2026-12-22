@@ -108,7 +108,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
           style: AppText.display(
             24,
             weight: 800,
-            color: AppColors.ink900,
+            color: AppColors.ink,
             height: 1.2,
           ),
         ),
@@ -117,7 +117,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       const SizedBox(height: 6),
       Text(
         'Covering ${describeRange(data.range)}',
-        style: AppText.sans(13, weight: 650, color: AppColors.ink650),
+        style: AppText.sans(13, weight: 650, color: AppColors.soft),
       ),
       const SizedBox(height: 18),
       _rangeControls(data, today),
@@ -325,7 +325,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
           '${rangeLengthDays(data.range)}'
           '${data.excludedCount > 0 ? ' · ${data.excludedCount} entries outside it are not included' : ''}'
           '${earliest == null ? '' : ' · tracking began ${formatShort(earliest)}'}',
-          style: AppText.sans(12, color: AppColors.ink500, height: 1.5),
+          style: AppText.sans(12, color: AppColors.soft, height: 1.5),
         ),
       ],
     );
@@ -553,8 +553,8 @@ class _HeadButton extends StatelessWidget {
         height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xB8FFFDF9),
-          border: Border.all(color: AppColors.lineSoft),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(14),
         ),
         child: switch (glyph) {
@@ -562,7 +562,7 @@ class _HeadButton extends StatelessWidget {
           final glyph => Text(
             glyph,
             textScaler: TextScaler.noScaling,
-            style: AppText.display(24, color: AppColors.ink800, height: 1),
+            style: AppText.display(24, color: AppColors.ink, height: 1),
           ),
         },
       ),
@@ -579,8 +579,8 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFFAF7),
-      border: Border.all(color: const Color(0x1734272E)),
+      color: AppColors.card,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
@@ -612,10 +612,8 @@ class _RangeChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
-        color: selected ? AppColors.rose600 : const Color(0xB8FFFDF9),
-        border: Border.all(
-          color: selected ? const Color(0x00000000) : AppColors.lineSoft,
-        ),
+        color: selected ? AppColors.period.fill : AppColors.card,
+        border: Border.all(color: selected ? AppColors.clear : AppColors.line),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -623,7 +621,7 @@ class _RangeChip extends StatelessWidget {
         style: AppText.sans(
           13,
           weight: 650,
-          color: selected ? AppColors.onAccent : AppColors.ink800,
+          color: selected ? AppColors.period.onFill : AppColors.ink,
         ),
       ),
     ),
@@ -667,19 +665,19 @@ class _DateField extends StatelessWidget {
         spacing: 4,
         children: [
           Text(
-            label.toUpperCase(),
+            label,
             style: AppText.sans(
               10,
               weight: 800,
-              color: AppColors.ink500,
+              color: AppColors.soft,
               tracking: 0.07,
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: BoxDecoration(
-              color: const Color(0xE6FFFDF9),
-              border: Border.all(color: AppColors.lineSoft),
+              color: AppColors.card,
+              border: Border.all(color: AppColors.line),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(text, style: AppText.sans(14)),
@@ -714,38 +712,31 @@ class _Toggle extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 40),
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        border: first
-            ? null
-            : const Border(top: BorderSide(color: Color(0x1234272E))),
+        border: first ? null : Border(top: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         spacing: 12,
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: AppText.sans(11, color: const Color(0xFF4E3E45)),
-            ),
+            child: Text(label, style: AppText.sans(11, color: AppColors.ink)),
           ),
           Container(
             width: 18,
             height: 18,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: value ? const Color(0xFFE55D79) : const Color(0xFFFFFFFF),
+              color: value ? AppColors.period.fill : AppColors.card,
               border: Border.all(
-                color: value
-                    ? const Color(0xFFE55D79)
-                    : const Color(0xFF767676),
+                color: value ? AppColors.period.fill : AppColors.soft,
               ),
               borderRadius: BorderRadius.circular(3),
             ),
             child: value
-                ? const LineIcon(
+                ? LineIcon(
                     'M5 12.5l4.5 4.5L19 7',
                     size: 14,
                     strokeWidth: 3,
-                    color: Color(0xFFFFFFFF),
+                    color: AppColors.card,
                   )
                 : null,
           ),
@@ -779,8 +770,8 @@ class _ReportRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 54),
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.lineSoft)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -791,7 +782,7 @@ class _ReportRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: AppText.sans(13, weight: 650, color: AppColors.ink800),
+              style: AppText.sans(13, weight: 650, color: AppColors.ink),
             ),
             Text(value, style: AppText.muted.copyWith(fontWeight: .w700)),
           ],
@@ -808,9 +799,9 @@ class _Methodology extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: const BoxDecoration(
-      color: Color(0xFFFFF8E9),
-      border: Border(left: BorderSide(color: Color(0xFFD59729), width: 3)),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border(left: BorderSide(color: AppColors.body.fill, width: 3)),
     ),
     child: Text.rich(
       TextSpan(
@@ -822,7 +813,7 @@ class _Methodology extends StatelessWidget {
           TextSpan(text: text),
         ],
       ),
-      style: AppText.sans(10, color: const Color(0xFF75626C), height: 1.5),
+      style: AppText.sans(10, color: AppColors.soft, height: 1.5),
     ),
   );
 }

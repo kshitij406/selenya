@@ -1,5 +1,6 @@
 // Colours, type, spacing and motion of the new design. docs/DESIGN.md says how
-// to use them. The old values in ui/theme.dart go when the last screen moves.
+// to use them. ui/theme.dart
+// gives the same values to pages that have not been rebuilt yet.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -330,6 +331,19 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       focusedBorder: field(p.ink),
     ),
     iconTheme: IconThemeData(color: p.ink),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: p.period.fill,
+      selectionColor: p.period.fill.withValues(alpha: 0.3),
+      selectionHandleColor: p.period.fill,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      titleTextStyle: TypeScale.cardTitle.copyWith(color: p.ink),
+      contentTextStyle: TypeScale.small.copyWith(color: p.soft),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Space.cardRadius),
+      ),
+    ),
     extensions: [p],
   );
 }

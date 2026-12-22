@@ -12,7 +12,6 @@ import '../../domain/engine/patterns.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/taxonomy.dart';
 import 'card.dart';
-import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'petal.dart';
 import 'summary_model.dart';
@@ -25,14 +24,14 @@ class CyclesScreen extends StatelessWidget {
     required this.model,
     required this.onOpen,
     required this.onLog,
-    required this.onTab,
+    this.scroll,
     required this.onSafetyCheck,
     this.readOnly = false,
   });
   final SummaryModel model;
   final ValueChanged<String> onOpen;
   final ValueChanged<ISODate> onLog;
-  final ValueChanged<MainTab> onTab;
+  final ScrollController? scroll;
 
   /// Opens Log with the safety questions open.
   final VoidCallback onSafetyCheck;
@@ -45,80 +44,63 @@ class CyclesScreen extends StatelessWidget {
     final cycles = completedCycles(model.starts).reversed
         .take(_window)
         .toList();
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: DesignPage(
-              bottomSpace: 112,
-              children: [
-                PageHeader(
-                  above: switch (cycles.length) {
-                    _ when model.plain => 'Your history',
-                    0 => 'Your history',
-                    1 => 'Last cycle',
-                    final count => 'Last $count cycles',
-                  },
-                  title: 'Cycles',
+    return DesignPage(
+      scroll: scroll,
+      children: [
+        PageHeader(
+          above: switch (cycles.length) {
+            _ when model.plain => 'Your history',
+            0 => 'Your history',
+            1 => 'Last cycle',
+            final count => 'Last $count cycles',
+          },
+          title: 'Cycles',
+        ),
+        if (model.plain) ...[
+          safetyRow(onSafetyCheck),
+          _BleedingCard(model.bleeding.take(_window).toList()),
+        ] else ...[
+          if (cycles.isEmpty)
+            const NoticeCard(
+              title: 'No completed cycle yet',
+              text: 'Two period starts create the first cycle-length observation.',
+              glyph: Glyphs.cycles,
+            )
+          else
+            _LengthCard(
+              statistics: cycleWindowStatistics(model.starts, _window),
+              cycles: cycles.reversed.toList(),
+            ),
+          if (model.starts.isNotEmpty)
+            _HistoryCard(model: model, cycles: cycles),
+          _repeats(),
+        ],
+        DesignCard(
+          title: 'More',
+          child: Column(
+            children: [
+              // Both are about averages and patterns.
+              if (!model.plain) ...[
+                CardRow(
+                  title: 'Cycle report',
+                  glyph: Glyphs.report,
+                  onTap: () => onOpen(Routes.cycleReport),
                 ),
-                if (model.plain) ...[
-                  safetyRow(onSafetyCheck),
-                  _BleedingCard(model.bleeding.take(_window).toList()),
-                ] else ...[
-                  if (cycles.isEmpty)
-                    const NoticeCard(
-                      title: 'No completed cycle yet',
-                      text: 'Two period starts create the first cycle-length observation.',
-                      glyph: Glyphs.cycles,
-                    )
-                  else
-                    _LengthCard(
-                      statistics: cycleWindowStatistics(model.starts, _window),
-                      cycles: cycles.reversed.toList(),
-                    ),
-                  if (model.starts.isNotEmpty)
-                    _HistoryCard(model: model, cycles: cycles),
-                  _repeats(),
-                ],
-                DesignCard(
-                  title: 'More',
-                  child: Column(
-                    children: [
-                      // Both are about averages and patterns.
-                      if (!model.plain) ...[
-                        CardRow(
-                          title: 'Cycle report',
-                          glyph: Glyphs.report,
-                          onTap: () => onOpen(Routes.cycleReport),
-                        ),
-                        CardRow(
-                          title: 'Graphs',
-                          glyph: Glyphs.graphs,
-                          onTap: () => onOpen(Routes.graphs),
-                        ),
-                      ],
-                      CardRow(
-                        title: 'Doctor summary',
-                        glyph: Glyphs.care,
-                        onTap: () => onOpen(Routes.doctorReport),
-                      ),
-                    ],
-                  ),
+                CardRow(
+                  title: 'Graphs',
+                  glyph: Glyphs.graphs,
+                  onTap: () => onOpen(Routes.graphs),
                 ),
               ],
-            ),
+              CardRow(
+                title: 'Doctor summary',
+                glyph: Glyphs.care,
+                onTap: () => onOpen(Routes.doctorReport),
+              ),
+            ],
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FloatingTabBar(
-              active: MainTab.cycles,
-              logLabel: readOnly ? 'See today’s log' : 'Log today',
-              onSelect: onTab,
-              onLog: () => onLog(model.today),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

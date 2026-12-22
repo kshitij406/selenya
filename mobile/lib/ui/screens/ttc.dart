@@ -186,7 +186,7 @@ class _Day extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = ovulation ? Colors.white : HealthColors.ink;
+    final color = ovulation ? AppColors.card : HealthColors.ink;
     Widget line(String text, TextStyle style) => FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(text, style: style),
@@ -210,7 +210,7 @@ class _Day extends StatelessWidget {
         child: Column(
           children: [
             line(
-              today ? 'TODAY' : DateFormat.MMM().format(dateOf(date)),
+              today ? 'Today' : DateFormat.MMM().format(dateOf(date)),
               AppText.sans(8, weight: 800, color: color),
             ),
             const SizedBox(height: 4),
@@ -237,7 +237,7 @@ class _Observation extends StatelessWidget {
     decoration: BoxDecoration(
       border: last
           ? null
-          : const Border(bottom: BorderSide(color: HealthColors.line)),
+          : Border(bottom: BorderSide(color: HealthColors.line)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,7 +271,7 @@ class _TestTiming extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HealthReliefCard(
     children: [
-      const HealthKicker('Pregnancy-test timing', color: HealthColors.deepMoss),
+      HealthKicker('Pregnancy-test timing', color: HealthColors.deepMoss),
       const SizedBox(height: 7),
       Semantics(
         header: true,

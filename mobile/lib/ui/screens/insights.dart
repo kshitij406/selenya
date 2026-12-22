@@ -21,16 +21,15 @@ const _goalCategory = {
 
 /// The accent and soft fill of each collection.
 (Color, Color) _tone(String category) => switch (category) {
-  'Fertility' => (AppColors.teal600, AppColors.teal100),
-  'Symptoms' => (AppColors.clay500, AppColors.clay100),
-  'Perimenopause' || 'Pregnancy' => (AppColors.yellow600, AppColors.yellow100),
-  'Privacy' => (AppColors.ink650, AppColors.paper200),
-  _ => (AppColors.rose500, AppColors.rose100),
+  'Fertility' => (AppColors.ink, AppColors.inset),
+  'Symptoms' => (AppColors.body.text, AppColors.body.tint),
+  'Perimenopause' || 'Pregnancy' => (AppColors.body.text, AppColors.body.tint),
+  'Privacy' => (AppColors.soft, AppColors.inset),
+  _ => (AppColors.period.fill, AppColors.period.tint),
 };
 
 class InsightsScreen extends ConsumerStatefulWidget {
-  const InsightsScreen({super.key, this.scroll});
-  final ScrollController? scroll;
+  const InsightsScreen({super.key});
 
   @override
   ConsumerState<InsightsScreen> createState() => _InsightsScreenState();
@@ -73,7 +72,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
-        controller: widget.scroll,
         padding: EdgeInsets.only(
           top: 18,
           bottom: 38 + MediaQuery.paddingOf(context).bottom,
@@ -188,7 +186,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             child: Text(
               'Try a broader word, or ask Selenya AI without sharing tracker '
               'data.',
-              style: AppText.sans(13, color: AppColors.ink650, height: 1.55),
+              style: AppText.sans(13, color: AppColors.soft, height: 1.55),
             ),
           ),
       ],
@@ -209,104 +207,80 @@ class _AssistantFeature extends StatelessWidget {
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment(-0.57, -0.82),
-            end: Alignment(0.57, 0.82),
-            colors: [Color(0xFF284E4D), Color(0xFF1E3939)],
-          ),
-          border: Border.all(color: const Color(0x14FFFFFF)),
+          color: AppColors.ink,
+          border: Border.all(color: AppColors.card.withValues(alpha: 0.08)),
           borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x2E1F403F),
-              offset: Offset(0, 18),
-              blurRadius: 43,
-            ),
-          ],
         ),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0.46, -0.5),
-              radius: 0.55,
-              colors: [Color(0x2E9BCFCA), Color(0x009BCFCA)],
-            ),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 186),
-            child: Stack(
-              alignment: Alignment.bottomLeft,
-              children: [
-                const Positioned(
-                  top: -5,
-                  right: -5,
-                  child: ExcludeSemantics(
-                    child: CustomPaint(
-                      size: Size(170, 150),
-                      painter: _ConstellationPainter(),
-                    ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 186),
+          child: Stack(
+            alignment: Alignment.bottomLeft,
+            children: [
+              const Positioned(
+                top: -5,
+                right: -5,
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    size: Size(170, 150),
+                    painter: _ConstellationPainter(),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.75,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'SELENYA AI',
-                          semanticsLabel: 'Selenya AI',
-                          style: AppText.sans(
-                            9,
-                            weight: 800,
-                            color: AppColors.teal300,
-                            tracking: 0.13,
-                          ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(22),
+                child: FractionallySizedBox(
+                  widthFactor: 0.75,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Selenya AI',
+                        style: AppText.sans(
+                          9,
+                          weight: 800,
+                          color: AppColors.inset,
+                          tracking: 0.13,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Bring the question you keep circling',
-                          style: AppText.display(
-                            narrow ? 24 : 27,
-                            color: AppColors.paper50,
-                            height: 1.04,
-                          ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Bring the question you keep circling',
+                        style: AppText.display(
+                          narrow ? 24 : 27,
+                          color: AppColors.card,
+                          height: 1.04,
                         ),
-                        const SizedBox(height: 9),
-                        Text(
-                          'Your key, your conversation, your choice',
-                          style: AppText.sans(
-                            9,
-                            color: const Color(0x94FFFDF9),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        'Your key, your conversation, your choice',
+                        style: AppText.sans(9, color: AppColors.card),
+                      ),
+                    ],
                   ),
                 ),
-                Positioned(
-                  right: 18,
-                  bottom: 18,
-                  child: Container(
-                    width: 39,
-                    height: 39,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.teal300,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const LineIcon(
-                      'M5 12h13M13 7l5 5-5 5',
-                      size: 19,
-                      strokeWidth: 1.7,
-                      color: AppColors.ink900,
-                    ),
+              ),
+              Positioned(
+                right: 18,
+                bottom: 18,
+                child: Container(
+                  width: 39,
+                  height: 39,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.inset,
+                    shape: BoxShape.circle,
+                  ),
+                  child: LineIcon(
+                    'M5 12h13M13 7l5 5-5 5',
+                    size: 19,
+                    strokeWidth: 1.7,
+                    color: AppColors.ink,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -330,7 +304,7 @@ class _ConstellationPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..color = const Color(0x33CAE7E1);
+      ..color = AppColors.inset;
     void orbit(Rect rect, double degrees, {bool dashed = false}) {
       canvas
         ..save()
@@ -349,17 +323,17 @@ class _ConstellationPainter extends CustomPainter {
 
     orbit(const Rect.fromLTWH(30, 2, 145, 110), 19);
     orbit(const Rect.fromLTWH(44, 24, 106, 79), -17, dashed: true);
-    for (final (centre, radius, color) in const [
-      (Offset(112, 21), 4.0, AppColors.teal300),
-      (Offset(46.5, 90.5), 2.5, AppColors.teal300),
-      (Offset(148, 104), 4.0, AppColors.coral400),
+    for (final (centre, radius, color) in [
+      (Offset(112, 21), 4.0, AppColors.inset),
+      (Offset(46.5, 90.5), 2.5, AppColors.inset),
+      (Offset(148, 104), 4.0, AppColors.period.fill),
     ]) {
       canvas
         ..drawCircle(
           centre,
           radius,
           Paint()
-            ..color = const Color(0x8C9BCFCA)
+            ..color = AppColors.ink
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
         )
         ..drawCircle(centre, radius, Paint()..color = color)
@@ -369,7 +343,7 @@ class _ConstellationPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2
-            ..color = const Color(0x59FFFFFF),
+            ..color = AppColors.card.withValues(alpha: 0.35),
         );
     }
   }
@@ -388,25 +362,18 @@ class _SearchField extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 51),
     padding: const EdgeInsets.only(left: 15, right: 12),
     decoration: BoxDecoration(
-      color: AppColors.surfaceGlass,
-      border: Border.all(color: AppColors.lineSoft),
+      color: AppColors.card,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(17),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0A4B2D32),
-          offset: Offset(0, 5),
-          blurRadius: 18,
-        ),
-      ],
     ),
     child: Row(
       spacing: 9,
       children: [
-        const LineIcon(
+        LineIcon(
           'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.4 15.4l4.1 4.1',
           size: 19,
           strokeWidth: 1.7,
-          color: AppColors.ink500,
+          color: AppColors.soft,
         ),
         Expanded(
           child: MergeSemantics(
@@ -419,7 +386,7 @@ class _SearchField extends StatelessWidget {
                 style: AppText.sans(16),
                 decoration: InputDecoration(
                   hintText: 'Search cycles, symptoms, fertility…',
-                  hintStyle: AppText.sans(16, color: AppColors.ink800),
+                  hintStyle: AppText.sans(16, color: AppColors.ink),
                   filled: false,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -442,14 +409,14 @@ class _SearchField extends StatelessWidget {
               width: 30,
               height: 30,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.paper200,
+              decoration: BoxDecoration(
+                color: AppColors.inset,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 '×',
                 textScaler: TextScaler.noScaling,
-                style: AppText.sans(20, color: AppColors.ink500, height: 1),
+                style: AppText.sans(20, color: AppColors.soft, height: 1),
               ),
             ),
           ),
@@ -487,13 +454,11 @@ class _Ribbon extends StatelessWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: index == 0
-                        ? AppColors.rose100
-                        : const Color(0x9EFFFDF9),
+                    color: index == 0 ? AppColors.period.tint : AppColors.card,
                     border: Border.all(
                       color: index == 0
-                          ? AppColors.rose200
-                          : AppColors.lineSoft,
+                          ? AppColors.period.tint
+                          : AppColors.line,
                     ),
                     borderRadius: BorderRadius.circular(99),
                   ),
@@ -506,8 +471,8 @@ class _Ribbon extends StatelessWidget {
                         10,
                         weight: 750,
                         color: index == 0
-                            ? AppColors.rose700
-                            : AppColors.ink650,
+                            ? AppColors.period.text
+                            : AppColors.soft,
                       ),
                     ),
                   ),
@@ -565,9 +530,9 @@ class _Section extends StatelessWidget {
           ),
           Container(
             constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-            decoration: const ShapeDecoration(
-              color: Color(0xA6FFFDF9),
-              shape: CircleBorder(side: BorderSide(color: AppColors.lineSoft)),
+            decoration: ShapeDecoration(
+              color: AppColors.card,
+              shape: CircleBorder(side: BorderSide(color: AppColors.line)),
             ),
             child: Center(
               widthFactor: 1,
@@ -577,7 +542,7 @@ class _Section extends StatelessWidget {
                 style: AppText.display(
                   15,
                   weight: 400,
-                  color: AppColors.ink500,
+                  color: AppColors.soft,
                   tracking: 0,
                 ),
               ),
@@ -629,9 +594,7 @@ class _ArticleCard extends StatelessWidget {
               spacing: 14,
               children: [
                 SizedBox(width: 84, child: _visual(BorderRadius.circular(16))),
-                Expanded(
-                  child: _copy(context, const EdgeInsets.fromLTRB(0, 3, 5, 3)),
-                ),
+                Expanded(child: _copy(const EdgeInsets.fromLTRB(0, 3, 5, 3))),
               ],
             ),
           ),
@@ -653,10 +616,7 @@ class _ArticleCard extends StatelessWidget {
               ),
               Expanded(
                 flex: 58,
-                child: _copy(
-                  context,
-                  const EdgeInsets.fromLTRB(19, 17, 19, 18),
-                ),
+                child: _copy(const EdgeInsets.fromLTRB(19, 17, 19, 18)),
               ),
             ],
           ),
@@ -676,12 +636,7 @@ class _ArticleCard extends StatelessWidget {
                   const BorderRadius.vertical(top: Radius.circular(22)),
                 ),
               ),
-              Expanded(
-                child: _copy(
-                  context,
-                  const EdgeInsets.fromLTRB(19, 17, 19, 18),
-                ),
-              ),
+              Expanded(child: _copy(const EdgeInsets.fromLTRB(19, 17, 19, 18))),
             ],
           ),
         ),
@@ -694,16 +649,9 @@ class _ArticleCard extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border.all(color: AppColors.lineSoft),
+            color: AppColors.card,
+            border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(23),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0B4B2D32),
-                offset: Offset(0, 8),
-                blurRadius: 26,
-              ),
-            ],
           ),
           child: body,
         ),
@@ -738,12 +686,12 @@ class _ArticleCard extends StatelessWidget {
     ),
   );
 
-  Widget _copy(BuildContext context, EdgeInsets padding) {
+  Widget _copy(EdgeInsets padding) {
     final size = featured ? 23.0 : 18.0;
     final metaStyle = AppText.sans(
       8,
       weight: 800,
-      color: AppColors.ink500,
+      color: AppColors.soft,
       tracking: 0.08,
     );
     return Padding(
@@ -754,13 +702,13 @@ class _ArticleCard extends StatelessWidget {
           Wrap(
             spacing: 8,
             children: [
-              Text(meta.toUpperCase(), semanticsLabel: meta, style: metaStyle),
+              Text(meta, semanticsLabel: meta, style: metaStyle),
               if (saved)
                 Text.rich(
                   TextSpan(
                     children: [
                       const TextSpan(text: '◆ ', semanticsLabel: ''),
-                      const TextSpan(text: 'SAVED', semanticsLabel: 'Saved'),
+                      const TextSpan(text: 'Saved'),
                     ],
                   ),
                   style: metaStyle.copyWith(color: accent),
@@ -768,17 +716,9 @@ class _ArticleCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ConstrainedBox(
-            // 26 characters of the display face.
-            constraints: BoxConstraints(
-              maxWidth: featured
-                  ? MediaQuery.textScalerOf(context).scale(size) * 13
-                  : double.infinity,
-            ),
-            child: Text(
-              article.title,
-              style: AppText.display(size, height: 1.12, tracking: -0.02),
-            ),
+          Text(
+            article.title,
+            style: AppText.display(size, height: 1.12, tracking: -0.02),
           ),
           const Spacer(),
           ExcludeSemantics(
@@ -792,7 +732,7 @@ class _ArticleCard extends StatelessWidget {
                   ),
                 ],
               ),
-              style: AppText.sans(9, weight: 700, color: AppColors.ink500),
+              style: AppText.sans(9, weight: 700, color: AppColors.soft),
             ),
           ),
         ],
@@ -823,8 +763,7 @@ class _VisualPainter extends CustomPainter {
       line..color = accent.withValues(alpha: 0.19),
     );
 
-    final fill = Paint()
-      ..color = Color.lerp(const Color(0xFFFFFFFF), accent, 0.43)!;
+    final fill = Paint()..color = Color.lerp(AppColors.card, accent, 0.43)!;
     void leaf(double right, double bottom, Size leaf, {bool mirrored = false}) {
       final corner = Radius.elliptical(leaf.width, leaf.height);
       canvas

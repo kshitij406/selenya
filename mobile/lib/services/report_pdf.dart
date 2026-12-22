@@ -16,7 +16,7 @@ Future<Uint8List> buildReportPdf(
   ReportDocument report,
   PdfPageFormat format,
 ) async {
-  final data = await rootBundle.load('assets/fonts/Newsreader.ttf');
+  final data = await rootBundle.load('assets/fonts/Inter.ttf');
   final font = pw.Font.ttf(data);
   final glyphs = TtfParser(data).charToGlyphIndexMap;
 

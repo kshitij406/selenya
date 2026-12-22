@@ -35,8 +35,8 @@ final _trendsProvider = Provider.autoDispose<_Trends?>((ref) {
   );
 });
 
-const _noteColor = Color(0xFF85727B);
-const _sampleColor = Color(0xFF8A747E);
+Color get _noteColor => AppColors.soft;
+Color get _sampleColor => AppColors.soft;
 
 class GraphsScreen extends ConsumerStatefulWidget {
   const GraphsScreen({super.key, this.scroll});
@@ -89,16 +89,16 @@ class _GraphsScreenState extends ConsumerState<GraphsScreen> {
             child: _Metric(
               label: 'Average cycle',
               value: window.averageDays,
-              color: AppColors.rose100,
-              border: const Color(0x14D64B68),
+              color: AppColors.period.tint,
+              border: AppColors.line,
             ),
           ),
           Expanded(
             child: _Metric(
               label: 'Recent variation',
               value: window.rangeDays,
-              color: AppColors.teal100,
-              border: const Color(0x142F8584),
+              color: AppColors.fertile.tint,
+              border: AppColors.line,
             ),
           ),
         ],
@@ -230,7 +230,11 @@ class _GraphsScreenState extends ConsumerState<GraphsScreen> {
           ? null
           : Text(
               '${values.last.toStringAsFixed(2)}°',
-              style: AppText.display(24, color: AppColors.teal700, tracking: 0),
+              style: AppText.display(
+                24,
+                color: AppColors.fertile.text,
+                tracking: 0,
+              ),
             ),
       children: bbt.length < 3
           ? const [
@@ -283,112 +287,97 @@ class _ReportCallout extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 112),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.ink900,
-        border: Border.all(color: const Color(0x14FFFFFF)),
+        color: AppColors.ink,
+        border: Border.all(color: AppColors.card.withValues(alpha: 0.08)),
         borderRadius: BorderRadius.circular(27),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x292B2024),
-            offset: Offset(0, 18),
-            blurRadius: 38,
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -43,
+            right: -28,
+            child: Container(
+              width: 114,
+              height: 114,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.card.withValues(alpha: 0.12),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 74),
+              child: Row(
+                spacing: 13,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 52,
+                    margin: const EdgeInsets.only(right: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.card.withValues(alpha: 0.08),
+                      border: Border.all(
+                        color: AppColors.card.withValues(alpha: 0.10),
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: LineIcon(
+                      'M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5',
+                      size: 25,
+                      strokeWidth: 1.5,
+                      color: AppColors.period.tint,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _kicker,
+                          style: AppText.sans(
+                            8,
+                            weight: 800,
+                            color: AppColors.period.tint,
+                            tracking: 0.12,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _title,
+                          style: AppText.display(
+                            19,
+                            color: AppColors.card,
+                            tracking: 0,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          _detail,
+                          style: AppText.sans(9, color: AppColors.card),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      '↗',
+                      textAlign: TextAlign.right,
+                      textScaler: TextScaler.noScaling,
+                      style: AppText.sans(17, color: AppColors.card),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(1.1, -1.2),
-            radius: 1.28,
-            colors: [Color(0x5CF28B75), Color(0x00F28B75)],
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -43,
-              right: -28,
-              child: Container(
-                width: 114,
-                height: 114,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0x1FFFFFFF)),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 74),
-                child: Row(
-                  spacing: 13,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 52,
-                      margin: const EdgeInsets.only(right: 2),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0x14FFFFFF),
-                        border: Border.all(color: const Color(0x1AFFFFFF)),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const LineIcon(
-                        'M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5',
-                        size: 25,
-                        strokeWidth: 1.5,
-                        color: AppColors.rose200,
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _kicker.toUpperCase(),
-                            style: AppText.sans(
-                              8,
-                              weight: 800,
-                              color: AppColors.rose200,
-                              tracking: 0.12,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _title,
-                            style: AppText.display(
-                              19,
-                              color: AppColors.paper50,
-                              tracking: 0,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            _detail,
-                            style: AppText.sans(
-                              9,
-                              color: const Color(0x99FFFAF7),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 28,
-                      child: Text(
-                        '↗',
-                        textAlign: TextAlign.right,
-                        textScaler: TextScaler.noScaling,
-                        style: AppText.sans(17, color: AppColors.paper50),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     ),
   );
@@ -432,12 +421,12 @@ class _Metric extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(
-                  label.toUpperCase(),
+                  label,
                   semanticsLabel: label,
                   style: AppText.sans(
                     9,
                     weight: 800,
-                    color: AppColors.ink650,
+                    color: AppColors.soft,
                     tracking: 0.08,
                   ),
                 ),
@@ -457,7 +446,7 @@ class _Metric extends StatelessWidget {
                     ),
                     style: AppText.display(
                       36,
-                      color: AppColors.ink900,
+                      color: AppColors.ink,
                       tracking: -0.04,
                       height: 1,
                     ),
@@ -543,7 +532,7 @@ class _Axis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.sans(9, color: AppColors.ink500);
+    final style = AppText.sans(9, color: AppColors.soft);
     return Padding(
       padding: const EdgeInsets.only(top: 7),
       child: Row(
@@ -571,8 +560,8 @@ class _WindowSwitch extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: const Color(0x0E34272E),
-        border: Border.all(color: const Color(0x1734272E)),
+        color: AppColors.line,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -594,12 +583,12 @@ class _WindowSwitch extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 31, minHeight: 28),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF34272E) : null,
+          color: active ? AppColors.ink : null,
           borderRadius: BorderRadius.circular(999),
           boxShadow: active
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x2E34272E),
+                    color: AppColors.line,
                     offset: Offset(0, 5),
                     blurRadius: 13,
                   ),
@@ -614,7 +603,7 @@ class _WindowSwitch extends StatelessWidget {
             style: AppText.sans(
               11,
               weight: 750,
-              color: active ? Colors.white : const Color(0xFF76626D),
+              color: active ? AppColors.card : AppColors.soft,
               height: 1,
             ),
           ),
@@ -642,8 +631,8 @@ class _Bars extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(top: 11),
         padding: const EdgeInsets.symmetric(horizontal: 3),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.lineMedium)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.line)),
         ),
         // The border line sits below the bars.
         height: _height + labelRoom + 1,
@@ -691,7 +680,7 @@ class _Bars extends StatelessWidget {
               style: AppText.display(
                 12,
                 weight: 600,
-                color: latest ? AppColors.rose700 : AppColors.ink650,
+                color: latest ? AppColors.period.text : AppColors.soft,
                 tracking: 0,
               ),
             ),
@@ -700,25 +689,14 @@ class _Bars extends StatelessWidget {
         Container(
           height: height,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: latest
-                  ? const [AppColors.rose600, AppColors.coral400]
-                  : const [AppColors.rose400, AppColors.rose200],
-            ),
-            border: Border.all(color: const Color(0x14B83E58)),
+            color: latest
+                ? AppColors.period.fill
+                : AppColors.period.fill.withValues(alpha: 0.55),
+            border: Border.all(color: AppColors.line),
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(9),
               bottom: Radius.circular(2),
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x14D64B68),
-                offset: Offset(0, 5),
-                blurRadius: 13,
-              ),
-            ],
           ),
         ),
       ],
@@ -768,12 +746,8 @@ class _FlowStrip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.fromLTRB(5, 11, 5, 9),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment(-0.4, -1),
-          end: Alignment(0.4, 1),
-          colors: [Color(0xFFFFF8F7), Color(0xFFFFEDEF)],
-        ),
-        border: Border.all(color: const Color(0x1ACE5B77)),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(18),
           topRight: Radius.circular(18),
@@ -793,7 +767,7 @@ class _FlowStrip extends StatelessWidget {
             style: AppText.display(
               17,
               weight: 700,
-              color: const Color(0xFF49323C),
+              color: AppColors.ink,
               tracking: 0,
               height: 1,
             ),
@@ -802,7 +776,7 @@ class _FlowStrip extends StatelessWidget {
             formatShort(episode.start),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.sans(8, color: const Color(0xFF9B7F89)),
+            style: AppText.sans(8, color: AppColors.soft),
           ),
         ],
       ),
@@ -831,15 +805,15 @@ class _SymptomRow extends StatelessWidget {
                 width: badge,
                 height: badge,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.clay100,
+                decoration: BoxDecoration(
+                  color: AppColors.body.tint,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
                   '$rank',
                   style: AppText.display(
                     10,
-                    color: AppColors.clay500,
+                    color: AppColors.body.text,
                     tracking: 0,
                   ),
                 ),
@@ -847,12 +821,12 @@ class _SymptomRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   symptom.name,
-                  style: AppText.sans(12, weight: 650, color: AppColors.ink800),
+                  style: AppText.sans(12, weight: 650, color: AppColors.ink),
                 ),
               ),
               Text(
                 '${symptom.count}×',
-                style: AppText.sans(10, weight: 700, color: AppColors.ink500),
+                style: AppText.sans(10, weight: 700, color: AppColors.soft),
               ),
             ],
           ),
@@ -860,7 +834,7 @@ class _SymptomRow extends StatelessWidget {
             height: 6,
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: AppColors.paper200,
+              color: AppColors.inset,
               borderRadius: BorderRadius.circular(99),
             ),
             child: FractionallySizedBox(
@@ -868,9 +842,7 @@ class _SymptomRow extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.clay500, AppColors.coral400],
-                  ),
+                  color: AppColors.body.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -896,7 +868,7 @@ class _PhaseRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: Color(0x1434272E))),
+              : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           spacing: 12,
@@ -908,15 +880,11 @@ class _PhaseRow extends StatelessWidget {
                 children: [
                   Text(
                     summary.signal,
-                    style: AppText.sans(
-                      12,
-                      weight: 700,
-                      color: const Color(0xFF3D3036),
-                    ),
+                    style: AppText.sans(12, weight: 700, color: AppColors.ink),
                   ),
                   Text(
                     '${phase[0].toUpperCase()}${phase.substring(1)}',
-                    style: AppText.sans(9, color: const Color(0xFF937C86)),
+                    style: AppText.sans(9, color: AppColors.soft),
                   ),
                 ],
               ),
@@ -925,7 +893,7 @@ class _PhaseRow extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 48),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFE3F2EF),
+                color: AppColors.fertile.tint,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -934,7 +902,7 @@ class _PhaseRow extends StatelessWidget {
                 style: AppText.sans(
                   10,
                   weight: 800,
-                  color: const Color(0xFF2C746A),
+                  color: AppColors.fertile.text,
                 ),
               ),
             ),
@@ -955,8 +923,8 @@ class _OpkSummary extends StatelessWidget {
       margin: const EdgeInsets.only(top: 13),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEDF7F5),
-        border: Border.all(color: const Color(0x1A227B70)),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -969,15 +937,11 @@ class _OpkSummary extends StatelessWidget {
               children: [
                 Text(
                   'Positive OPK logs',
-                  style: AppText.sans(
-                    10,
-                    weight: 750,
-                    color: const Color(0xFF436E68),
-                  ),
+                  style: AppText.sans(10, weight: 750, color: AppColors.ink),
                 ),
                 Text(
                   'in the displayed signal history',
-                  style: AppText.sans(8, color: const Color(0xFF7B9894)),
+                  style: AppText.sans(8, color: AppColors.soft),
                 ),
               ],
             ),
@@ -987,7 +951,7 @@ class _OpkSummary extends StatelessWidget {
             style: AppText.display(
               22,
               weight: 700,
-              color: const Color(0xFF217B70),
+              color: AppColors.fertile.text,
               tracking: 0,
               height: 1,
             ),
@@ -1018,12 +982,7 @@ class _Completeness extends StatelessWidget {
     );
     return AppCard(
       padding: const EdgeInsets.all(20),
-      borderColor: const Color(0x1434272E),
-      gradient: const RadialGradient(
-        center: Alignment.topRight,
-        radius: 0.8,
-        colors: [Color(0xFFFCF0DF), Color(0xFFFFFAF2)],
-      ),
+      color: AppColors.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1036,7 +995,7 @@ class _Completeness extends StatelessWidget {
               style: AppText.display(
                 28,
                 weight: 600,
-                color: const Color(0xFF43343A),
+                color: AppColors.ink,
                 height: 1,
               ),
             ),
@@ -1045,25 +1004,22 @@ class _Completeness extends StatelessWidget {
           Text(
             '${completeness.completeCheckInDays} complete check-ins · '
             '${completeness.daysWithAnyEntry} days with any entry',
-            style: AppText.sans(10, color: const Color(0xFF7E6972)),
+            style: AppText.sans(10, color: AppColors.soft),
           ),
           Container(
             height: 9,
             margin: const EdgeInsets.only(top: 16),
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: const Color(0xFFEADFD6),
+              color: AppColors.body.tint,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Stack(
               children: [
-                fill(
-                  completeness.entryCoveragePercent,
-                  const Color(0xFFE8B6A5),
-                ),
+                fill(completeness.entryCoveragePercent, AppColors.body.fill),
                 fill(
                   completeness.completeCoveragePercent,
-                  const Color(0xFFCC6A79),
+                  AppColors.period.fill,
                 ),
               ],
             ),
@@ -1093,7 +1049,7 @@ class _EmptyChart extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 115),
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          color: const Color(0x8FF7F0E8),
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
@@ -1111,7 +1067,7 @@ class _EmptyChart extends StatelessWidget {
                     style: AppText.display(
                       16,
                       weight: 600,
-                      color: AppColors.ink800,
+                      color: AppColors.ink,
                       tracking: 0,
                       height: 1.2,
                     ),
@@ -1124,7 +1080,7 @@ class _EmptyChart extends StatelessWidget {
                       body,
                       style: AppText.sans(
                         10.5,
-                        color: AppColors.ink650,
+                        color: AppColors.soft,
                         height: 1.45,
                       ),
                     ),

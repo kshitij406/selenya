@@ -374,18 +374,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: PaperBackground(
-      washes: const [
-        RadialGradient(
-          center: Alignment(0.92, -1.08),
-          radius: 0.7,
-          colors: [Color(0x4AF6B4BD), Color(0x00F6B4BD)],
-        ),
-        RadialGradient(
-          center: Alignment(-1.16, 0.64),
-          radius: 0.7,
-          colors: [Color(0x6BCAE7E1), Color(0x00CAE7E1)],
-        ),
-      ],
       child: Column(
         children: [
           _header(context),
@@ -416,9 +404,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       16,
       10,
     ),
-    decoration: const BoxDecoration(
-      color: Color(0xE8FBF7F0),
-      border: Border(bottom: BorderSide(color: AppColors.lineSoft)),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border(bottom: BorderSide(color: AppColors.line)),
     ),
     child: Row(
       spacing: 10,
@@ -434,7 +422,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Kicker('Private companion', AppColors.ink500),
+                    _Kicker('Private companion', AppColors.soft),
                     Semantics(
                       header: true,
                       child: Text(
@@ -457,16 +445,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: _setupOpen ? AppColors.rose100 : const Color(0xB8FFFDF9),
+              color: _setupOpen ? AppColors.period.tint : AppColors.card,
               border: Border.all(
-                color: _setupOpen ? AppColors.rose200 : AppColors.lineSoft,
+                color: _setupOpen ? AppColors.period.tint : AppColors.line,
               ),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Icon(
               Icons.more_horiz,
               size: 22,
-              color: _setupOpen ? AppColors.rose700 : AppColors.ink800,
+              color: _setupOpen ? AppColors.period.text : AppColors.ink,
             ),
           ),
         ),
@@ -518,7 +506,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
               Text(
                 'Your key stays on this device. Selenya never ships a shared key.',
-                style: AppText.sans(11, color: AppColors.ink500, height: 1.5),
+                style: AppText.sans(11, color: AppColors.soft, height: 1.5),
               ),
               const SizedBox(height: 4),
               for (final id in _providers.keys) _providerCard(id),
@@ -548,9 +536,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           constraints: const BoxConstraints(minHeight: 82),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.rose100 : const Color(0xC2FFFDF9),
+            color: selected ? AppColors.period.tint : AppColors.card,
             border: Border.all(
-              color: selected ? AppColors.rose400 : AppColors.lineSoft,
+              color: selected ? AppColors.period.fill : AppColors.line,
             ),
             borderRadius: BorderRadius.circular(17),
           ),
@@ -562,7 +550,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 height: 35,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.rose600 : AppColors.rose100,
+                  color: selected
+                      ? AppColors.period.fill
+                      : AppColors.period.tint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -570,7 +560,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   textScaler: TextScaler.noScaling,
                   style: AppText.sans(
                     17,
-                    color: selected ? AppColors.onAccent : AppColors.rose700,
+                    color: selected
+                        ? AppColors.period.onFill
+                        : AppColors.period.text,
                   ),
                 ),
               ),
@@ -582,7 +574,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     Text(info.name, style: AppText.sans(12, weight: 700)),
                     Text(
                       info.detail,
-                      style: AppText.sans(9, color: AppColors.ink500),
+                      style: AppText.sans(9, color: AppColors.soft),
                     ),
                   ],
                 ),
@@ -595,7 +587,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _credentials() {
-    final hint = AppText.sans(10, color: AppColors.ink500, height: 1.5);
+    final hint = AppText.sans(10, color: AppColors.soft, height: 1.5);
     final models = switch (_provider) {
       'anthropic' => anthropicModels,
       'openrouter' => openRouterFreeModels,
@@ -673,7 +665,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     style: AppText.sans(
                       11,
                       weight: 700,
-                      color: AppColors.red500,
+                      color: AppColors.period.text,
                     ),
                   ),
                 ),
@@ -694,12 +686,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       constraints: const BoxConstraints(maxWidth: 552),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
+        color: AppColors.card,
         border: Border.all(
-          color: _contextOpen ? const Color(0x332F8584) : AppColors.lineSoft,
+          color: _contextOpen ? AppColors.line : AppColors.line,
         ),
         borderRadius: BorderRadius.circular(19),
-        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -731,7 +722,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           ),
                           Text(
                             summary,
-                            style: AppText.sans(9.5, color: AppColors.ink500),
+                            style: AppText.sans(9.5, color: AppColors.soft),
                           ),
                         ],
                       ),
@@ -742,18 +733,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rose100,
-                        border: Border.all(color: const Color(0x1CD64B68)),
+                        color: AppColors.period.tint,
+                        border: Border.all(color: AppColors.line),
                         borderRadius: BorderRadius.circular(99),
                       ),
-                      child: _Kicker(_info.name, AppColors.rose700),
+                      child: _Kicker(_info.name, AppColors.period.text),
                     ),
                     Icon(
                       _contextOpen
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
                       size: 20,
-                      color: AppColors.ink500,
+                      color: AppColors.soft,
                     ),
                   ],
                 ),
@@ -779,13 +770,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           style: AppText.sans(
                             10,
                             weight: 700,
-                            color: AppColors.ink800,
+                            color: AppColors.ink,
                             height: 1.4,
                           ),
                           children: [
                             TextSpan(
                               text: 'Nothing is attached unless you select it here.',
-                              style: AppText.sans(9, color: AppColors.ink500),
+                              style: AppText.sans(9, color: AppColors.soft),
                             ),
                           ],
                         ),
@@ -843,7 +834,7 @@ class _Kicker extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
+    text,
     semanticsLabel: text,
     style: AppText.sans(
       8,
@@ -867,7 +858,7 @@ class _MarkTile extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.teal100,
+        color: AppColors.inset,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: SelenyaMark(size: mark),
@@ -887,10 +878,8 @@ class _Banner extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 460),
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
-        color: error ? const Color(0xF0FCE8E6) : const Color(0xE6E5F2EE),
-        border: Border.all(
-          color: error ? const Color(0x21C94747) : const Color(0x1F2F8584),
-        ),
+        color: error ? AppColors.card : AppColors.inset,
+        border: Border.all(color: error ? AppColors.line : AppColors.line),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -898,7 +887,7 @@ class _Banner extends StatelessWidget {
         textAlign: TextAlign.center,
         style: AppText.sans(
           10.5,
-          color: error ? const Color(0xFF9C3434) : AppColors.teal700,
+          color: error ? AppColors.period.text : AppColors.ink,
           height: 1.45,
         ),
       ),
@@ -930,10 +919,8 @@ class _ConsentRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: value ? const Color(0xE0E5F2EE) : const Color(0xADF7F0E8),
-        border: Border.all(
-          color: value ? const Color(0x2B2F8584) : const Color(0x00000000),
-        ),
+        color: value ? AppColors.inset : AppColors.card,
+        border: Border.all(color: value ? AppColors.line : AppColors.clear),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -947,7 +934,7 @@ class _ConsentRow extends StatelessWidget {
                 Text(title, style: AppText.sans(11, weight: 700)),
                 Text(
                   detail,
-                  style: AppText.sans(9, color: AppColors.ink500, height: 1.4),
+                  style: AppText.sans(9, color: AppColors.soft, height: 1.4),
                 ),
               ],
             ),
@@ -959,13 +946,10 @@ class _ConsentRow extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             alignment: value ? Alignment.centerRight : Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: value ? AppColors.teal600 : const Color(0x1C523941),
+              color: value ? AppColors.ink : AppColors.line,
               borderRadius: BorderRadius.circular(99),
             ),
-            child: const CircleAvatar(
-              radius: 7.5,
-              backgroundColor: AppColors.paper50,
-            ),
+            child: CircleAvatar(radius: 7.5, backgroundColor: AppColors.card),
           ),
         ],
       ),
@@ -983,26 +967,15 @@ class _Empty extends StatelessWidget {
     child: Column(
       children: [
         const SizedBox(height: 12),
-        const ExcludeSemantics(
+        ExcludeSemantics(
           child: CustomPaint(
             foregroundPainter: _OrbPainter(),
             child: SizedBox.square(
               dimension: 68,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(-0.36, -0.5),
-                    radius: 0.5,
-                    colors: [Color(0xFFFFFAFA), AppColors.rose100],
-                  ),
+                  color: AppColors.period.tint,
                   borderRadius: BorderRadius.all(Radius.circular(23)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x1AB83E58),
-                      offset: Offset(0, 13),
-                      blurRadius: 28,
-                    ),
-                  ],
                 ),
                 child: Center(child: SelenyaMark(size: 38)),
               ),
@@ -1010,7 +983,7 @@ class _Empty extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const _Kicker('Private by design', AppColors.teal700),
+        _Kicker('Private by design', AppColors.ink),
         const SizedBox(height: 7),
         ConstrainedBox(
           constraints: BoxConstraints(
@@ -1036,7 +1009,7 @@ class _Empty extends StatelessWidget {
           child: Text(
             'Ask a general question, or selectively share tracker context for a more personal answer.',
             textAlign: TextAlign.center,
-            style: AppText.sans(11, color: AppColors.ink500, height: 1.5),
+            style: AppText.sans(11, color: AppColors.soft, height: 1.5),
           ),
         ),
         const SizedBox(height: 18),
@@ -1050,8 +1023,8 @@ class _Empty extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
                 decoration: BoxDecoration(
-                  color: const Color(0xDEFFFEFB),
-                  border: Border.all(color: AppColors.lineSoft),
+                  color: AppColors.card,
+                  border: Border.all(color: AppColors.line),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Row(
@@ -1063,7 +1036,7 @@ class _Empty extends StatelessWidget {
                         style: AppText.sans(
                           11.5,
                           weight: 700,
-                          color: AppColors.ink800,
+                          color: AppColors.ink,
                           height: 1.35,
                         ),
                       ),
@@ -1073,14 +1046,14 @@ class _Empty extends StatelessWidget {
                       height: 30,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.rose100,
+                        color: AppColors.period.tint,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const LineIcon(
+                      child: LineIcon(
                         'M7 17 17 7M9 7h8v8',
                         size: 16,
                         strokeWidth: 1.75,
-                        color: AppColors.rose600,
+                        color: AppColors.period.fill,
                       ),
                     ),
                   ],
@@ -1116,18 +1089,18 @@ class _OrbPainter extends CustomPainter {
         ..restore();
     }
 
-    ring(-22, Size(size.width - 10, size.height + 16), const Color(0x21D64B68));
-    ring(17, Size(size.width + 18, size.height - 14), const Color(0x212F8584));
+    ring(-22, Size(size.width - 10, size.height + 16), AppColors.line);
+    ring(17, Size(size.width + 18, size.height - 14), AppColors.line);
     canvas
       ..drawCircle(
         Offset(size.width - 3, -1),
         3.5,
-        Paint()..color = AppColors.yellow500,
+        Paint()..color = AppColors.body.fill,
       )
       ..drawCircle(
         Offset(size.width - 62, 47),
         2.5,
-        Paint()..color = AppColors.teal500,
+        Paint()..color = AppColors.ink,
       );
   }
 
@@ -1153,10 +1126,8 @@ class _Bubble extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 430),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: mine ? AppColors.rose600 : const Color(0xF0FFFEFB),
-              border: Border.all(
-                color: mine ? const Color(0x1F8E273E) : AppColors.lineSoft,
-              ),
+              color: mine ? AppColors.period.fill : AppColors.card,
+              border: Border.all(color: mine ? AppColors.line : AppColors.line),
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(18),
                 topRight: const Radius.circular(18),
@@ -1175,7 +1146,7 @@ class _Bubble extends StatelessWidget {
                     message.content,
                     style: AppText.sans(
                       13,
-                      color: mine ? AppColors.onAccent : AppColors.ink800,
+                      color: mine ? AppColors.period.onFill : AppColors.ink,
                       height: 1.5,
                     ),
                   ),
@@ -1201,8 +1172,8 @@ class _Thinking extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0xF0FFFEFB),
-          border: Border.all(color: AppColors.lineSoft),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
@@ -1210,7 +1181,7 @@ class _Thinking extends StatelessWidget {
           spacing: 8,
           children: [
             const _MarkTile(22, radius: 8, mark: 14),
-            Text('Thinking…', style: AppText.sans(11, color: AppColors.ink500)),
+            Text('Thinking…', style: AppText.sans(11, color: AppColors.soft)),
           ],
         ),
       ),
@@ -1236,9 +1207,9 @@ class _Composer extends StatelessWidget {
       14,
       9 + MediaQuery.paddingOf(context).bottom,
     ),
-    decoration: const BoxDecoration(
-      color: Color(0xF0FBF7F0),
-      border: Border(top: BorderSide(color: AppColors.lineSoft)),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border(top: BorderSide(color: AppColors.line)),
     ),
     child: Column(
       spacing: 5,
@@ -1247,8 +1218,8 @@ class _Composer extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 552, minHeight: 50),
           padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
           decoration: BoxDecoration(
-            color: const Color(0xF5FFFEFB),
-            border: Border.all(color: AppColors.lineMedium),
+            color: AppColors.card,
+            border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
@@ -1291,14 +1262,14 @@ class _Composer extends StatelessWidget {
                       height: 42,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: ready ? AppColors.rose600 : AppColors.paper200,
+                        color: ready ? AppColors.period.fill : AppColors.inset,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: LineIcon(
                         'M12 18V6m-5 5 5-5 5 5',
                         size: 21,
                         strokeWidth: 2,
-                        color: ready ? AppColors.onAccent : AppColors.ink300,
+                        color: ready ? AppColors.period.onFill : AppColors.soft,
                       ),
                     ),
                   );
@@ -1310,7 +1281,7 @@ class _Composer extends StatelessWidget {
         Text(
           'Educational support only · not diagnosis or emergency care',
           textAlign: TextAlign.center,
-          style: AppText.sans(8.5, weight: 650, color: AppColors.ink500),
+          style: AppText.sans(8.5, weight: 650, color: AppColors.soft),
         ),
       ],
     ),

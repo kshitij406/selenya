@@ -41,19 +41,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/app_icons/
-    - assets/fonts/Newsreader-OFL.txt
-    - assets/fonts/Figtree-OFL.txt
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/Nunito-OFL.txt
   fonts:
-    - family: Newsreader
-      fonts:
-        - asset: assets/fonts/Newsreader.ttf
-        - asset: assets/fonts/Newsreader-Italic.ttf
-          style: italic
-    - family: Figtree
-      fonts:
-        - asset: assets/fonts/Figtree.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

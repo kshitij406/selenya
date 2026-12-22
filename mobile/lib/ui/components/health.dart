@@ -9,21 +9,21 @@ import '../theme.dart';
 import 'basics.dart';
 
 abstract final class HealthColors {
-  static const ink = Color(0xFF34272E);
-  static const softInk = Color(0xFF75626C);
-  static const coral = Color(0xFFF1617D);
-  static const coralSoft = Color(0xFFFFE1E6);
-  static const moss = Color(0xFF217B70);
-  static const mossSoft = Color(0xFFDCEFEB);
+  static Color get ink => AppColors.ink;
+  static Color get softInk => AppColors.soft;
+  static Color get coral => AppColors.period.fill;
+  static Color get coralSoft => AppColors.period.tint;
+  static Color get moss => AppColors.ink;
+  static Color get mossSoft => AppColors.inset;
 
   /// Text on [mossSoft].
-  static const deepMoss = Color(0xFF174F49);
-  static const line = Color(0x1C46333C);
+  static Color get deepMoss => AppColors.ink;
+  static Color get line => AppColors.line;
 }
 
 TextStyle healthTitle(
   double size, {
-  Color color = HealthColors.ink,
+  Color? color,
   double height = 1.05,
   double tracking = -0.025,
 }) => AppText.display(
@@ -34,7 +34,7 @@ TextStyle healthTitle(
   height: height,
 );
 
-final healthLede = AppText.sans(14, color: HealthColors.softInk, height: 1.55);
+TextStyle get healthLede => AppText.muted;
 
 /// A full-screen page with round buttons in its header.
 class HealthPage extends StatelessWidget {
@@ -52,83 +52,63 @@ class HealthPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF8F7), Color(0xFFFFFAF6), Color(0xFFFFFFFF)],
-          stops: [0, 0.36, 1],
-        ),
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-            radius: 0.75,
-            colors: [Color(0x1CF1617D), Color(0x00F1617D)],
-          ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Container(
-                constraints: const BoxConstraints(minHeight: 58),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    HealthIconButton(
-                      label: backLabel,
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: const HealthGlyph('‹'),
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: AppText.sans(
-                            14,
-                            weight: 750,
-                            color: HealthColors.ink,
-                            tracking: 0.02,
-                          ),
+    body: PaperBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              constraints: const BoxConstraints(minHeight: 58),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  HealthIconButton(
+                    label: backLabel,
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: const HealthGlyph('‹'),
+                  ),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: AppText.sans(
+                          14,
+                          weight: 750,
+                          color: HealthColors.ink,
+                          tracking: 0.02,
                         ),
                       ),
                     ),
-                    if (actions.isEmpty) const SizedBox(width: 40),
-                    ...actions,
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    6,
-                    18,
-                    34 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 540),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 16,
-                        children: children,
-                      ),
+                  if (actions.isEmpty) const SizedBox(width: 40),
+                  ...actions,
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  6,
+                  18,
+                  34 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 540),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: children,
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -160,15 +140,8 @@ class HealthIconButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: const Color(0xC7FFFFFF),
+          color: AppColors.card,
           border: Border.all(color: HealthColors.line),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0F46333C),
-              offset: Offset(0, 8),
-              blurRadius: 20,
-            ),
-          ],
         ),
         child: child,
       ),
@@ -206,25 +179,14 @@ class HealthHero extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 188),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFFFEFE), Color(0xFFFFEEEE)],
-      ),
-      border: Border.all(color: const Color(0x24F1617D)),
+      color: AppColors.card,
+      border: Border.all(color: AppColors.line),
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(30),
         topRight: Radius.circular(30),
         bottomRight: Radius.circular(30),
         bottomLeft: Radius.circular(9),
       ),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x175C3A46),
-          offset: Offset(0, 20),
-          blurRadius: 46,
-        ),
-      ],
     ),
     child: Stack(
       children: [
@@ -236,7 +198,7 @@ class HealthHero extends StatelessWidget {
             height: 156,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0x1AF1617D), width: 30),
+              border: Border.all(color: AppColors.line, width: 30),
             ),
           ),
         ),
@@ -261,15 +223,14 @@ class HealthHero extends StatelessWidget {
 }
 
 class HealthKicker extends StatelessWidget {
-  const HealthKicker(this.text, {super.key, this.color = HealthColors.coral});
+  const HealthKicker(this.text, {super.key, this.color});
   final String text;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
-    semanticsLabel: text,
-    style: AppText.sans(11, weight: 800, color: color, tracking: 0.14),
+    text,
+    style: AppText.sans(14, weight: 600, color: color ?? HealthColors.coral),
   );
 }
 
@@ -321,9 +282,9 @@ class HealthSectionHead extends StatelessWidget {
 /// The page's large title. It grows less than other text, so that long words
 /// still fit on one line.
 class HealthDisplay extends StatelessWidget {
-  const HealthDisplay(this.text, {super.key, this.color = HealthColors.ink});
+  const HealthDisplay(this.text, {super.key, this.color});
   final String text;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -372,16 +333,9 @@ class HealthPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: const Color(0xD1FFFFFF),
+      color: AppColors.card,
       border: Border.all(color: HealthColors.line),
       borderRadius: BorderRadius.circular(22),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0E3F2D36),
-          offset: Offset(0, 12),
-          blurRadius: 32,
-        ),
-      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -398,17 +352,14 @@ class HealthReliefCard extends StatelessWidget {
   const HealthReliefCard({super.key, required this.children});
   final List<Widget> children;
 
-  static final text = AppText.sans(
-    12,
-    color: HealthColors.deepMoss,
-    height: 1.5,
-  );
-  static final heading = healthTitle(23, color: HealthColors.deepMoss);
+  static TextStyle get text =>
+      AppText.sans(12, color: HealthColors.deepMoss, height: 1.5);
+  static TextStyle get heading => healthTitle(23, color: HealthColors.deepMoss);
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: HealthColors.mossSoft,
       borderRadius: BorderRadius.only(
         topLeft: Radius.circular(24),
@@ -436,7 +387,7 @@ class HealthMetrics extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 106),
         padding: const EdgeInsets.all(17),
-        color: const Color(0xE6FFFFFF),
+        color: AppColors.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -515,12 +466,8 @@ class HealthSpark extends StatelessWidget {
                           child: Container(
                             width: 24,
                             height: (bar.share * _space).clamp(3, _space),
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [HealthColors.coral, Color(0xFFF5A37F)],
-                              ),
+                            decoration: BoxDecoration(
+                              color: AppColors.body.fill,
                               borderRadius: BorderRadius.vertical(
                                 top: Radius.circular(10),
                                 bottom: Radius.circular(3),
@@ -549,17 +496,12 @@ class HealthSpark extends StatelessWidget {
 
 /// A bar filled to [value], 0 to 1.
 class HealthMeter extends StatelessWidget {
-  const HealthMeter(
-    this.value, {
-    super.key,
-    this.height = 7,
-    this.end = HealthColors.coral,
-  });
+  const HealthMeter(this.value, {super.key, this.height = 7, this.end});
   final double value;
   final double height;
 
-  /// Colour at the right end, for a gradient.
-  final Color end;
+  /// The colour, when it is not the period tone.
+  final Color? end;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -574,7 +516,7 @@ class HealthMeter extends StatelessWidget {
       heightFactor: 1,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [HealthColors.coral, end]),
+          color: end ?? HealthColors.coral,
           borderRadius: BorderRadius.circular(999),
         ),
       ),
@@ -602,7 +544,7 @@ class HealthAction extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
-          color: secondary ? Colors.white : HealthColors.ink,
+          color: secondary ? AppColors.card : HealthColors.ink,
           border: secondary ? Border.all(color: HealthColors.line) : null,
           borderRadius: BorderRadius.circular(17),
         ),
@@ -615,7 +557,7 @@ class HealthAction extends StatelessWidget {
             style: AppText.sans(
               14,
               weight: 750,
-              color: secondary ? HealthColors.ink : Colors.white,
+              color: secondary ? HealthColors.ink : AppColors.card,
             ),
           ),
         ),
@@ -631,7 +573,7 @@ class HealthEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const DashedPainter(Color(0x2E46333C), radius: 22),
+    painter: DashedPainter(AppColors.line, radius: 22),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       child: Column(
@@ -702,13 +644,13 @@ class HealthNote extends StatelessWidget {
     ),
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const BoxDecoration(
-        color: Color(0xB3FFF4D5),
-        border: Border(left: BorderSide(color: Color(0xFFD99A24), width: 3)),
+      decoration: BoxDecoration(
+        color: AppColors.body.tint,
+        border: Border(left: BorderSide(color: AppColors.body.fill, width: 3)),
       ),
       child: Text(
         text,
-        style: AppText.sans(12, color: const Color(0xFF695126), height: 1.5),
+        style: AppText.sans(12, color: AppColors.body.text, height: 1.5),
       ),
     ),
   );
@@ -733,7 +675,7 @@ class HealthPill extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: selected ? HealthColors.ink : Colors.white,
+        color: selected ? HealthColors.ink : AppColors.card,
         border: Border.all(
           color: selected ? HealthColors.ink : HealthColors.line,
         ),
@@ -744,7 +686,7 @@ class HealthPill extends StatelessWidget {
         style: AppText.sans(
           10,
           weight: 750,
-          color: selected ? Colors.white : HealthColors.moss,
+          color: selected ? AppColors.card : HealthColors.moss,
         ),
       ),
     ),
@@ -783,7 +725,7 @@ class _HealthDetailsState extends State<HealthDetails> {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: HealthColors.line)),
     ),
     child: Column(

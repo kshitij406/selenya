@@ -53,8 +53,8 @@ class StartupErrorScreen extends StatelessWidget {
                       height: 50,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.rose100,
-                        border: Border.all(color: AppColors.rose200),
+                        color: AppColors.period.tint,
+                        border: Border.all(color: AppColors.period.tint),
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: const SelenyaMark(size: 34),
@@ -66,7 +66,7 @@ class StartupErrorScreen extends StatelessWidget {
                         _moving
                             ? 'Your data hasn’t moved yet.'
                             : 'Selenya couldn’t open.',
-                        style: AppText.pageTitle(context),
+                        style: AppText.pageTitle,
                       ),
                     ),
                     Text(
@@ -107,7 +107,7 @@ class StartupErrorScreen extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.lineMedium),
+                            border: Border.all(color: AppColors.line),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Text(
@@ -117,7 +117,7 @@ class StartupErrorScreen extends StatelessWidget {
                             style: AppText.sans(
                               16,
                               weight: 600,
-                              color: AppColors.ink800,
+                              color: AppColors.ink,
                             ),
                           ),
                         ),
@@ -128,7 +128,7 @@ class StartupErrorScreen extends StatelessWidget {
                       style: AppText.sans(
                         13,
                         weight: 750,
-                        color: AppColors.ink500,
+                        color: AppColors.soft,
                       ),
                     ),
                     // Only the type: an error's own text could hold user data.

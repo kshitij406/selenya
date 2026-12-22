@@ -297,9 +297,7 @@ class _RegimenRow extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 54),
     padding: const EdgeInsets.symmetric(vertical: 14),
     decoration: BoxDecoration(
-      border: last
-          ? null
-          : const Border(bottom: BorderSide(color: AppColors.lineSoft)),
+      border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
     ),
     child: Row(
       crossAxisAlignment: alignTop
@@ -313,7 +311,7 @@ class _RegimenRow extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: AppText.sans(13, weight: 700, color: AppColors.ink800),
+                style: AppText.sans(13, weight: 700, color: AppColors.ink),
               ),
               for (final line in details)
                 Text(
@@ -321,7 +319,7 @@ class _RegimenRow extends StatelessWidget {
                   style: AppText.sans(
                     12,
                     weight: 650,
-                    color: AppColors.ink500,
+                    color: AppColors.soft,
                     height: 1.55,
                   ),
                 ),
@@ -360,8 +358,8 @@ class _ChipButton extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 39),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xC7FFFDF9),
-        border: Border.all(color: AppColors.lineMedium),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Center(
@@ -369,7 +367,7 @@ class _ChipButton extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           text,
-          style: AppText.sans(13, weight: 650, color: AppColors.ink800),
+          style: AppText.sans(13, weight: 650, color: AppColors.ink),
         ),
       ),
     ),
@@ -387,8 +385,8 @@ class _ErrorText extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF0F3),
-        border: Border.all(color: const Color(0x2EB1304D)),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
@@ -396,7 +394,7 @@ class _ErrorText extends StatelessWidget {
         style: AppText.sans(
           11,
           weight: 700,
-          color: const Color(0xFF8D2942),
+          color: AppColors.period.text,
           height: 1.4,
         ),
       ),

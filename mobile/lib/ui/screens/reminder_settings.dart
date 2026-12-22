@@ -114,7 +114,7 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
                               ),
                             ),
                     ),
-                    const Divider(height: 1, color: AppColors.lineSoft),
+                    Divider(height: 1, color: AppColors.line),
                     _SwitchRow(
                       title: 'Quiet hours',
                       text:
@@ -129,19 +129,15 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppColors.lineSoft),
+              Divider(height: 1, color: AppColors.line),
               for (final (index, definition) in reminderDefinitions.indexed)
                 _plan(preferences, definition, index),
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 15, 18, 17),
-                color: const Color(0xA8F7F0E8),
+                color: AppColors.card,
                 child: Text(
                   'Estimates, tests, and medication logs stay informational. A notification never confirms fertility, pregnancy, contraception protection, or a diagnosis.',
-                  style: AppText.sans(
-                    10,
-                    color: AppColors.ink500,
-                    height: 1.45,
-                  ),
+                  style: AppText.sans(10, color: AppColors.soft, height: 1.45),
                 ),
               ),
             ],
@@ -175,13 +171,9 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
   }) => Container(
     constraints: const BoxConstraints(minHeight: 136),
     padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFFF9F3), Color(0xFFF8E9E3)],
-      ),
-      border: Border(bottom: BorderSide(color: AppColors.lineSoft)),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border(bottom: BorderSide(color: AppColors.line)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,12 +185,11 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
           children: [
             Flexible(
               child: Text(
-                'QUIETLY ON YOUR DEVICE',
-                semanticsLabel: 'Quietly on your device',
+                'Quietly on your device',
                 style: AppText.sans(
                   9,
                   weight: 800,
-                  color: AppColors.rose700,
+                  color: AppColors.period.text,
                   tracking: 0.16,
                 ),
               ),
@@ -206,19 +197,19 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(
-                color: blocked ? AppColors.rose100 : const Color(0xDBE5F2EE),
+                color: blocked ? AppColors.period.tint : AppColors.inset,
                 border: Border.all(
-                  color: blocked ? AppColors.rose200 : const Color(0x292F8584),
+                  color: blocked ? AppColors.period.tint : AppColors.line,
                 ),
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
-                pill.toUpperCase(),
+                pill,
                 semanticsLabel: pill,
                 style: AppText.sans(
                   9,
                   weight: 800,
-                  color: blocked ? AppColors.red500 : AppColors.teal700,
+                  color: blocked ? AppColors.period.text : AppColors.ink,
                   tracking: 0.06,
                 ),
               ),
@@ -233,7 +224,7 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
           available
               ? 'No account or server is used to deliver these notifications.'
               : 'Reminders cannot be delivered in this version yet. Your choices are kept on this device.',
-          style: AppText.sans(12, color: AppColors.ink650, height: 1.45),
+          style: AppText.sans(12, color: AppColors.soft, height: 1.45),
         ),
       ],
     ),
@@ -243,8 +234,8 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: AppColors.paper100,
-      border: Border.all(color: AppColors.lineSoft),
+      color: AppColors.page,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(15),
     ),
     child: Row(
@@ -269,11 +260,11 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
               children: [
                 ExcludeSemantics(
                   child: Text(
-                    label.toUpperCase(),
+                    label,
                     style: AppText.sans(
                       9,
                       weight: 800,
-                      color: AppColors.ink500,
+                      color: AppColors.soft,
                       tracking: 0.1,
                     ),
                   ),
@@ -297,21 +288,15 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
   ) {
     final plan = preferences.plan(definition.id);
     final (ink, fill) = switch (index % 3) {
-      0 => (AppColors.rose700, AppColors.rose100),
-      1 => (AppColors.teal700, AppColors.teal100),
-      _ => (const Color(0xFF8D6220), AppColors.yellow100),
+      0 => (AppColors.period.text, AppColors.period.tint),
+      1 => (AppColors.ink, AppColors.inset),
+      _ => (AppColors.body.text, AppColors.body.tint),
     };
     return Container(
       constraints: const BoxConstraints(minHeight: 70),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        gradient: plan.enabled
-            ? const LinearGradient(
-                colors: [Color(0x7AFBE8E7), Color(0x00FBE8E7)],
-                stops: [0, 0.5],
-              )
-            : null,
-        border: const Border(bottom: BorderSide(color: AppColors.lineSoft)),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         spacing: 8,
@@ -345,7 +330,7 @@ class _ReminderSettingsState extends ConsumerState<ReminderSettings> {
                 Text(definition.label, style: AppText.sans(12, weight: 760)),
                 Text(
                   '${definition.detail} · ${definition.cadence}',
-                  style: AppText.sans(10, color: AppColors.ink500),
+                  style: AppText.sans(10, color: AppColors.soft),
                 ),
               ],
             ),
@@ -400,11 +385,11 @@ class AppSwitch extends StatelessWidget {
       child: Switch(
         value: value,
         onChanged: onChanged,
-        activeTrackColor: AppColors.rose500,
-        activeThumbColor: AppColors.paper50,
-        inactiveTrackColor: AppColors.paper300,
-        inactiveThumbColor: AppColors.paper50,
-        trackOutlineColor: const WidgetStatePropertyAll(Color(0x14523941)),
+        activeTrackColor: AppColors.period.fill,
+        activeThumbColor: AppColors.card,
+        inactiveTrackColor: AppColors.line,
+        inactiveThumbColor: AppColors.card,
+        trackOutlineColor: WidgetStatePropertyAll(AppColors.line),
       ),
     ),
   );
@@ -437,11 +422,7 @@ class _SwitchRow extends StatelessWidget {
                 Text(title, style: AppText.sans(13, weight: 750)),
                 Text(
                   text,
-                  style: AppText.sans(
-                    11,
-                    color: AppColors.ink500,
-                    height: 1.35,
-                  ),
+                  style: AppText.sans(11, color: AppColors.soft, height: 1.35),
                 ),
               ],
             ),
@@ -489,11 +470,9 @@ class _TimeButton extends StatelessWidget {
         padding: const EdgeInsets.all(5),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: onPick == null ? AppColors.paper100 : AppColors.paper50,
+          color: onPick == null ? AppColors.page : AppColors.card,
           border: Border.all(
-            color: onPick == null
-                ? const Color(0x00000000)
-                : AppColors.lineMedium,
+            color: onPick == null ? AppColors.clear : AppColors.line,
           ),
           borderRadius: BorderRadius.circular(10),
         ),
@@ -503,7 +482,7 @@ class _TimeButton extends StatelessWidget {
           style: AppText.sans(
             11,
             weight: 700,
-            color: onPick == null ? AppColors.ink300 : AppColors.ink800,
+            color: onPick == null ? AppColors.soft : AppColors.ink,
           ),
         ),
       ),

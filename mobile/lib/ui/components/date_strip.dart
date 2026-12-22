@@ -81,7 +81,11 @@ class _DateStripState extends State<DateStrip> {
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: SizedBox(
-        height: 62,
+        height:
+            62 +
+            MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: 1.3)
+                .scale(12),
         child: NotificationListener<ScrollNotification>(
           onNotification: (event) {
             if (event is ScrollStartNotification) {
@@ -171,14 +175,20 @@ class DateCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var (Color? fill, Color text) = switch ((selected, logged)) {
-      (true, _) when ovulation => (AppColors.teal700, AppColors.onAccent),
-      (true, true) => (AppColors.rose600, AppColors.onAccent),
-      (true, false) => (AppColors.ink900, AppColors.onAccent),
-      (false, true) => (AppColors.rose100, AppColors.rose700),
-      (false, false) when fertile => (AppColors.teal100, AppColors.teal700),
-      _ => (null, AppColors.ink800),
+      (true, _) when ovulation => (
+        AppColors.fertile.text,
+        AppColors.period.onFill,
+      ),
+      (true, true) => (AppColors.period.fill, AppColors.period.onFill),
+      (true, false) => (AppColors.ink, AppColors.period.onFill),
+      (false, true) => (AppColors.period.tint, AppColors.period.text),
+      (false, false) when fertile => (
+        AppColors.fertile.tint,
+        AppColors.fertile.text,
+      ),
+      _ => (null, AppColors.ink),
     };
-    if (isFuture && !selected && !fertile) text = AppColors.rose600;
+    if (isFuture && !selected && !fertile) text = AppColors.period.fill;
     return Pressable(
       onTap: onTap,
       scale: 0.94,
@@ -190,22 +200,22 @@ class DateCell extends StatelessWidget {
         spacing: 6,
         children: [
           Text(
-            caption.toUpperCase(),
+            caption,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.visible,
             style: AppText.sans(
               9,
               weight: 800,
-              color: isToday ? AppColors.ink900 : AppColors.ink500,
+              color: isToday ? AppColors.ink : AppColors.soft,
               tracking: 0.09,
               height: 1.2,
             ),
           ),
           CustomPaint(
             foregroundPainter: _DayRing(
-              inner: isFuture && !selected ? const Color(0x80D64B68) : null,
-              outer: ovulation ? AppColors.teal600 : null,
+              inner: isFuture && !selected ? AppColors.period.fill : null,
+              outer: ovulation ? AppColors.fertile.fill : null,
             ),
             child: Container(
               width: 32,
@@ -215,9 +225,7 @@ class DateCell extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: fill,
                 boxShadow: selected
-                    ? const [
-                        BoxShadow(color: Color(0xE6FFFDF9), spreadRadius: 4),
-                      ]
+                    ? [BoxShadow(color: AppColors.card, spreadRadius: 4)]
                     : null,
               ),
               child: Text(
@@ -234,9 +242,7 @@ class DateCell extends StatelessWidget {
           ),
           CircleAvatar(
             radius: 1.5,
-            backgroundColor: logged
-                ? AppColors.rose500
-                : const Color(0x00000000),
+            backgroundColor: logged ? AppColors.period.fill : AppColors.clear,
           ),
         ],
       ),

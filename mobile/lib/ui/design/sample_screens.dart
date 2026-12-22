@@ -305,36 +305,39 @@ class _SampleHomeState extends State<SampleHome> {
     final model = _model;
     void select(MainTab tab) => setState(() => _tab = tab);
     return _scaled(
-      IndexedStack(
-        index: _tab.index,
-        children: [
-          SummaryScreen(
-            model: model,
-            partnerLabel: _partner ? _partnerLabel : null,
-            onTogglePeriod: () => _togglePeriod(sampleToday),
-            onLog: _openLog,
-            onSafetyCheck: () => _openLog(sampleToday, safety: true),
-            onSettings: () => Navigator.of(context).maybePop(),
-            onTab: select,
-            onOpen: _open,
-          ),
-          NewCalendarScreen(
-            model: model,
-            readOnly: _partner,
-            onTogglePeriod: _togglePeriod,
-            onLog: _openLog,
-            onTab: select,
-            onSafetyCheck: () => _openLog(sampleToday, safety: true),
-          ),
-          CyclesScreen(
-            model: model,
-            readOnly: _partner,
-            onOpen: _open,
-            onLog: _openLog,
-            onTab: select,
-            onSafetyCheck: () => _openLog(sampleToday, safety: true),
-          ),
-        ],
+      TabFrame(
+        active: _tab,
+        onSelect: select,
+        onLog: () => _openLog(sampleToday),
+        logLabel: _partner ? 'See today’s log' : 'Log today',
+        child: IndexedStack(
+          index: _tab.index,
+          children: [
+            SummaryScreen(
+              model: model,
+              partnerLabel: _partner ? _partnerLabel : null,
+              onTogglePeriod: () => _togglePeriod(sampleToday),
+              onLog: _openLog,
+              onSafetyCheck: () => _openLog(sampleToday, safety: true),
+              onSettings: () => Navigator.of(context).maybePop(),
+              onOpen: _open,
+            ),
+            NewCalendarScreen(
+              model: model,
+              readOnly: _partner,
+              onTogglePeriod: _togglePeriod,
+              onLog: _openLog,
+              onSafetyCheck: () => _openLog(sampleToday, safety: true),
+            ),
+            CyclesScreen(
+              model: model,
+              readOnly: _partner,
+              onOpen: _open,
+              onLog: _openLog,
+              onSafetyCheck: () => _openLog(sampleToday, safety: true),
+            ),
+          ],
+        ),
       ),
     );
   }

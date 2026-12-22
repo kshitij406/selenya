@@ -166,7 +166,7 @@ class _SortRow extends StatelessWidget {
     decoration: BoxDecoration(
       border: last
           ? null
-          : const Border(bottom: BorderSide(color: HealthColors.line)),
+          : Border(bottom: BorderSide(color: HealthColors.line)),
     ),
     child: Row(
       spacing: 14,
@@ -229,7 +229,7 @@ class _MoveButton extends StatelessWidget {
         height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           border: Border.all(color: HealthColors.line),
           borderRadius: BorderRadius.circular(11),
         ),
@@ -259,7 +259,7 @@ class _Toggle extends StatelessWidget {
       height: 27,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: on ? HealthColors.moss : const Color(0xFFDED6D9),
+        color: on ? HealthColors.moss : AppColors.inset,
         borderRadius: BorderRadius.circular(99),
       ),
       child: AnimatedAlign(
@@ -270,16 +270,9 @@ class _Toggle extends StatelessWidget {
         child: Container(
           width: 21,
           height: 21,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.card,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x2634272E),
-                offset: Offset(0, 2),
-                blurRadius: 5,
-              ),
-            ],
           ),
         ),
       ),

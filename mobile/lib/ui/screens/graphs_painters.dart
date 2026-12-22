@@ -36,7 +36,7 @@ class RingsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
-    final paint = _stroke(const Color(0x1A38292F));
+    final paint = _stroke(AppColors.line);
     canvas.drawCircle(centre, size.width / 2 - 0.5, paint);
     _drawDashed(
       canvas,
@@ -61,11 +61,7 @@ class BarGuidesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final top = size.height - plotHeight;
     for (final y in [top, top + plotHeight / 2]) {
-      _drawDashed(
-        canvas,
-        _line(0, size.width, y),
-        _stroke(const Color(0x14523941)),
-      );
+      _drawDashed(canvas, _line(0, size.width, y), _stroke(AppColors.line));
     }
   }
 
@@ -95,17 +91,17 @@ class FlowDropPainter extends CustomPainter {
         drop,
         Paint()
           ..color = switch (flow) {
-            'medium' => const Color(0xFFEC6F89),
-            'heavy' => const Color(0xFFC84263),
-            'clots' => const Color(0xFFBD3B60),
-            _ => const Color(0xFFF29AAA),
+            'medium' => AppColors.period.fill,
+            'heavy' => AppColors.period.fill,
+            'clots' => AppColors.period.fill,
+            _ => AppColors.period.fill,
           },
       );
     if (flow == 'clots') {
       canvas.drawCircle(
         Offset(size.width * 0.35, size.height * 0.38),
         3,
-        Paint()..color = const Color(0xFF8D2F4D),
+        Paint()..color = AppColors.period.text,
       );
     }
   }
@@ -132,8 +128,8 @@ class BotanicalPainter extends CustomPainter {
         ..translate(x, 16.5)
         ..scale(mirror, 1)
         ..rotate(-32 * math.pi / 180)
-        ..drawRRect(shape, Paint()..color = AppColors.clay100)
-        ..drawRRect(shape, _stroke(AppColors.clay200))
+        ..drawRRect(shape, Paint()..color = AppColors.body.tint)
+        ..drawRRect(shape, _stroke(AppColors.body.tint))
         ..restore();
     }
   }
@@ -149,7 +145,7 @@ class OrbitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
-    final paint = _stroke(AppColors.rose300);
+    final paint = _stroke(AppColors.period.fill);
     canvas.drawCircle(centre, size.width / 2 - 0.5, paint);
     _drawDashed(
       canvas,
@@ -160,7 +156,7 @@ class OrbitPainter extends CustomPainter {
     canvas.drawCircle(
       const Offset(22, 2),
       3,
-      Paint()..color = AppColors.rose500,
+      Paint()..color = AppColors.period.fill,
     );
   }
 
@@ -180,7 +176,7 @@ class DashedBorderPainter extends CustomPainter {
         const Radius.circular(18),
       ),
     ),
-    _stroke(AppColors.paper300),
+    _stroke(AppColors.line),
   );
 
   @override
@@ -203,12 +199,7 @@ class BbtPainter extends CustomPainter {
       ..scale(scale);
 
     for (final y in [20.0, 61.0, 102.0]) {
-      _drawDashed(
-        canvas,
-        _line(16, 284, y),
-        _stroke(const Color(0x14523941)),
-        gap: 4,
-      );
+      _drawDashed(canvas, _line(16, 284, y), _stroke(AppColors.line), gap: 4);
     }
 
     final low = values.reduce(math.min) - 0.1;
@@ -233,18 +224,18 @@ class BbtPainter extends CustomPainter {
         area,
         Paint()
           ..shader = ui.Gradient.linear(bounds.topCenter, bounds.bottomCenter, [
-            AppColors.teal500.withValues(alpha: 0.24),
-            AppColors.teal500.withValues(alpha: 0),
+            AppColors.fertile.fill.withValues(alpha: 0.24),
+            AppColors.fertile.fill.withValues(alpha: 0),
           ]),
       )
       ..drawPath(
         line.shift(const Offset(0, 4)),
-        _stroke(const Color(0x1F2F8584), 2.4)
+        _stroke(AppColors.line, 2.4)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       )
       ..drawPath(
         line,
-        _stroke(AppColors.teal600, 2.4)
+        _stroke(AppColors.fertile.fill, 2.4)
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
@@ -256,14 +247,14 @@ class BbtPainter extends CustomPainter {
         ..drawCircle(
           point,
           radius,
-          Paint()..color = latest ? AppColors.teal500 : AppColors.paper50,
+          Paint()..color = latest ? AppColors.fertile.fill : AppColors.card,
         )
         ..drawCircle(
           point,
           radius,
           latest
-              ? _stroke(AppColors.paper50, 2.3)
-              : _stroke(AppColors.teal500, 1.8),
+              ? _stroke(AppColors.card, 2.3)
+              : _stroke(AppColors.fertile.fill, 1.8),
         );
     }
   }

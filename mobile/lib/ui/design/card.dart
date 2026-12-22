@@ -12,7 +12,6 @@ class DesignPage extends StatelessWidget {
     super.key,
     required this.children,
     this.plain = false,
-    this.bottomSpace = 24,
     this.header,
     this.scroll,
   });
@@ -24,9 +23,6 @@ class DesignPage extends StatelessWidget {
 
   /// Leaves the fade out: pregnancy loss, safety and self-harm pages.
   final bool plain;
-
-  /// Room under the last card, more where the tab bar floats over it.
-  final double bottomSpace;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +74,7 @@ class DesignPage extends StatelessWidget {
                       Space.side + insets.left,
                       header == null ? 28 + insets.top : Space.gap,
                       Space.side + insets.right,
-                      bottomSpace + insets.bottom,
+                      24 + insets.bottom,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

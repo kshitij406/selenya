@@ -56,7 +56,7 @@ void main() {
       findsOneWidget,
     );
 
-    await app.tap(_button('Back'));
+    await app.tap(find.bySemanticsLabel('Back'));
     expect(find.byType(DoctorReportScreen), findsNothing);
   });
 

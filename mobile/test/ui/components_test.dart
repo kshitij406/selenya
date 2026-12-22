@@ -4,7 +4,6 @@ import 'package:selenya/data/health_store.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/engine/safety.dart';
 import 'package:selenya/ui/components/app_sheet.dart';
-import 'package:selenya/ui/components/app_tab_bar.dart';
 import 'package:selenya/ui/components/basics.dart';
 import 'package:selenya/ui/components/date_strip.dart';
 import 'package:selenya/ui/components/icons.dart';
@@ -44,7 +43,6 @@ class _StripState extends State<_Strip> {
 }
 
 Widget _gallery() => Scaffold(
-  bottomNavigationBar: AppTabBar(active: AppTab.today, onSelect: (_) {}),
   body: PaperBackground(
     child: AppPage(
       gap: 18,
@@ -65,14 +63,9 @@ Widget _gallery() => Scaffold(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  AppChip('Cramps', icon: '⚡', selected: true, onTap: () {}),
+                  AppChip('Cramps', selected: true, onTap: () {}),
                   AppChip('Headache', selected: false, onTap: () {}),
-                  AppChip(
-                    'Egg white',
-                    selected: true,
-                    teal: true,
-                    onTap: () {},
-                  ),
+                  AppChip('Egg white', selected: true, onTap: () {}),
                 ],
               ),
               const AppField(
@@ -141,27 +134,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected(), '2026-09-02');
     expect(find.bySemanticsLabel(RegExp('^Wednesday, Sept')), findsOneWidget);
-    semantics.dispose();
-  });
-
-  testWidgets('tab bar reports the active tab and taps', (tester) async {
-    final semantics = tester.ensureSemantics();
-    AppTab? tapped;
-    await pumpScreen(
-      tester,
-      Scaffold(
-        bottomNavigationBar: AppTabBar(
-          active: AppTab.today,
-          onSelect: (tab) => tapped = tab,
-        ),
-      ),
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Today')),
-      isSemantics(isButton: true, isSelected: true, hasTapAction: true),
-    );
-    await tester.tap(find.bySemanticsLabel('Trends'));
-    expect(tapped, AppTab.graphs);
     semantics.dispose();
   });
 

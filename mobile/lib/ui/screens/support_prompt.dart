@@ -16,8 +16,8 @@ Future<void> showSupportPrompt(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
-  backgroundColor: const Color(0x00000000),
-  barrierColor: const Color(0x731E1416),
+  backgroundColor: AppColors.clear,
+  barrierColor: Colors.black.withValues(alpha: 0.45),
   builder: (context) {
     void open(Uri uri) {
       Navigator.pop(context);
@@ -29,7 +29,7 @@ Future<void> showSupportPrompt(
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
         decoration: BoxDecoration(
-          color: AppColors.paper50,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(24),
         ),
         child: SingleChildScrollView(
@@ -59,16 +59,12 @@ Future<void> showSupportPrompt(
                   constraints: const BoxConstraints(minHeight: 50),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0x1F000000)),
+                    border: Border.all(color: AppColors.line),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     'Support on Ko-fi',
-                    style: AppText.sans(
-                      16,
-                      weight: 600,
-                      color: AppColors.ink800,
-                    ),
+                    style: AppText.sans(16, weight: 600, color: AppColors.ink),
                   ),
                 ),
               ),
@@ -79,7 +75,7 @@ Future<void> showSupportPrompt(
                   alignment: Alignment.center,
                   child: Text(
                     'Not now',
-                    style: AppText.sans(14, color: AppColors.ink500),
+                    style: AppText.sans(14, color: AppColors.soft),
                   ),
                 ),
               ),

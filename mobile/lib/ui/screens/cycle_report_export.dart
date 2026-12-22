@@ -34,10 +34,10 @@ class PrinterIcon extends StatelessWidget {
   const PrinterIcon({super.key});
 
   @override
-  Widget build(BuildContext context) => const LineIcon(
+  Widget build(BuildContext context) => LineIcon(
     'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
     size: 20,
-    color: AppColors.ink800,
+    color: AppColors.ink,
   );
 }
 
@@ -51,8 +51,8 @@ class ReportExportError extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF0F3),
-        border: Border.all(color: const Color(0x2EB1304D)),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
@@ -60,7 +60,7 @@ class ReportExportError extends StatelessWidget {
         style: AppText.sans(
           11,
           weight: 700,
-          color: const Color(0xFF8D2942),
+          color: AppColors.period.text,
           height: 1.4,
         ),
       ),

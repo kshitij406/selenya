@@ -71,8 +71,7 @@ final appIconProvider = FutureProvider.autoDispose<AppIconChoice?>(
 );
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.scroll});
-  final ScrollController? scroll;
+  const SettingsScreen({super.key});
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -389,18 +388,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final sharing = (settings[SK.partnerShareCode] ?? '').isNotEmpty;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return AppPage(
-      controller: widget.scroll,
       children: [
         Semantics(
           header: true,
-          child: Text('Settings', style: AppText.pageTitle(context)),
+          child: Text('Settings', style: AppText.pageTitle),
         ),
         if (_status case final status?)
           Semantics(
             key: _statusKey,
             liveRegion: true,
             child: AppCard(
-              color: AppColors.rose100,
+              color: AppColors.period.tint,
               child: Text(status, style: AppText.sans(14, height: 1.45)),
             ),
           ),
@@ -493,7 +491,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           'Selenya is open source (AGPL-3.0), based on Lunara, and not affiliated with Flo Health Inc. '
           'Not a medical device. Removing the app deletes its local history, keep an encrypted backup.',
           textAlign: TextAlign.center,
-          style: AppText.sans(13, color: AppColors.ink500, height: 1.5),
+          style: AppText.sans(13, color: AppColors.soft, height: 1.5),
         ),
       ],
     );
@@ -555,7 +553,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailing: ExcludeSemantics(
                 child: Text(
                   profile.primaryGoal == goal ? '●' : '○',
-                  style: AppText.sans(13, color: AppColors.rose500),
+                  style: AppText.sans(13, color: AppColors.period.fill),
                 ),
               ),
             ),
@@ -654,7 +652,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           SettingRow(
             title: 'Update pregnancy timeline',
-            color: AppColors.rose700,
+            color: AppColors.period.text,
             trailing: _detail('Save'),
             onTap: () => _runEdit(() async {
               final message = await setPregnancyDate(
@@ -754,7 +752,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           for (final conflict in _conflicts.take(20))
             Text(
               '• ${formatShort(conflict.date)} — ${names[conflict.field]}',
-              style: AppText.sans(12, color: AppColors.ink500, height: 1.5),
+              style: AppText.sans(12, color: AppColors.soft, height: 1.5),
             ),
           if (hidden > 0) Text('and $hidden more.', style: AppText.muted),
         ],
@@ -878,7 +876,7 @@ class _AppIconDialog extends StatelessWidget {
               : 'Changing the icon may close Selenya or remove its shortcut from your home screen. '
                     'You can add the shortcut again from the app drawer. Your data is not affected. '
                     'The choice stays on this phone.',
-          style: AppText.sans(13, color: AppColors.ink650, height: 1.5),
+          style: AppText.sans(13, color: AppColors.soft, height: 1.5),
         ),
         const SizedBox(height: 8),
         for (final icon in AppIconChoice.values)
@@ -940,7 +938,7 @@ class SettingsSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               text!,
-              style: AppText.sans(13, color: AppColors.ink500, height: 1.55),
+              style: AppText.sans(13, color: AppColors.soft, height: 1.55),
             ),
           );
     return Column(
@@ -949,12 +947,14 @@ class SettingsSection extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: SectionLabel(title, color: danger ? AppColors.red500 : null),
+          child: SectionLabel(
+            title,
+            color: danger ? AppColors.period.text : null,
+          ),
         ),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          color: danger ? const Color(0xFFFCF2EE) : AppColors.surfaceRaised,
-          borderColor: danger ? const Color(0x38C94747) : AppColors.lineSoft,
+          color: danger ? AppColors.card : AppColors.card,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -963,7 +963,7 @@ class SettingsSection extends StatelessWidget {
                 SettingRow(
                   title: row.title,
                   onTap: row.onTap,
-                  color: danger ? AppColors.red500 : AppColors.ink800,
+                  color: danger ? AppColors.period.text : AppColors.ink,
                   last:
                       index == rows.length - 1 &&
                       children.isEmpty &&

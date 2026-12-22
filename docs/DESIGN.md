@@ -2,7 +2,7 @@
 
 Read this before any UI work. The shared parts are in `mobile/lib/ui/design/`. To see them all with made-up data:
 `flutter run -t lib/gallery_main.dart` (development only, the app never imports it).
-Screens still on `lib/ui/theme.dart` have the old look. Do not mix the two on one screen.
+Older screens read the same colours from `lib/ui/theme.dart`. Move them to the shared parts when you rebuild them.
 
 ## Idea
 As clear and familiar as Apple Health, with Selenya's own shape, colours and icons. People open the app in pain, worried

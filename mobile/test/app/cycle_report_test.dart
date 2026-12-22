@@ -57,7 +57,7 @@ void main() {
 
     for (final text in [
       'Private cycle report',
-      'GENERATED JUL 15',
+      'Generated Jul 15',
       'Your cycle, in context.',
       '0 completed cycles',
       'No completed cycle yet',

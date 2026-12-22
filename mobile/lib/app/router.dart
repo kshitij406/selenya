@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/assistant_client.dart';
 import '../domain/setting_keys.dart';
 import '../services/secure_vault.dart';
-import '../ui/components/app_tab_bar.dart';
 import '../ui/components/basics.dart';
+import '../ui/design/floating_tab_bar.dart';
 import '../ui/screens/article.dart';
 import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
@@ -48,13 +48,8 @@ abstract final class Routes {
   static const doctorReport = '/doctor-report';
   static String article(String slug) => '/article/$slug';
 
-  static const _tabs = [today, insights, graphs, settings];
-}
-
-/// Opens the calendar, then the log sheet for the day picked there.
-Future<void> openCalendar(BuildContext context) async {
-  final date = await context.push<String>(Routes.calendar);
-  if (date != null && context.mounted) await openLogSheet(context, date);
+  /// In the order of [MainTab].
+  static const _tabs = [today, calendar, graphs];
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -89,12 +84,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => _Tabs(shell: shell),
         branches: [
           tab(Routes.today, (scroll) => TodayScreen(scroll: scroll)),
-          tab(Routes.insights, (scroll) => InsightsScreen(scroll: scroll)),
+          tab(Routes.calendar, (scroll) => CalendarScreen(scroll: scroll)),
           tab(Routes.graphs, (scroll) => GraphsScreen(scroll: scroll)),
-          tab(Routes.settings, (scroll) => SettingsScreen(scroll: scroll)),
         ],
       ),
-      page(Routes.calendar, (_) => const CalendarScreen()),
+      page(Routes.settings, (_) => const SubPage(child: SettingsScreen())),
+      page(Routes.insights, (_) => const SubPage(child: InsightsScreen())),
       page(Routes.cycleReport, (_) => const CycleReportScreen()),
       page(Routes.ttc, (_) => const TtcScreen()),
       page(Routes.pregnancy, (_) => const PregnancyScreen()),
@@ -116,7 +111,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// Page scroll positions, so a second tap on a tab goes back to the top.
 final _tabScroll = {for (final path in Routes._tabs) path: ScrollController()};
 
-/// The four tabs with the bar below them.
+/// The three tabs with the bar over them.
 class _Tabs extends ConsumerStatefulWidget {
   const _Tabs({required this.shell});
   final StatefulNavigationShell shell;
@@ -125,7 +120,7 @@ class _Tabs extends ConsumerStatefulWidget {
 }
 
 class _TabsState extends ConsumerState<_Tabs> {
-  void _select(AppTab tab) {
+  void _select(MainTab tab) {
     final index = widget.shell.currentIndex;
     if (tab.index != index) return widget.shell.goBranch(tab.index);
     final scroll = _tabScroll[Routes._tabs[index]]!;
@@ -182,13 +177,14 @@ class _TabsState extends ConsumerState<_Tabs> {
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: appSystemUi,
-        child: Scaffold(
-          extendBody: true,
-          body: PaperBackground(child: widget.shell),
-          bottomNavigationBar: AppTabBar(
-            active: AppTab.values[widget.shell.currentIndex],
-            onSelect: _select,
-          ),
+        child: TabFrame(
+          active: MainTab.values[widget.shell.currentIndex],
+          onSelect: _select,
+          onLog: () => openLogSheet(context, ref.read(todayProvider)),
+          logLabel: ref.watch(partnerViewProvider).active
+              ? 'See today’s log'
+              : 'Log today',
+          child: PaperBackground(child: widget.shell),
         ),
       ),
     );

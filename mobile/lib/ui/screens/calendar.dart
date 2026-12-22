@@ -11,6 +11,7 @@ import '../../domain/setting_keys.dart';
 import '../components/basics.dart';
 import '../components/dialogs.dart';
 import '../theme.dart';
+import 'log_sheet.dart';
 import 'today_hero.dart' show paintDashedOval;
 
 enum DayMark { none, period, predicted, fertile, ovulation }
@@ -45,9 +46,10 @@ int _monthIndex(ISODate date) {
 DateTime _monthStart(int index) => DateTime(index ~/ 12, index % 12 + 1);
 int _daysIn(DateTime month) => DateTime(month.year, month.month + 1, 0).day;
 
-/// A scrolling calendar. Returns the day the user picked, if any.
+/// A scrolling calendar. A tap on a day opens its log.
 class CalendarScreen extends ConsumerStatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, required this.scroll});
+  final ScrollController scroll;
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -57,7 +59,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   static const _monthsAhead = 24;
   static const _weekdayRow = 28.0;
 
-  final _scroll = ScrollController();
+  late final _scroll = widget.scroll;
   late final int _todayMonth = _monthIndex(ref.read(todayProvider));
 
   /// The month at scroll offset 0. Earlier months grow upwards from it, so
@@ -77,7 +79,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _scroll.removeListener(_updateVisibleMonth);
     super.dispose();
   }
 
@@ -126,7 +128,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Future<void> _pick(ISODate date) async {
-    if (!_editing) return Navigator.of(context).pop(date);
+    if (!_editing) return openLogSheet(context, date);
     final store = ref.read(storeProvider);
     await trySave(context, () async {
       final next = togglePeriodDay(await store.dailyLog(date), date);
@@ -258,13 +260,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Container(
       constraints: const BoxConstraints(minHeight: 62),
       padding: const EdgeInsets.fromLTRB(17, 10, 17, 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.lineMedium)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         spacing: 12,
         children: [
-          BackSquare(onTap: () => Navigator.of(context).maybePop()),
+          const SizedBox(width: 38),
           Expanded(
             child: Pressable(
               label: title,
@@ -287,7 +289,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   Icon(
                     _picking ? Icons.expand_less : Icons.expand_more,
                     size: 18,
-                    color: AppColors.rose600,
+                    color: AppColors.period.fill,
                   ),
                 ],
               ),
@@ -313,7 +315,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? AppColors.rose100 : null,
+          color: active ? AppColors.period.tint : null,
           borderRadius: BorderRadius.circular(11),
         ),
         child: Text(
@@ -322,7 +324,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           style: AppText.sans(
             12,
             weight: 750,
-            color: active ? AppColors.rose700 : AppColors.ink650,
+            color: active ? AppColors.period.text : AppColors.soft,
           ),
         ),
       ),
@@ -333,8 +335,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0x80FFFFFF),
-            border: Border.all(color: AppColors.lineSoft),
+            color: AppColors.card,
+            border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(15),
           ),
           child: Row(
@@ -361,13 +363,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
             decoration: BoxDecoration(
-              color: AppColors.rose100,
-              border: Border.all(color: AppColors.rose200),
+              color: AppColors.period.tint,
+              border: Border.all(color: AppColors.period.tint),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
               'Tap days to add or remove period flow. You can add intensity and details afterward.',
-              style: AppText.sans(12, color: AppColors.rose700, height: 1.45),
+              style: AppText.sans(
+                12,
+                color: AppColors.period.text,
+                height: 1.45,
+              ),
             ),
           ),
         const SizedBox(height: 12),
@@ -430,7 +436,7 @@ class _WeekdayRow extends StatelessWidget {
                 style: AppText.sans(
                   10,
                   weight: 800,
-                  color: AppColors.ink500,
+                  color: AppColors.soft,
                   tracking: 0.08,
                 ),
               ),
@@ -481,7 +487,7 @@ class _Month extends StatelessWidget {
                 style: AppText.display(
                   15,
                   weight: 550,
-                  color: AppColors.ink900,
+                  color: AppColors.ink,
                   tracking: 0,
                 ),
               ),
@@ -573,9 +579,9 @@ class _Day extends StatelessWidget {
                     13,
                     weight: mark == DayMark.ovulation ? 800 : 650,
                     color: switch (mark) {
-                      DayMark.predicted => AppColors.rose700,
-                      DayMark.ovulation => AppColors.teal700,
-                      _ => AppColors.ink800,
+                      DayMark.predicted => AppColors.period.text,
+                      DayMark.ovulation => AppColors.fertile.text,
+                      _ => AppColors.ink,
                     },
                   ),
                 ),
@@ -599,15 +605,15 @@ class _MarkPainter extends CustomPainter {
     final paint = Paint();
     switch (mark) {
       case DayMark.period:
-        canvas.drawOval(circle, paint..color = AppColors.rose200);
+        canvas.drawOval(circle, paint..color = AppColors.period.tint);
       case DayMark.fertile:
-        canvas.drawOval(circle, paint..color = AppColors.teal200);
+        canvas.drawOval(circle, paint..color = AppColors.fertile.tint);
       case DayMark.predicted:
         paintDashedOval(
           canvas,
           circle.deflate(0.75),
           paint
-            ..color = AppColors.rose400
+            ..color = AppColors.period.fill
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5,
         );
@@ -615,7 +621,7 @@ class _MarkPainter extends CustomPainter {
         canvas.drawOval(
           circle.deflate(1),
           paint
-            ..color = AppColors.teal500
+            ..color = AppColors.fertile.fill
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2,
         );
@@ -625,7 +631,7 @@ class _MarkPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(size.width / 2, size.height - 5),
         2,
-        Paint()..color = AppColors.rose600,
+        Paint()..color = AppColors.period.fill,
       );
     }
   }
@@ -705,16 +711,9 @@ class _YearPicker extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 13, 10, 11),
         decoration: BoxDecoration(
-          color: const Color(0xBFFFFDF9),
-          border: Border.all(color: AppColors.lineSoft),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(17),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A4B2D32),
-              offset: Offset(0, 4),
-              blurRadius: 14,
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -726,7 +725,7 @@ class _YearPicker extends StatelessWidget {
                 style: AppText.display(
                   15,
                   weight: 550,
-                  color: AppColors.ink900,
+                  color: AppColors.ink,
                   tracking: 0,
                 ),
               ),
@@ -760,10 +759,7 @@ class _YearPicker extends StatelessWidget {
       height: 14,
       alignment: Alignment.center,
       decoration: isLogged
-          ? const BoxDecoration(
-              color: AppColors.rose200,
-              shape: BoxShape.circle,
-            )
+          ? BoxDecoration(color: AppColors.period.tint, shape: BoxShape.circle)
           : null,
       child: Text(
         '$day',
@@ -771,7 +767,7 @@ class _YearPicker extends StatelessWidget {
         style: AppText.sans(
           6,
           weight: isLogged ? 800 : 400,
-          color: isLogged ? AppColors.rose700 : AppColors.ink500,
+          color: isLogged ? AppColors.period.text : AppColors.soft,
         ),
       ),
     );

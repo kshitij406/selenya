@@ -252,16 +252,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     20,
                     10 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xF0FBF7F0),
-                    border: Border(top: BorderSide(color: AppColors.lineSoft)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x0E4B2D32),
-                        offset: Offset(0, -12),
-                        blurRadius: 28,
-                      ),
-                    ],
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    border: Border(top: BorderSide(color: AppColors.line)),
                   ),
                   child: CtaButton(page.action, onTap: page.onAction),
                 ),
@@ -301,7 +294,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     action: 'Build my baseline  →',
     onAction: _next,
     children: [
-      const _ArtPanel(
+      _ArtPanel(
         height: 205,
         orbit: Size(208, 106),
         radius: BorderRadius.only(
@@ -310,8 +303,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           bottomRight: Radius.circular(64),
           bottomLeft: Radius.circular(32),
         ),
-        colors: [Color(0xE6FBE8E7), Color(0xE6E5F2EE)],
-        glow: true,
+        fill: AppColors.card,
         label: 'Built for private, local-first tracking',
         labelPill: true,
         child: Moonseed(scale: 1.16),
@@ -325,7 +317,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       Text(
         'Educational estimates only, not diagnosis or birth control.',
         textAlign: TextAlign.center,
-        style: AppText.sans(9, color: AppColors.ink500, height: 1.45),
+        style: AppText.sans(9, color: AppColors.soft, height: 1.45),
       ),
     ],
   );
@@ -373,14 +365,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Container(
           constraints: const BoxConstraints(minHeight: 196),
           alignment: Alignment.center,
-          decoration: _panel(
-            26,
-            gradient: const RadialGradient(
-              center: Alignment(0.6, -0.9),
-              radius: 0.8,
-              colors: [Color(0x5CF6B4BD), Color(0xC2FFFDF9)],
-            ),
-          ),
+          decoration: _panel(26),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -402,7 +387,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   valid
                       ? '${_draft.ageIn(_year)} years old'
                       : 'Age 13 or older',
-                  style: AppText.sans(11, weight: 700, color: AppColors.ink500),
+                  style: AppText.sans(11, weight: 700, color: AppColors.soft),
                 ),
               ),
             ],
@@ -427,21 +412,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         body: 'Selenya needs permission to store the answers and logs you choose to enter. You can export or erase them from Settings.',
       ),
       _Summary([
-        const (
+        (
           tag: 'Local',
-          color: AppColors.teal600,
+          color: AppColors.ink,
           title: 'Core tracking',
           text: 'Cycle dates, symptoms, notes, and your profile are stored in Selenya’s local database.',
         ),
-        const (
+        (
           tag: 'Off',
-          color: AppColors.ink500,
+          color: AppColors.soft,
           title: 'Cloud account',
           text: 'No Selenya account, advertising profile, or background cloud sync is created.',
         ),
         (
           tag: 'Ask first',
-          color: AppColors.purple500,
+          color: AppColors.mood.text,
           title: _healthAvailable ? 'AI and health imports' : 'AI assistant',
           text: _healthAvailable
               ? 'They remain separate and require an explicit setup or operating-system permission later.'
@@ -467,7 +452,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               style: AppText.sans(
                 12,
                 weight: 700,
-                color: AppColors.rose700,
+                color: AppColors.period.text,
               ).copyWith(decoration: TextDecoration.underline),
             ),
           ),
@@ -594,14 +579,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        const SectionLabel('Optional shortcut', color: AppColors.teal700),
+        SectionLabel('Optional shortcut', color: AppColors.ink),
         Text(
           'Bring in period history from Apple Health',
           style: AppText.sans(13, weight: 700),
         ),
         Text(
           'Selenya requests read-only access to menstrual-flow records, keeps their source attached, and never replaces a period date you entered yourself.',
-          style: AppText.sans(11, color: AppColors.ink650, height: 1.45),
+          style: AppText.sans(11, color: AppColors.soft, height: 1.45),
         ),
         CtaButton(
           _healthBusy
@@ -617,7 +602,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             liveRegion: true,
             child: Text(
               message,
-              style: AppText.sans(11, color: AppColors.ink650, height: 1.45),
+              style: AppText.sans(11, color: AppColors.soft, height: 1.45),
             ),
           ),
       ],
@@ -634,10 +619,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         title: 'What changes with this method',
         body: 'Selenya can track bleeding and medication adherence, but it will pause fertile-window estimates while this method makes them unreliable.',
       ),
-      const _Note(
+      _Note(
         icon: '◌',
-        tone: AppColors.rose700,
-        fill: Color(0xD1FBE8E7),
         title: 'Fertility forecast paused',
         text: 'Not a failure, this is the medically honest state for this context.',
       ),
@@ -754,8 +737,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0xADFBE8E7),
-          border: Border.all(color: const Color(0x17D64B68)),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Wrap(
@@ -765,11 +748,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             Text(
               '${_draft.trackingAreas.length} areas selected',
-              style: AppText.sans(10, weight: 700, color: AppColors.rose700),
+              style: AppText.sans(
+                10,
+                weight: 700,
+                color: AppColors.period.text,
+              ),
             ),
             Text(
               'Everything remains editable in Tracker settings.',
-              style: AppText.sans(9.5, color: AppColors.ink500),
+              style: AppText.sans(9.5, color: AppColors.soft),
             ),
           ],
         ),
@@ -928,7 +915,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Text(
             '$icon $label',
             semanticsLabel: label,
-            style: AppText.sans(12, weight: 700, color: AppColors.ink800),
+            style: AppText.sans(12, weight: 700, color: AppColors.ink),
           ),
           for (final option in impactOptions)
             Pressable(
@@ -942,8 +929,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: selected == option.id
-                      ? AppColors.rose600
-                      : AppColors.paper200,
+                      ? AppColors.period.fill
+                      : AppColors.inset,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
@@ -953,8 +940,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     10,
                     weight: 800,
                     color: selected == option.id
-                        ? AppColors.onAccent
-                        : AppColors.ink500,
+                        ? AppColors.period.onFill
+                        : AppColors.soft,
                   ),
                 ),
               ),
@@ -1049,10 +1036,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     action: 'Build my map',
     onAction: _next,
     children: [
-      const _ArtPanel(
+      _ArtPanel(
         height: 140,
         orbit: Size(250, 110),
-        colors: [Color(0xFFE5F2EE), Color(0xFFE5DCF0)],
         child: Moonseed(scale: 0.93),
       ),
       _Question(
@@ -1102,26 +1088,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _Summary([
           (
             tag: paused ? 'Paused' : 'Learning',
-            color: paused ? AppColors.ink500 : AppColors.yellow600,
+            color: paused ? AppColors.soft : AppColors.body.text,
             title: pregnant ? 'Pregnancy' : 'Cycle & fertility',
             text: _draft.forecastSummary,
           ),
           (
             tag: 'Active',
-            color: AppColors.teal600,
+            color: AppColors.ink,
             title: 'Daily tracker',
             text:
                 '${_draft.trackingAreas.length} areas prioritized; all other signals remain available.',
           ),
-          const (
+          (
             tag: 'Cautious',
-            color: AppColors.purple500,
+            color: AppColors.mood.text,
             title: 'Pattern insights',
             text: 'Preliminary only after 2 complete cycles; stronger cards require at least 3.',
           ),
-          const (
+          (
             tag: 'Local',
-            color: AppColors.teal600,
+            color: AppColors.ink,
             title: 'Health profile',
             text: 'Stored in Selenya’s on-device database and editable from Settings.',
           ),
@@ -1219,7 +1205,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 anthropic
                     ? 'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.'
                     : 'Use a dedicated project key with a spending limit. Never paste a personal or reused secret into screenshots or chat.',
-                style: AppText.sans(11, color: AppColors.ink500, height: 1.5),
+                style: AppText.sans(11, color: AppColors.soft, height: 1.5),
               ),
             ],
           ),
@@ -1241,8 +1227,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xC7E5F2EE),
-          border: Border.all(color: const Color(0x1F2F8584)),
+          color: AppColors.inset,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -1255,7 +1241,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             Text(
               'Predictions can be wrong, especially with irregular cycles, hormonal contraception, postpartum changes, or limited data.',
-              style: AppText.sans(10, color: AppColors.ink500, height: 1.48),
+              style: AppText.sans(10, color: AppColors.soft, height: 1.48),
             ),
           ],
         ),
@@ -1265,7 +1251,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           liveRegion: true,
           child: Text(
             error,
-            style: AppText.sans(12, color: AppColors.red500, height: 1.45),
+            style: AppText.sans(12, color: AppColors.period.text, height: 1.45),
           ),
         ),
     ],
@@ -1287,12 +1273,10 @@ class _StepPage {
   final VoidCallback? onSkip;
 }
 
-BoxDecoration _panel(double radius, {Gradient? gradient}) => BoxDecoration(
-  color: gradient == null ? const Color(0xCCFFFDF9) : null,
-  gradient: gradient,
-  border: Border.all(color: AppColors.lineSoft),
+BoxDecoration _panel(double radius) => BoxDecoration(
+  color: AppColors.card,
+  border: Border.all(color: AppColors.line),
   borderRadius: BorderRadius.circular(radius),
-  boxShadow: AppShadows.card,
 );
 
 /// The paper background with thin circles at the edges.
@@ -1301,18 +1285,6 @@ class _Atmosphere extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => PaperBackground(
-    washes: const [
-      RadialGradient(
-        center: Alignment(1.04, -0.78),
-        radius: 0.7,
-        colors: [Color(0x4FF6B4BD), Color(0x00F6B4BD)],
-      ),
-      RadialGradient(
-        center: Alignment(-1.16, 0.72),
-        radius: 0.7,
-        colors: [Color(0x75CAE7E1), Color(0x00CAE7E1)],
-      ),
-    ],
     child: CustomPaint(painter: const _AtmospherePainter(), child: child),
   );
 }
@@ -1326,12 +1298,12 @@ class _AtmospherePainter extends CustomPainter {
       ..drawCircle(
         Offset(size.width + 6, size.height * 0.34),
         112,
-        line..color = const Color(0x13D64B68),
+        line..color = AppColors.line,
       )
       ..drawCircle(
         Offset(size.width + 2, size.height * 0.365),
         78,
-        line..color = const Color(0x122F8584),
+        line..color = AppColors.line,
       );
     paintDashedOval(
       canvas,
@@ -1353,9 +1325,9 @@ class _ShellBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-    decoration: const BoxDecoration(
-      color: Color(0xEBFBF7F0),
-      border: Border(bottom: BorderSide(color: AppColors.lineSoft)),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border(bottom: BorderSide(color: AppColors.line)),
     ),
     child: Column(
       spacing: 4,
@@ -1390,8 +1362,8 @@ class _ShellBar extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xB3FFFDF9),
-                              border: Border.all(color: AppColors.lineSoft),
+                              color: AppColors.card,
+                              border: Border.all(color: AppColors.line),
                               borderRadius: BorderRadius.circular(15),
                             ),
                             child: FittedBox(
@@ -1400,7 +1372,7 @@ class _ShellBar extends StatelessWidget {
                                 style: AppText.sans(
                                   11,
                                   weight: 800,
-                                  color: AppColors.ink500,
+                                  color: AppColors.soft,
                                   tracking: 0.02,
                                 ),
                               ),
@@ -1433,7 +1405,7 @@ class _Progress extends StatelessWidget {
     final style = AppText.sans(
       9,
       weight: 850,
-      color: AppColors.ink500,
+      color: AppColors.soft,
       tracking: 0.11,
     );
     return Semantics(
@@ -1445,7 +1417,7 @@ class _Progress extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(child: Text(chapter.toUpperCase(), style: style)),
+              Flexible(child: Text(chapter, style: style)),
               Text('$number OF $total', style: style),
             ],
           ),
@@ -1453,7 +1425,7 @@ class _Progress extends StatelessWidget {
             height: 4,
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: AppColors.lineSoft,
+              color: AppColors.line,
               borderRadius: BorderRadius.circular(99),
             ),
             child: AnimatedFractionallySizedBox(
@@ -1463,9 +1435,7 @@ class _Progress extends StatelessWidget {
               widthFactor: number / total,
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF28B75), AppColors.rose600],
-                  ),
+                  color: AppColors.period.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -1499,7 +1469,7 @@ class Moonseed extends StatelessWidget {
               child: Text(
                 '✦',
                 textScaler: TextScaler.noScaling,
-                style: AppText.sans(14, color: AppColors.yellow500),
+                style: AppText.sans(14, color: AppColors.body.fill),
               ),
             ),
           ],
@@ -1520,18 +1490,18 @@ class _OrbitPainter extends CustomPainter {
       ..drawOval(
         Rect.fromCenter(center: Offset.zero, width: 104, height: 72),
         Paint()
-          ..color = const Color(0x33D64B68)
+          ..color = AppColors.line
           ..style = PaintingStyle.stroke,
       )
       ..drawCircle(
         const Offset(42, 21),
         3.5,
-        Paint()..color = AppColors.rose500,
+        Paint()..color = AppColors.period.fill,
       )
       ..drawCircle(
         const Offset(-42, -21),
         2.5,
-        Paint()..color = AppColors.yellow500,
+        Paint()..color = AppColors.body.fill,
       )
       ..restore();
   }
@@ -1540,59 +1510,40 @@ class _OrbitPainter extends CustomPainter {
   bool shouldRepaint(_OrbitPainter old) => false;
 }
 
-/// A soft gradient panel with two orbits around its child.
+/// A tinted panel with two orbits around its child.
 class _ArtPanel extends StatelessWidget {
   const _ArtPanel({
     required this.height,
     required this.orbit,
     required this.child,
     this.radius = const BorderRadius.all(Radius.circular(27)),
-    this.colors = const [AppColors.teal100, AppColors.rose100],
+    this.fill,
     this.label,
     this.labelPill = false,
-    this.glow = false,
   });
   final double height;
   final Size orbit;
   final Widget child;
   final BorderRadius radius;
-  final List<Color> colors;
+  final Color? fill;
   final String? label;
   final bool labelPill;
-  final bool glow;
 
   @override
   Widget build(BuildContext context) => Container(
     constraints: BoxConstraints(minHeight: height),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: const Alignment(-0.7, -1),
-        end: const Alignment(0.7, 1),
-        colors: colors,
-      ),
-      border: Border.all(color: AppColors.lineSoft),
+      color: fill ?? AppColors.period.tint,
+      border: Border.all(color: AppColors.line),
       borderRadius: radius,
-      boxShadow: AppShadows.card,
     ),
     child: CustomPaint(
       painter: _PanelOrbits(orbit),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Container(
-            width: double.infinity,
-            height: height,
-            decoration: glow
-                ? const BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(0, -0.2),
-                      radius: 0.6,
-                      colors: [Color(0xEBFFFFFF), Color(0x00FFFFFF)],
-                    ),
-                  )
-                : null,
-          ),
+          SizedBox(width: double.infinity, height: height),
           child,
           if (label case final label?)
             Positioned(
@@ -1604,20 +1555,20 @@ class _ArtPanel extends StatelessWidget {
                     : null,
                 decoration: labelPill
                     ? BoxDecoration(
-                        color: const Color(0xC7FFFDF9),
-                        border: Border.all(color: const Color(0x1F2F8584)),
+                        color: AppColors.card,
+                        border: Border.all(color: AppColors.line),
                         borderRadius: BorderRadius.circular(99),
                       )
                     : null,
                 child: Text(
-                  label.toUpperCase(),
+                  label,
                   semanticsLabel: label,
                   textScaler: MediaQuery.textScalerOf(context)
                       .clamp(maxScaleFactor: 1.4),
                   style: AppText.sans(
                     8,
                     weight: 900,
-                    color: AppColors.teal700,
+                    color: AppColors.ink,
                     tracking: 0.08,
                   ),
                 ),
@@ -1636,7 +1587,7 @@ class _PanelOrbits extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = const Color(0x242F8584)
+      ..color = AppColors.line
       ..style = PaintingStyle.stroke;
     void turned(double degrees, void Function() draw) {
       canvas
@@ -1689,12 +1640,12 @@ class _Headline extends StatelessWidget {
     spacing: 8,
     children: [
       Text(
-        eyebrow.toUpperCase(),
+        eyebrow,
         semanticsLabel: eyebrow,
         style: AppText.sans(
           9,
           weight: 900,
-          color: AppColors.rose600,
+          color: AppColors.period.fill,
           tracking: 0.12,
           height: 1.2,
         ),
@@ -1712,7 +1663,7 @@ class _Headline extends StatelessWidget {
       if (body case final body?)
         Text(
           body,
-          style: AppText.sans(13, color: AppColors.ink650, height: 1.52),
+          style: AppText.sans(13, color: AppColors.soft, height: 1.52),
         ),
     ],
   );
@@ -1728,14 +1679,9 @@ class _Question extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFBE9E7), Color(0xFFF8F1E9)],
-      ),
-      border: Border.all(color: const Color(0x1AD64B68)),
+      color: AppColors.card,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(28),
-      boxShadow: AppShadows.card,
     ),
     child: CustomPaint(
       painter: const _CornerCircles(),
@@ -1756,12 +1702,12 @@ class _CornerCircles extends CustomPainter {
       ..drawCircle(
         Offset(size.width - 27, 13),
         89,
-        line..color = const Color(0x14D64B68),
+        line..color = AppColors.line,
       )
       ..drawCircle(
         Offset(size.width - 33, 17),
         51,
-        line..color = const Color(0x122F8584),
+        line..color = AppColors.line,
       );
   }
 
@@ -1790,14 +1736,9 @@ class _ChapterBand extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 132),
     padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.teal100, AppColors.rose100],
-      ),
-      border: Border.all(color: AppColors.lineSoft),
+      color: AppColors.card,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(27),
-      boxShadow: AppShadows.card,
     ),
     child: Row(
       spacing: 13,
@@ -1842,9 +1783,7 @@ class _Principles extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: index == 2
                       ? null
-                      : const Border(
-                          right: BorderSide(color: AppColors.lineSoft),
-                        ),
+                      : Border(right: BorderSide(color: AppColors.line)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1856,13 +1795,13 @@ class _Principles extends StatelessWidget {
                       style: AppText.sans(
                         10,
                         weight: 700,
-                        color: AppColors.ink800,
+                        color: AppColors.ink,
                       ),
                     ),
                     Text(
                       text,
                       textAlign: TextAlign.center,
-                      style: AppText.sans(9, color: AppColors.ink500),
+                      style: AppText.sans(9, color: AppColors.soft),
                     ),
                   ],
                 ),
@@ -1876,24 +1815,18 @@ class _Principles extends StatelessWidget {
 
 /// A tinted explanation. The caution version is yellow and has no icon.
 class _Note extends StatelessWidget {
-  const _Note({
-    this.title,
-    required this.text,
-    this.icon = 'i',
-    this.tone = AppColors.teal700,
-    this.fill = const Color(0xC2E5F2EE),
-  }) : caution = false;
+  const _Note({this.title, required this.text, this.icon = 'i'})
+    : caution = false;
   const _Note.caution({required this.title, required this.text})
     : icon = '',
-      tone = const Color(0xFF725D3B),
-      fill = const Color(0xD6FFF3D6),
       caution = true;
   final String? title;
   final String text;
   final String icon;
-  final Color tone;
-  final Color fill;
   final bool caution;
+
+  Color get tone => caution ? AppColors.body.text : AppColors.ink;
+  Color get fill => caution ? AppColors.body.tint : AppColors.inset;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1913,8 +1846,8 @@ class _Note extends StatelessWidget {
               width: 27,
               height: 27,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xB3FFFFFF),
+              decoration: BoxDecoration(
+                color: AppColors.card,
                 shape: BoxShape.circle,
               ),
               child: Text(
@@ -1931,9 +1864,9 @@ class _Note extends StatelessWidget {
                 if (title case final title?)
                   TextSpan(
                     text: '$title${caution ? '\n' : ' '}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.ink800,
+                      color: AppColors.ink,
                     ),
                   ),
                 TextSpan(text: text),
@@ -1941,7 +1874,7 @@ class _Note extends StatelessWidget {
             ),
             style: AppText.sans(
               11,
-              color: caution ? tone : AppColors.ink650,
+              color: caution ? tone : AppColors.soft,
               height: 1.48,
             ),
           ),
@@ -1978,7 +1911,7 @@ class _Summary extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  row.tag.toUpperCase(),
+                  row.tag,
                   semanticsLabel: row.tag,
                   textAlign: TextAlign.center,
                   textScaler: MediaQuery.textScalerOf(context)
@@ -1986,7 +1919,7 @@ class _Summary extends StatelessWidget {
                   style: AppText.sans(
                     8,
                     weight: 900,
-                    color: const Color(0xFFFFFFFF),
+                    color: AppColors.card,
                     tracking: 0.05,
                   ),
                 ),
@@ -2001,7 +1934,7 @@ class _Summary extends StatelessWidget {
                       row.text,
                       style: AppText.sans(
                         10,
-                        color: AppColors.ink500,
+                        color: AppColors.soft,
                         height: 1.45,
                       ),
                     ),
@@ -2030,12 +1963,9 @@ class _Consent extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: value ? const Color(0xE6E5F2EE) : const Color(0xCCFFFDF9),
-            border: Border.all(
-              color: value ? const Color(0x3D2F8584) : AppColors.lineMedium,
-            ),
+            color: value ? AppColors.inset : AppColors.card,
+            border: Border.all(color: value ? AppColors.line : AppColors.line),
             borderRadius: BorderRadius.circular(19),
-            boxShadow: AppShadows.card,
           ),
           child: Row(
             spacing: 11,
@@ -2046,18 +1976,14 @@ class _Consent extends StatelessWidget {
                   width: 23,
                   height: 23,
                   decoration: BoxDecoration(
-                    color: value ? AppColors.teal600 : const Color(0xFFFFFFFF),
+                    color: value ? AppColors.ink : AppColors.card,
                     border: Border.all(
-                      color: value ? AppColors.teal600 : AppColors.ink300,
+                      color: value ? AppColors.ink : AppColors.soft,
                     ),
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: value
-                      ? const Icon(
-                          Icons.check,
-                          size: 16,
-                          color: Color(0xFFFFFFFF),
-                        )
+                      ? Icon(Icons.check, size: 16, color: AppColors.card)
                       : null,
                 ),
               ),
@@ -2074,7 +2000,7 @@ class _Consent extends StatelessWidget {
                       'I understand Selenya provides educational estimates, not diagnosis or contraception.',
                       style: AppText.sans(
                         10,
-                        color: AppColors.ink500,
+                        color: AppColors.soft,
                         height: 1.45,
                       ),
                     ),
@@ -2123,7 +2049,7 @@ class _Options extends StatelessWidget {
   Widget _row(ObOption option, {required bool last}) {
     final selected = values.contains(option.id);
     final detail = selected ? selectedDetail ?? option.detail : null;
-    final ink = selected ? AppColors.onAccent : AppColors.ink800;
+    final ink = selected ? AppColors.period.onFill : AppColors.ink;
     return Pressable(
       onTap: () => onTap(option.id),
       scale: 1,
@@ -2136,16 +2062,10 @@ class _Options extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 62),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: selected
-                ? const [AppColors.rose600, Color(0xFFE56E78)]
-                : const [Color(0x00D64B68), Color(0x00E56E78)],
-          ),
+          color: selected ? AppColors.period.fill : null,
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: AppColors.lineSoft)),
+              : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           spacing: 11,
@@ -2156,7 +2076,9 @@ class _Options extends StatelessWidget {
                 height: 39,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? const Color(0x33FFFFFF) : AppColors.rose100,
+                  color: selected
+                      ? AppColors.card.withValues(alpha: 0.20)
+                      : AppColors.period.tint,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -2165,7 +2087,9 @@ class _Options extends StatelessWidget {
                   style: AppText.sans(
                     17,
                     weight: 800,
-                    color: selected ? AppColors.onAccent : AppColors.rose700,
+                    color: selected
+                        ? AppColors.period.onFill
+                        : AppColors.period.text,
                   ),
                 ),
               ),
@@ -2188,7 +2112,7 @@ class _Options extends StatelessWidget {
                       detail,
                       style: AppText.sans(
                         10,
-                        color: const Color(0xE6FFFAF7),
+                        color: AppColors.card,
                         height: 1.42,
                       ),
                     ),
@@ -2200,11 +2124,11 @@ class _Options extends StatelessWidget {
               height: 21,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? const Color(0xFFFFFAF7) : null,
-                border: Border.all(color: AppColors.lineMedium),
+                color: selected ? AppColors.card : null,
+                border: Border.all(color: AppColors.line),
               ),
               child: selected
-                  ? const Icon(Icons.check, size: 13, color: AppColors.rose600)
+                  ? Icon(Icons.check, size: 13, color: AppColors.period.fill)
                   : null,
             ),
           ],
@@ -2237,7 +2161,7 @@ class _AnswerChips extends StatelessWidget {
 
   Widget _chip(ObOption option) {
     final selected = values.contains(option.id);
-    final ink = selected ? AppColors.onAccent : AppColors.ink800;
+    final ink = selected ? AppColors.period.onFill : AppColors.ink;
     return Pressable(
       onTap: () => onChanged(
         single ? [option.id] : toggleAnswer(values, option.id, exclusive),
@@ -2253,20 +2177,9 @@ class _AnswerChips extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 42),
         padding: const EdgeInsets.fromLTRB(11, 7, 9, 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.rose600 : const Color(0xC7FFFDF9),
-          border: Border.all(
-            color: selected ? const Color(0x42B83E58) : AppColors.lineSoft,
-          ),
+          color: selected ? AppColors.period.fill : AppColors.card,
+          border: Border.all(color: selected ? AppColors.line : AppColors.line),
           borderRadius: BorderRadius.circular(99),
-          boxShadow: [
-            BoxShadow(
-              color: selected
-                  ? const Color(0x26BE3B57)
-                  : const Color(0x084B2D32),
-              offset: const Offset(0, 6),
-              blurRadius: 15,
-            ),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2279,7 +2192,9 @@ class _AnswerChips extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? const Color(0x33FFFFFF) : AppColors.rose100,
+                  color: selected
+                      ? AppColors.card.withValues(alpha: 0.20)
+                      : AppColors.period.tint,
                 ),
                 child: Text(
                   icon,
@@ -2287,7 +2202,9 @@ class _AnswerChips extends StatelessWidget {
                   style: AppText.sans(
                     12,
                     weight: 700,
-                    color: selected ? AppColors.onAccent : AppColors.rose700,
+                    color: selected
+                        ? AppColors.period.onFill
+                        : AppColors.period.text,
                   ),
                 ),
               ),
@@ -2304,14 +2221,14 @@ class _AnswerChips extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected
-                      ? const Color(0x57FFFFFF)
-                      : AppColors.lineMedium,
+                      ? AppColors.card.withValues(alpha: 0.34)
+                      : AppColors.line,
                 ),
               ),
               child: Icon(
                 selected ? Icons.check : Icons.add,
                 size: 12,
-                color: selected ? AppColors.onAccent : AppColors.ink500,
+                color: selected ? AppColors.period.onFill : AppColors.soft,
               ),
             ),
           ],
@@ -2335,8 +2252,8 @@ class _Segments extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: const Color(0x12523941),
-      border: Border.all(color: AppColors.lineSoft),
+      color: AppColors.line,
+      border: Border.all(color: AppColors.line),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
@@ -2351,7 +2268,7 @@ class _Segments extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 42),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: index == selected ? const Color(0xF5FFFDF9) : null,
+                  color: index == selected ? AppColors.card : null,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -2360,8 +2277,8 @@ class _Segments extends StatelessWidget {
                     13,
                     weight: 800,
                     color: index == selected
-                        ? AppColors.rose700
-                        : AppColors.ink500,
+                        ? AppColors.period.text
+                        : AppColors.soft,
                   ),
                 ),
               ),
@@ -2428,7 +2345,7 @@ class DateRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 50),
       padding: const EdgeInsets.only(left: 11),
       decoration: BoxDecoration(
-        color: const Color(0xB3F7F0E8),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -2451,7 +2368,7 @@ class DateRow extends StatelessWidget {
                       style: AppText.sans(
                         11,
                         weight: 800,
-                        color: AppColors.ink650,
+                        color: AppColors.soft,
                       ),
                     ),
                     Text(
@@ -2459,9 +2376,7 @@ class DateRow extends StatelessWidget {
                       style: AppText.sans(
                         12,
                         weight: 700,
-                        color: value.isEmpty
-                            ? AppColors.ink500
-                            : AppColors.ink900,
+                        color: value.isEmpty ? AppColors.soft : AppColors.ink,
                       ),
                     ),
                   ],
@@ -2475,9 +2390,9 @@ class DateRow extends StatelessWidget {
             Pressable(
               label: 'Clear $label',
               onTap: () => onChanged(''),
-              child: const SizedBox.square(
+              child: SizedBox.square(
                 dimension: 44,
-                child: Icon(Icons.close, size: 16, color: AppColors.ink500),
+                child: Icon(Icons.close, size: 16, color: AppColors.soft),
               ),
             ),
         ],
@@ -2529,11 +2444,11 @@ class _NumberCard extends StatelessWidget {
       children: [
         ExcludeSemantics(
           child: Text(
-            label.toUpperCase(),
+            label,
             style: AppText.sans(
               9,
               weight: 900,
-              color: AppColors.ink500,
+              color: AppColors.soft,
               tracking: 0.09,
             ),
           ),
@@ -2557,7 +2472,7 @@ class _NumberCard extends StatelessWidget {
             ExcludeSemantics(
               child: Text(
                 unit,
-                style: AppText.sans(11, weight: 800, color: AppColors.ink500),
+                style: AppText.sans(11, weight: 800, color: AppColors.soft),
               ),
             ),
           ],
@@ -2608,7 +2523,7 @@ class _BigNumber extends StatelessWidget {
           hintStyle: AppText.display(
             size,
             tracking: -0.05,
-            color: AppColors.ink300,
+            color: AppColors.soft,
           ),
           filled: false,
           isDense: true,

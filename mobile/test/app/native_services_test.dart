@@ -6,6 +6,8 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/domain/widget_snapshot.dart';
 import 'package:selenya/services/native_services.dart';
 
+import 'package:selenya/app/router.dart';
+
 import '../support/app.dart';
 
 class _Biometrics implements BiometricService {
@@ -105,9 +107,9 @@ void main() {
     try {
       await app.seed(settings: const {SK.onboarded: '1'});
       await app.start();
-      await app.tap(find.bySemanticsLabel('Settings').last);
-      // Those three rows, biometrics (none here) and partner sharing.
-      expect(find.text('Unavailable'), findsNWidgets(5));
+      await app.open(Routes.settings);
+      // Those three rows, biometrics (none here), partner sharing and reminders.
+      expect(find.text('Unavailable'), findsNWidgets(6));
       for (final row in [
         'Import period history from Apple Health',
         'Import other Apple Health data',
@@ -131,7 +133,7 @@ void main() {
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
     expect(widgets.shown, isNotNull);
-    await app.tap(find.text('Settings'));
+    await app.open(Routes.settings);
     await app.tester.ensureVisible(find.text('Delete all data'));
     await app.tap(find.text('Delete all data'));
     await app.tap(find.text('Delete everything'));

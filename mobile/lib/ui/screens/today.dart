@@ -91,7 +91,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       controller: widget.scroll,
       padding: EdgeInsets.only(
         top: 12 + MediaQuery.paddingOf(context).top,
-        bottom: 38,
+        bottom: 38 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,12 +115,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           else
             ..._cycle(model, inset),
           inset(
+            CtaButton(
+              'Articles and assistant',
+              tone: CtaTone.secondary,
+              onTap: () => context.push(Routes.insights),
+            ),
+          ),
+          inset(
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text(
                 disclaimerText,
                 textAlign: TextAlign.center,
-                style: AppText.sans(10.5, color: AppColors.ink500, height: 1.5),
+                style: AppText.sans(10.5, color: AppColors.soft, height: 1.5),
               ),
             ),
           ),
@@ -194,7 +201,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final signals = loggedSignals(model.log);
     void openDetail() => pregnancy != null
         ? context.push(Routes.pregnancy)
-        : context.go(Routes.settings);
+        : context.push(Routes.settings);
     return [
       if (pregnancy != null)
         TodayHero(
@@ -217,7 +224,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           AppCard(
             child: Text(
               'Add or check your pregnancy dating source in Settings to see pregnancy progress.',
-              style: AppText.sans(13, color: AppColors.ink650, height: 1.55),
+              style: AppText.sans(13, color: AppColors.soft, height: 1.55),
             ),
           ),
         ),
@@ -283,7 +290,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         Pressable(
           label: 'Open settings',
           scale: 0.94,
-          onTap: () => context.go(Routes.settings),
+          onTap: () => context.push(Routes.settings),
           child: const BrandTile(),
         ),
         Expanded(
@@ -292,12 +299,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               spacing: 4,
               children: [
                 Text(
-                  relative.toUpperCase(),
+                  relative,
                   semanticsLabel: relative,
                   style: AppText.sans(
                     9,
                     weight: 800,
-                    color: AppColors.ink500,
+                    color: AppColors.soft,
                     tracking: 0.12,
                     height: 1.08,
                   ),
@@ -307,7 +314,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   textAlign: TextAlign.center,
                   style: AppText.display(
                     19,
-                    color: AppColors.ink900,
+                    color: AppColors.ink,
                     tracking: -0.025,
                   ),
                 ),
@@ -318,20 +325,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         Pressable(
           label: 'Open calendar',
           scale: 0.94,
-          onTap: () => openCalendar(context),
+          onTap: () => context.go(Routes.calendar),
           child: Container(
             width: 42,
             height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xA6FFFDF9),
-              border: Border.all(color: AppColors.lineSoft),
+              color: AppColors.card,
+              border: Border.all(color: AppColors.line),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: const LineIcon(
+            child: LineIcon(
               IconPaths.calendar,
               strokeWidth: 1.5,
-              color: AppColors.ink800,
+              color: AppColors.ink,
             ),
           ),
         ),
@@ -398,7 +405,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   TextSpan(
                     text:
                         ' · ${_date == today ? 'Today' : formatShort(_date, _locale)}',
-                    style: const TextStyle(color: AppColors.ink500),
+                    style: TextStyle(color: AppColors.soft),
                   ),
                 ],
               ),
@@ -425,15 +432,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final mode = model.context.evidenceMode;
     final (ink, fill) = switch (mode) {
       PredictionEvidenceMode.suppressed => (
-        AppColors.rose700,
-        AppColors.rose100,
+        AppColors.period.text,
+        AppColors.period.tint,
       ),
       PredictionEvidenceMode.insufficient ||
       PredictionEvidenceMode.baselineCalendar => (
-        const Color(0xFF8C641F),
-        AppColors.yellow100,
+        AppColors.body.text,
+        AppColors.body.tint,
       ),
-      _ => (AppColors.teal700, AppColors.teal100),
+      _ => (AppColors.fertile.text, AppColors.fertile.tint),
     };
     final window = model.diagnostics.periodWindow;
     return Pressable(
@@ -442,16 +449,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: const Color(0xC2FFFDF9),
-          border: Border.all(color: AppColors.lineSoft),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(19),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0B4B2D32),
-              offset: Offset(0, 9),
-              blurRadius: 24,
-            ),
-          ],
         ),
         child: Row(
           spacing: 11,
@@ -483,12 +483,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 spacing: 2,
                 children: [
                   Text(
-                    'PREDICTION BASIS',
-                    semanticsLabel: 'Prediction basis',
+                    'Prediction basis',
                     style: AppText.sans(
                       8,
                       weight: 900,
-                      color: AppColors.ink500,
+                      color: AppColors.soft,
                       tracking: 0.1,
                     ),
                   ),
@@ -501,7 +500,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       reason.message,
                       style: AppText.sans(
                         8.5,
-                        color: AppColors.ink500,
+                        color: AppColors.soft,
                         height: 1.35,
                       ),
                     ),
@@ -513,7 +512,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         style: AppText.sans(
                           8,
                           weight: 750,
-                          color: AppColors.teal700,
+                          color: AppColors.fertile.text,
                           height: 1.35,
                         ),
                       ),
@@ -525,7 +524,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               child: Text(
                 '›',
                 textScaler: TextScaler.noScaling,
-                style: AppText.sans(24, color: AppColors.ink300),
+                style: AppText.sans(24, color: AppColors.soft),
               ),
             ),
           ],
@@ -535,11 +534,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   }
 
   Widget _lateCard(int daysLate) => AppCard(
-    gradient: const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xD6F1E7DC), Color(0xEBFFFDF9)],
-    ),
+    color: AppColors.card,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 13,
@@ -549,19 +544,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             width: 28,
             height: 28,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.paper200,
+              color: AppColors.inset,
             ),
             child: Text(
               'i',
               textScaler: TextScaler.noScaling,
-              style: AppText.display(
-                16,
-                color: AppColors.ink650,
-                tracking: 0,
-                style: FontStyle.italic,
-              ),
+              style: AppText.display(16, color: AppColors.soft, tracking: 0),
             ),
           ),
         ),
@@ -577,7 +567,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               Text(
                 'This date is $daysLate ${daysLate == 1 ? 'day' : 'days'} beyond the upper end of the displayed estimate. '
                 'Cycles shift for many reasons. If pregnancy is possible, follow your test instructions.',
-                style: AppText.sans(12, color: AppColors.ink500, height: 1.45),
+                style: AppText.sans(12, color: AppColors.soft, height: 1.45),
               ),
             ],
           ),
@@ -605,7 +595,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               ),
               Text(
                 'Calculated only from symptoms you chose to record',
-                style: AppText.sans(10, color: AppColors.ink500, height: 1.35),
+                style: AppText.sans(10, color: AppColors.soft, height: 1.35),
               ),
             ],
           ),
@@ -615,8 +605,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           height: 68,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.yellow100,
-            border: Border.all(color: const Color(0x33D49A2D)),
+            color: AppColors.body.tint,
+            border: Border.all(color: AppColors.line),
           ),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.2,
@@ -627,7 +617,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   '$score',
                   style: AppText.display(
                     29,
-                    color: const Color(0xFF74521A),
+                    color: AppColors.body.text,
                     tracking: 0,
                     height: 0.9,
                   ),
@@ -639,7 +629,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   style: AppText.sans(
                     7,
                     weight: 800,
-                    color: const Color(0xFF74521A),
+                    color: AppColors.body.text,
                     tracking: 0.1,
                   ),
                 ),
@@ -659,12 +649,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   }) => AppCard(
     onTap: onTap,
     padding: const EdgeInsets.all(20),
-    gradient: const RadialGradient(
-      center: Alignment(1, -1),
-      radius: 1,
-      colors: [Color(0xFFFDEDE8), Color(0xFFFFFEFB)],
-      stops: [0, 0.75],
-    ),
+    color: AppColors.card,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -675,7 +660,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           style: AppText.display(
             21,
             weight: 400,
-            color: AppColors.ink900,
+            color: AppColors.ink,
             tracking: 0,
             height: 1.2,
           ),
@@ -687,7 +672,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           style: AppText.sans(
             9,
             weight: 800,
-            color: AppColors.rose700,
+            color: AppColors.period.text,
             tracking: 0.08,
           ),
         ),
@@ -704,9 +689,18 @@ class _InsightTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, line) = switch (insight.tone) {
-      InsightTone.rose => (AppColors.rose100, const Color(0x4DD64B68)),
-      InsightTone.teal => (AppColors.teal100, const Color(0x4D2F8584)),
-      InsightTone.blue => (const Color(0xFFE5EAFF), const Color(0x4D5C70D0)),
+      InsightTone.rose => (
+        AppColors.period.tint,
+        AppColors.period.fill.withValues(alpha: 0.30),
+      ),
+      InsightTone.teal => (
+        AppColors.fertile.tint,
+        AppColors.fertile.fill.withValues(alpha: 0.30),
+      ),
+      InsightTone.blue => (
+        AppColors.card,
+        AppColors.mood.fill.withValues(alpha: 0.30),
+      ),
     };
     // Wider with large text, so words are not cut in the middle.
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
@@ -720,17 +714,10 @@ class _InsightTile extends StatelessWidget {
           color: fill,
           border: Border.all(color: line),
           borderRadius: BorderRadius.circular(22),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0E4B2D32),
-              offset: Offset(0, 9),
-              blurRadius: 22,
-            ),
-          ],
         ),
         child: Stack(
           children: [
-            const Positioned(
+            Positioned(
               top: -38,
               right: -32,
               child: SizedBox.square(
@@ -738,7 +725,7 @@ class _InsightTile extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0x4AFFFFFF),
+                    color: AppColors.card.withValues(alpha: 0.29),
                   ),
                 ),
               ),
@@ -751,12 +738,12 @@ class _InsightTile extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 22),
                     child: Text(
-                      insight.eyebrow.toUpperCase(),
+                      insight.eyebrow,
                       semanticsLabel: insight.eyebrow,
                       style: AppText.sans(
                         9,
                         weight: 850,
-                        color: AppColors.ink650,
+                        color: AppColors.soft,
                         tracking: 0.085,
                         height: 1.25,
                       ),
@@ -768,7 +755,7 @@ class _InsightTile extends StatelessWidget {
                     style: AppText.display(
                       20.6,
                       weight: 550,
-                      color: AppColors.ink900,
+                      color: AppColors.ink,
                       height: 1,
                     ),
                   ),
@@ -784,7 +771,7 @@ class _InsightTile extends StatelessWidget {
                           style: AppText.sans(
                             9.25,
                             weight: 600,
-                            color: AppColors.ink650,
+                            color: AppColors.soft,
                             height: 1.35,
                           ),
                         ),
@@ -794,9 +781,9 @@ class _InsightTile extends StatelessWidget {
                           width: 17,
                           height: 17,
                           alignment: Alignment.center,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0x5CFFFFFF),
+                            color: AppColors.card.withValues(alpha: 0.36),
                           ),
                           child: Text(
                             '›',
@@ -804,7 +791,7 @@ class _InsightTile extends StatelessWidget {
                             style: AppText.display(
                               14,
                               weight: 400,
-                              color: AppColors.ink650,
+                              color: AppColors.soft,
                               height: 1,
                             ),
                           ),
@@ -839,10 +826,10 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, ink) = primary
-        ? (AppColors.rose600, const Color(0xFFFFFFFF))
+        ? (AppColors.period.fill, AppColors.card)
         : recorded
-        ? (AppColors.teal100, AppColors.teal700)
-        : (const Color(0xC2FFFDF9), AppColors.ink500);
+        ? (AppColors.fertile.tint, AppColors.fertile.text)
+        : (AppColors.card, AppColors.soft);
     return Pressable(
       onTap: onTap,
       scale: 0.95,
@@ -861,18 +848,9 @@ class _QuickAction extends StatelessWidget {
                   color: fill,
                   border: Border.all(
                     color: primary
-                        ? const Color(0x57FFFFFF)
-                        : const Color(0xD1FFFFFF),
+                        ? AppColors.card.withValues(alpha: 0.34)
+                        : AppColors.card,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primary
-                          ? const Color(0x3DC9405E)
-                          : const Color(0x124B2D32),
-                      offset: const Offset(0, 12),
-                      blurRadius: 26,
-                    ),
-                  ],
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -897,8 +875,8 @@ class _QuickAction extends StatelessWidget {
                     height: 10,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.teal600,
-                      border: Border.all(color: AppColors.paper100, width: 3),
+                      color: AppColors.fertile.fill,
+                      border: Border.all(color: AppColors.page, width: 3),
                     ),
                   ),
                 ),
@@ -910,7 +888,7 @@ class _QuickAction extends StatelessWidget {
             style: AppText.sans(
               12,
               weight: 750,
-              color: AppColors.ink650,
+              color: AppColors.soft,
               height: 1.15,
             ),
           ),
@@ -927,8 +905,7 @@ class PartnerNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    color: const Color(0xFFFBF2E1),
-    borderColor: const Color(0x47D49A2D),
+    color: AppColors.card,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -939,7 +916,7 @@ class PartnerNotice extends StatelessWidget {
         ),
         Text(
           'Logging happens on their device. Partner sharing is not available in this version, so new entries from their device will not appear here.',
-          style: AppText.sans(14, color: AppColors.ink800, height: 1.4),
+          style: AppText.sans(14, color: AppColors.ink, height: 1.4),
         ),
       ],
     ),

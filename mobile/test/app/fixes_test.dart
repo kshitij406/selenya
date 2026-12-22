@@ -185,7 +185,8 @@ void main() {
     }
     await app.open(Routes.trackers);
     expect(find.text('Save tracker layout'), findsNothing);
-    await app.open(Routes.calendar);
+    app.container.read(routerProvider).go(Routes.calendar);
+    await app.settle();
     expect(find.text('Edit period dates'), findsNothing);
     await app.open(Routes.pregnancy);
     await app.tap(find.text('Checklist'));
@@ -196,7 +197,7 @@ void main() {
     await app.seed(settings: onboarded);
     await app.start();
     expect(app.device.hidden, isFalse);
-    await app.tap(find.text('Settings').last);
+    await app.open(Routes.settings);
     expect(find.textContaining('also blocks screenshots'), findsOneWidget);
     await app.tap(find.text('PIN lock'));
     await app.tester.enterText(find.byType(TextField).last, '1234');

@@ -173,7 +173,11 @@ class _LogSheetState extends ConsumerState<LogSheet> {
             liveRegion: true,
             child: Text(
               error,
-              style: AppText.sans(13, color: AppColors.red500, height: 1.45),
+              style: AppText.sans(
+                13,
+                color: AppColors.period.text,
+                height: 1.45,
+              ),
             ),
           ),
         CtaButton(
@@ -213,7 +217,6 @@ class _LogSheetState extends ConsumerState<LogSheet> {
       tinted: complete,
       trailing: AppChip(
         complete ? '✓ Complete' : 'Mark complete',
-        teal: true,
         selected: complete,
         onTap: () =>
             _edit(draft.copyWith({'checkInComplete': complete ? null : true})),
@@ -295,20 +298,15 @@ class _LogSheetState extends ConsumerState<LogSheet> {
       matchingOptions(_query, section, all, (name) => name);
 
   /// Single-choice chips for a text field of the log.
-  Widget _choices(
-    DailyLog draft,
-    String field,
-    List<TaxonomyOption> options, {
-    bool teal = false,
-  }) => _Chips([
-    for (final option in options)
-      AppChip(
-        option.label,
-        teal: teal,
-        selected: draft.json[field] == option.id,
-        onTap: () => _edit(toggleValue(draft, field, option.id)),
-      ),
-  ]);
+  Widget _choices(DailyLog draft, String field, List<TaxonomyOption> options) =>
+      _Chips([
+        for (final option in options)
+          AppChip(
+            option.label,
+            selected: draft.json[field] == option.id,
+            onTap: () => _edit(toggleValue(draft, field, option.id)),
+          ),
+      ]);
 
   Widget? _flow(DailyLog draft) {
     final options = _matching('Period flow', flows);
@@ -334,7 +332,6 @@ class _LogSheetState extends ConsumerState<LogSheet> {
           for (final name in names)
             AppChip(
               name,
-              icon: symptomIcon(name),
               selected: chosen.contains(name),
               onTap: () => _edit(toggleSymptom(draft, name)),
             ),
@@ -372,8 +369,8 @@ class _LogSheetState extends ConsumerState<LogSheet> {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border.all(color: AppColors.lineSoft),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(21),
       ),
       child: Column(
@@ -410,7 +407,6 @@ class _LogSheetState extends ConsumerState<LogSheet> {
           for (final name in names)
             AppChip(
               name,
-              icon: moodIcon(name),
               selected: draft.moods?.contains(name) ?? false,
               onTap: () =>
                   _edit(draft.copyWith({'moods': toggled(draft.moods, name)})),
@@ -496,7 +492,7 @@ class _LogSheetState extends ConsumerState<LogSheet> {
                 child: _choices(draft, 'opk', const [
                   TaxonomyOption(id: 'positive', label: 'Positive'),
                   TaxonomyOption(id: 'negative', label: 'Negative'),
-                ], teal: true),
+                ]),
               ),
           ]),
         if (tests.isNotEmpty)
@@ -529,7 +525,6 @@ class _LogSheetState extends ConsumerState<LogSheet> {
           for (final option in shown)
             AppChip(
               option.label,
-              teal: tone == 'teal',
               selected: selected.contains(option.id),
               onTap: () =>
                   _edit(toggleStructured(draft, field, options, option.id)),
@@ -556,7 +551,6 @@ class _LogSheetState extends ConsumerState<LogSheet> {
           for (final item in items)
             AppChip(
               item,
-              teal: group.tone == 'teal',
               selected: draft.events?.contains(item) ?? false,
               onTap: () => _edit(
                 draft.copyWith({'events': toggled(draft.events, item)}),
@@ -701,17 +695,7 @@ class _LogGroup extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     radius: 21,
     padding: const EdgeInsets.all(17),
-    gradient: tinted
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.teal100, Color(0xFFFFFEFB)],
-          )
-        : const RadialGradient(
-            center: Alignment(1.08, -1.08),
-            radius: 0.7,
-            colors: [Color(0xFFFDEEF0), Color(0xFFFFFEFB)],
-          ),
+    color: AppColors.card,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
@@ -745,20 +729,16 @@ class _ToneDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, ring) = switch (tone) {
-      'teal' => (AppColors.teal600, AppColors.teal100),
-      'sun' => (AppColors.yellow500, AppColors.yellow100),
-      'violet' => (AppColors.purple500, const Color(0x21856F9D)),
-      _ => (AppColors.rose500, AppColors.rose100),
+      'teal' => (AppColors.ink, AppColors.inset),
+      'sun' => (AppColors.body.fill, AppColors.body.tint),
+      'violet' => (AppColors.mood.text, AppColors.line),
+      _ => (AppColors.period.fill, AppColors.period.tint),
     };
     return Container(
       width: 9,
       height: 9,
       margin: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: fill,
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: ring, spreadRadius: 5)],
-      ),
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
     );
   }
 }
@@ -776,12 +756,12 @@ class _ImportBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.lineMedium),
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
         'Imported · ${_providerNames[provider] ?? provider}',
-        style: AppText.sans(10, weight: 650, color: AppColors.ink650),
+        style: AppText.sans(10, weight: 650, color: AppColors.soft),
       ),
     );
   }
@@ -804,12 +784,12 @@ class _Labelled extends StatelessWidget {
         runSpacing: 4,
         children: [
           Text(
-            label.toUpperCase(),
+            label,
             semanticsLabel: label,
             style: AppText.sans(
               10,
               weight: 800,
-              color: AppColors.ink650,
+              color: AppColors.soft,
               tracking: 0.07,
             ),
           ),

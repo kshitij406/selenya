@@ -169,7 +169,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
         children: [
           Positioned.fill(
             child: DesignPage(
-              bottomSpace: 112,
               children: [
                 PageHeader(
                   above: 'Test screen, made-up data',

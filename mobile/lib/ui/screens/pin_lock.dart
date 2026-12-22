@@ -189,10 +189,10 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: i < _entered.length
-                                  ? AppColors.rose500
+                                  ? AppColors.period.fill
                                   : null,
                               border: Border.all(
-                                color: AppColors.rose500,
+                                color: AppColors.period.fill,
                                 width: 1.5,
                               ),
                             ),
@@ -246,7 +246,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: AppText.sans(11, color: AppColors.red500, height: 1.45),
+      style: AppText.sans(11, color: AppColors.period.text, height: 1.45),
     ),
   );
 
@@ -269,15 +269,8 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.surfaceRaised,
-              border: Border.all(color: AppColors.lineSoft),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D4B2D32),
-                  offset: Offset(0, 8),
-                  blurRadius: 20,
-                ),
-              ],
+              color: AppColors.card,
+              border: Border.all(color: AppColors.line),
             ),
             child: Text(key, style: AppText.display(25, tracking: 0)),
           ),

@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-final _action = AppText.sans(14, weight: 700, color: AppColors.rose700);
+TextStyle get _action =>
+    AppText.sans(16, weight: 600, color: AppColors.period.text);
 
 /// Asks a yes/no question. Closing the dialog counts as no.
 Future<bool> confirmDialog(
@@ -24,7 +25,7 @@ Future<bool> confirmDialog(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: _action.copyWith(color: AppColors.ink650),
+              style: _action.copyWith(color: AppColors.soft),
             ),
           ),
           TextButton(
@@ -32,7 +33,7 @@ Future<bool> confirmDialog(
             child: Text(
               confirm,
               style: danger
-                  ? _action.copyWith(color: AppColors.red500)
+                  ? _action.copyWith(color: AppColors.period.text)
                   : _action,
             ),
           ),
@@ -153,7 +154,7 @@ class _PromptDialogState extends State<_PromptDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: Text('Cancel', style: _action.copyWith(color: AppColors.ink650)),
+        child: Text('Cancel', style: _action.copyWith(color: AppColors.soft)),
       ),
       TextButton(
         onPressed: _submit,

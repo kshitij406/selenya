@@ -11,14 +11,14 @@ class HeroStyle {
   const HeroStyle({
     required this.gradients,
     required this.shadow,
-    this.ink = AppColors.ink950,
+    this.ink,
     this.body,
     this.titleRange = (52, 76, 0.17),
     this.titleHeight = 1.02,
   });
   final List<Gradient> gradients;
   final Color shadow;
-  final Color ink;
+  final Color? ink;
   final Color? body;
 
   /// Smallest and largest title size, and its share of the screen width.
@@ -34,63 +34,67 @@ class HeroStyle {
         colors: [color, color.withValues(alpha: 0)],
       );
 
-  static final _teal = HeroStyle(
+  static HeroStyle get _teal => HeroStyle(
     gradients: [
-      const LinearGradient(
+      LinearGradient(
         begin: Alignment(-0.5, -1),
         end: Alignment(0.5, 1),
-        colors: [Color(0xFFD4F3EF), Color(0xFF77CFCE), Color(0xFF48AEB5)],
+        colors: [
+          AppColors.fertile.tint,
+          AppColors.fertile.fill,
+          AppColors.fertile.fill,
+        ],
         stops: [0, 0.58, 1],
       ),
-      _glow(0.26, 0.12, const Color(0xA3FFFFFF), 0.5),
+      _glow(0.26, 0.12, AppColors.card, 0.5),
     ],
-    shadow: const Color(0x80B3425B),
+    shadow: AppColors.period.fill,
   );
 
   static HeroStyle _rose({required bool sentence}) => HeroStyle(
     gradients: [
-      const LinearGradient(
+      LinearGradient(
         begin: Alignment(-0.6, -1),
         end: Alignment(0.6, 1),
-        colors: [Color(0xFFFFF1EC), Color(0xFFF5C6C1), Color(0xFFECA19F)],
+        colors: [AppColors.card, AppColors.period.tint, AppColors.period.fill],
         stops: [0, 0.62, 1],
       ),
-      _glow(0.74, 0.18, const Color(0xBFFFFFFF), 0.4),
+      _glow(0.74, 0.18, AppColors.card, 0.4),
     ],
-    shadow: const Color(0x80B3425B),
-    titleRange: sentence ? _sentence : (52, 76, 0.17),
+    shadow: AppColors.period.fill,
+    titleRange: sentence ? _sentence : const (52, 76, 0.17),
     titleHeight: sentence ? 1.1 : 1.02,
   );
 
-  static final _peri = HeroStyle(
+  static HeroStyle get _peri => HeroStyle(
     gradients: [
-      const LinearGradient(
+      LinearGradient(
         begin: Alignment(-0.5, -1),
         end: Alignment(0.5, 1),
-        colors: [Color(0xFF65356F), Color(0xFF4F1F60), Color(0xFF391440)],
+        colors: [AppColors.ink, AppColors.ink, AppColors.ink],
         stops: [0, 0.66, 1],
       ),
-      _glow(0.16, 0.11, const Color(0x4DF2B7D4), 0.5),
-      _glow(0.88, 0.78, const Color(0x47D7A95B), 0.55),
+      _glow(0.16, 0.11, AppColors.period.tint, 0.5),
+      _glow(0.88, 0.78, AppColors.line, 0.55),
     ],
-    shadow: const Color(0x8043144C),
-    ink: const Color(0xFFFFF9FC),
+    shadow: AppColors.ink,
+    ink: AppColors.card,
     titleRange: _sentence,
     titleHeight: 1.1,
   );
 
-  static final pregnancy = HeroStyle(
+  static HeroStyle get pregnancy => HeroStyle(
     gradients: [
-      const LinearGradient(
+      LinearGradient(
         begin: Alignment(-0.5, -1),
         end: Alignment(0.5, 1),
-        colors: [Color(0xFFFFE6D4), Color(0xFFF8C59F), Color(0xFFECA978)],
+        colors: [AppColors.body.tint, AppColors.body.fill, AppColors.body.fill],
         stops: [0, 0.65, 1],
       ),
-      _glow(0.5, 0.25, const Color(0xB8FFFFFF), 0.45),
+      _glow(0.5, 0.25, AppColors.card, 0.45),
     ],
-    shadow: const Color(0x80A24B29),
-    body: const Color(0xFF795040),
+    shadow: AppColors.body.text,
+    body: AppColors.body.text,
     titleRange: (34, 44, 0.095),
     titleHeight: 1.02,
   );
@@ -137,17 +141,7 @@ class TodayHero extends StatelessWidget {
     final eyebrowStyle = AppText.sans(15, weight: 700, color: style.ink);
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: style.shadow,
-            offset: const Offset(0, 22),
-            blurRadius: 40,
-            spreadRadius: -26,
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(borderRadius: radius),
       child: ClipRRect(
         borderRadius: radius,
         child: Stack(
@@ -211,7 +205,9 @@ class TodayHero extends StatelessWidget {
                                 12,
                                 color:
                                     style.body ??
-                                    style.ink.withValues(alpha: 0.72),
+                                    (style.ink ?? AppColors.ink).withValues(
+                                      alpha: 0.72,
+                                    ),
                                 height: 1.45,
                               ),
                             ),
@@ -242,7 +238,7 @@ class TodayHero extends StatelessWidget {
   }
 
   Widget _action() {
-    final color = style.ink.withValues(alpha: 0.75);
+    final color = (style.ink ?? AppColors.ink).withValues(alpha: 0.75);
     return Pressable(
       onTap: onAction,
       label: action,
@@ -251,7 +247,7 @@ class TodayHero extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0x6BFFFDF9),
+          color: AppColors.card.withValues(alpha: 0.42),
           borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
@@ -269,9 +265,9 @@ class TodayHero extends StatelessWidget {
               width: 22,
               height: 22,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xBFFFFDF9),
+                color: AppColors.card,
               ),
               child: Text(
                 '›',
@@ -279,7 +275,7 @@ class TodayHero extends StatelessWidget {
                 style: AppText.display(
                   17,
                   weight: 650,
-                  color: AppColors.ink800,
+                  color: AppColors.ink,
                   height: 1,
                 ),
               ),
@@ -305,11 +301,11 @@ class _HeroLines extends CustomPainter {
         size.width * 1.36,
         size.height * 0.5,
       ),
-      Paint()..color = const Color(0x2EFFFCF8),
+      Paint()..color = AppColors.card.withValues(alpha: 0.18),
     );
     if (!circles) return;
     final line = Paint()
-      ..color = const Color(0x1F4E2D38)
+      ..color = AppColors.line
       ..style = PaintingStyle.stroke;
     canvas.drawCircle(const Offset(93, 100), 135, line);
     paintDashedOval(
@@ -331,11 +327,14 @@ class _HeroLines extends CustomPainter {
       bottomRight: const Radius.elliptical(21, 39),
     );
     canvas
-      ..drawRRect(shape, Paint()..color = const Color(0x47FFFFFF))
+      ..drawRRect(
+        shape,
+        Paint()..color = AppColors.card.withValues(alpha: 0.28),
+      )
       ..drawRRect(
         shape,
         Paint()
-          ..color = const Color(0x73FFFFFF)
+          ..color = AppColors.card.withValues(alpha: 0.45)
           ..style = PaintingStyle.stroke,
       )
       ..restore();
@@ -369,7 +368,7 @@ class _GrowthPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = const Color(0x248F492E)
+      ..color = AppColors.line
       ..style = PaintingStyle.stroke;
     void turned(Offset centre, double degrees, void Function() draw) {
       canvas
@@ -399,7 +398,7 @@ class _GrowthPainter extends CustomPainter {
         ..drawOval(
           body.shift(const Offset(0, 14)),
           Paint()
-            ..color = const Color(0x2E6F3022)
+            ..color = AppColors.line
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
         )
         ..drawArc(
@@ -408,26 +407,26 @@ class _GrowthPainter extends CustomPainter {
           2.6,
           false,
           Paint()
-            ..color = const Color(0xC7954833)
+            ..color = AppColors.period.text
             ..style = PaintingStyle.stroke
             ..strokeWidth = 8,
         )
         ..drawOval(
           body,
           Paint()
-            ..shader = const LinearGradient(
+            ..shader = LinearGradient(
               begin: Alignment(-0.6, -1),
               end: Alignment(0.6, 1),
-              colors: [Color(0xFFD7825F), Color(0xFFA9533E)],
+              colors: [AppColors.body.fill, AppColors.period.fill],
             ).createShader(body),
         )
         ..drawOval(
           body,
           Paint()
-            ..shader = const RadialGradient(
+            ..shader = RadialGradient(
               center: Alignment(-0.26, -0.46),
               radius: 0.45,
-              colors: [Color(0x9EFFFFFF), Color(0x00FFFFFF)],
+              colors: [AppColors.card, AppColors.clear],
             ).createShader(body),
         );
     });

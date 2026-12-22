@@ -494,7 +494,7 @@ class _MethodNote extends StatelessWidget {
     padding: const EdgeInsets.only(top: 13),
     child: Text(
       text,
-      style: AppText.sans(10, color: const Color(0xFF85727B), height: 1.46),
+      style: AppText.sans(10, color: AppColors.soft, height: 1.46),
     ),
   );
 }
@@ -539,12 +539,8 @@ class _Episodes extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(5, 11, 5, 9),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment(-0.4, -1),
-            end: Alignment(0.4, 1),
-            colors: [Color(0xFFFFF8F7), Color(0xFFFFEDEF)],
-          ),
-          border: Border.all(color: const Color(0x1ACE5B77)),
+          color: AppColors.card,
+          border: Border.all(color: AppColors.line),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(18),
             topRight: Radius.circular(18),
@@ -561,7 +557,7 @@ class _Episodes extends StatelessWidget {
               style: AppText.display(
                 17,
                 weight: 700,
-                color: const Color(0xFF49323C),
+                color: AppColors.ink,
                 height: 1,
               ),
             ),
@@ -569,7 +565,7 @@ class _Episodes extends StatelessWidget {
               formatShort(episode.start),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.sans(8, color: const Color(0xFF9B7F89)),
+              style: AppText.sans(8, color: AppColors.soft),
             ),
           ],
         ),
@@ -598,17 +594,17 @@ class _DropPainter extends CustomPainter {
       bottomLeft: Radius.elliptical(w * 0.38, h * 0.28),
     );
     final color = switch (flow) {
-      'medium' => const Color(0xFFEC6F89),
-      'heavy' => const Color(0xFFC84263),
-      'clots' => const Color(0xFFBD3B60),
-      _ => const Color(0xFFF29AAA),
+      'medium' => AppColors.period.fill,
+      'heavy' => AppColors.period.fill,
+      'clots' => AppColors.period.fill,
+      _ => AppColors.period.fill,
     };
     canvas.drawRRect(shape, Paint()..color = color);
     if (flow == 'clots') {
       canvas.drawCircle(
         Offset(w * 0.35, h * 0.38),
         w * 0.2,
-        Paint()..color = const Color(0xFF8D2F4D),
+        Paint()..color = AppColors.period.text,
       );
     }
   }
@@ -634,7 +630,7 @@ class _PatternCard extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
             decoration: BoxDecoration(
-              color: const Color(0xDBFFFFFF),
+              color: AppColors.card,
               border: Border.all(color: HealthColors.line),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(22),
@@ -671,7 +667,7 @@ class _PatternCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        pattern.confidence.name.toUpperCase(),
+                        pattern.confidence.name,
                         semanticsLabel: pattern.confidence.name,
                         style: AppText.sans(
                           9,
@@ -688,7 +684,7 @@ class _PatternCard extends StatelessWidget {
                 if (open) ...[
                   const SizedBox(height: 8),
                   CustomPaint(
-                    painter: const DashedPainter(HealthColors.line),
+                    painter: DashedPainter(HealthColors.line),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Text.rich(
@@ -729,7 +725,7 @@ class _PhaseRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: Color(0x1434272E))),
+              : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           spacing: 12,
@@ -741,17 +737,13 @@ class _PhaseRow extends StatelessWidget {
                 children: [
                   Text(
                     summary.signal,
-                    style: AppText.sans(
-                      12,
-                      weight: 700,
-                      color: const Color(0xFF3D3036),
-                    ),
+                    style: AppText.sans(12, weight: 700, color: AppColors.ink),
                   ),
                   Text(
                     '${phase[0].toUpperCase()}${phase.substring(1)} · '
                     '${summary.cyclesObserved} Cycles',
                     semanticsLabel: '$phase · ${summary.cyclesObserved} cycles',
-                    style: AppText.sans(9, color: const Color(0xFF937C86)),
+                    style: AppText.sans(9, color: AppColors.soft),
                   ),
                 ],
               ),
@@ -760,7 +752,7 @@ class _PhaseRow extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 48),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFE3F2EF),
+                color: AppColors.fertile.tint,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -769,7 +761,7 @@ class _PhaseRow extends StatelessWidget {
                 style: AppText.sans(
                   10,
                   weight: 800,
-                  color: const Color(0xFF2C746A),
+                  color: AppColors.fertile.text,
                 ),
               ),
             ),

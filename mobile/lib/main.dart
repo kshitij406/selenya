@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
-import 'ui/theme.dart';
+import 'ui/design/tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   _keepRecordsOutOfTheLog();
-  registerFontLicences();
+  registerDesignFontLicences();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const ProviderScope(child: SelenyaApp()));
 }

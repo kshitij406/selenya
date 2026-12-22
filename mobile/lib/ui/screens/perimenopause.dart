@@ -210,91 +210,54 @@ class _Hero extends StatelessWidget {
     Widget badge(String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0x17FFFFFF),
-        border: Border.all(color: const Color(0x1FFFFFFF)),
+        color: AppColors.card.withValues(alpha: 0.09),
+        border: Border.all(color: AppColors.card.withValues(alpha: 0.12)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         text,
-        style: AppText.sans(9, weight: 750, color: const Color(0xE0FFF9FD)),
+        style: AppText.sans(9, weight: 750, color: AppColors.card),
       ),
     );
 
     return Container(
       constraints: const BoxConstraints(minHeight: 238),
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment(-0.5, -1),
-          end: Alignment(0.5, 1),
-          colors: [Color(0xFF642B70), Color(0xFF4D175C), Color(0xFF35103F)],
-          stops: [0, 0.67, 1],
-        ),
-        borderRadius: _radius,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x333D1546),
-            offset: Offset(0, 22),
-            blurRadius: 48,
-          ),
-        ],
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.84, -0.78),
-            radius: 0.46,
-            colors: [Color(0x4DEAAACA), Color(0x00EAAACA)],
-          ),
-        ),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(-0.74, 0.84),
-              radius: 0.42,
-              colors: [Color(0x33D3A34F), Color(0x00D3A34F)],
-            ),
-          ),
-          child: CustomPaint(
-            painter: const _Orbit(),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: _radius),
+      child: CustomPaint(
+        painter: const _Orbit(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HealthKicker('Past 28 days', color: AppColors.period.tint),
+              const SizedBox(height: 7),
+              HealthDisplay(
+                'Your monthly symptom snapshot',
+                color: AppColors.card,
+              ),
+              const SizedBox(height: 14),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.textScalerOf(context).scale(270),
+                ),
+                child: Text(
+                  'Check in over time to see how often temperature, sleep, '
+                  'focus, mood, and body changes appear in your own log.',
+                  style: AppText.sans(12, color: AppColors.card, height: 1.48),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  const HealthKicker('Past 28 days', color: Color(0xFFF0B5D1)),
-                  const SizedBox(height: 7),
-                  const HealthDisplay(
-                    'Your monthly symptom snapshot',
-                    color: Color(0xFFFFF9FD),
-                  ),
-                  const SizedBox(height: 14),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.textScalerOf(context).scale(270),
-                    ),
-                    child: Text(
-                      'Check in over time to see how often temperature, sleep, '
-                      'focus, mood, and body changes appear in your own log.',
-                      style: AppText.sans(
-                        12,
-                        color: const Color(0xCCFFF9FD),
-                        height: 1.48,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      badge('Private on-device summary'),
-                      badge('Not a diagnosis'),
-                    ],
-                  ),
+                  badge('Private on-device summary'),
+                  badge('Not a diagnosis'),
                 ],
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -310,7 +273,7 @@ class _Orbit extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..color = const Color(0x21FFFFFF);
+      ..color = AppColors.card.withValues(alpha: 0.13);
     canvas.drawCircle(Offset(size.width - 51, 48), 92.5, ring);
     final dashed = Rect.fromCircle(
       center: Offset(size.width - 44, 50),
@@ -335,7 +298,7 @@ class _Orbit extends CustomPainter {
           topLeft: const Radius.elliptical(35, 54),
           bottomRight: const Radius.elliptical(35, 54),
         ),
-        Paint()..color = const Color(0x2EEFB5D1),
+        Paint()..color = AppColors.period.tint,
       );
   }
 
@@ -392,8 +355,8 @@ class _Snapshot extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 72, minHeight: 72),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8E9F3),
-                  border: Border.all(color: const Color(0x1A5B2365)),
+                  color: AppColors.card,
+                  border: Border.all(color: AppColors.line),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
@@ -401,7 +364,7 @@ class _Snapshot extends StatelessWidget {
                   children: [
                     Text(
                       '${current.score}',
-                      style: healthTitle(29, color: const Color(0xFF5B2365)),
+                      style: healthTitle(29, color: AppColors.ink),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -409,7 +372,7 @@ class _Snapshot extends StatelessWidget {
                       style: AppText.sans(
                         8,
                         weight: 800,
-                        color: const Color(0xFF5B2365),
+                        color: AppColors.ink,
                         tracking: 0.08,
                       ),
                     ),
@@ -432,7 +395,7 @@ class _Snapshot extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8F3F7),
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(13),
           ),
           child: Row(
@@ -441,21 +404,13 @@ class _Snapshot extends StatelessWidget {
               ExcludeSemantics(
                 child: Text(
                   '↗',
-                  style: AppText.sans(
-                    11,
-                    weight: 800,
-                    color: const Color(0xFF76377F),
-                  ),
+                  style: AppText.sans(11, weight: 800, color: AppColors.ink),
                 ),
               ),
               Expanded(
                 child: Text(
                   _trendLabel(summary.trend),
-                  style: AppText.sans(
-                    11,
-                    color: const Color(0xFF5F5160),
-                    height: 1.4,
-                  ),
+                  style: AppText.sans(11, color: AppColors.ink, height: 1.4),
                 ),
               ),
             ],
@@ -489,7 +444,7 @@ class _SymptomRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: HealthColors.line)),
+            : Border(bottom: BorderSide(color: HealthColors.line)),
       ),
       child: Row(
         spacing: 10,
@@ -500,14 +455,18 @@ class _SymptomRow extends StatelessWidget {
               height: 19,
               margin: const EdgeInsets.only(right: 5),
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFA95A99),
+              decoration: BoxDecoration(
+                color: AppColors.mood.fill,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 '✓',
                 textScaler: TextScaler.noScaling,
-                style: AppText.sans(10, weight: 800, color: Colors.white),
+                style: AppText.sans(
+                  10,
+                  weight: 800,
+                  color: AppColors.mood.onFill,
+                ),
               ),
             ),
           ),
@@ -532,10 +491,7 @@ class _SymptomRow extends StatelessWidget {
             ),
           ),
           ExcludeSemantics(
-            child: Text(
-              '›',
-              style: AppText.sans(19, color: const Color(0xFFB6A8B2)),
-            ),
+            child: Text('›', style: AppText.sans(19, color: AppColors.soft)),
           ),
         ],
       ),
@@ -600,7 +556,7 @@ class _Observation extends StatelessWidget {
     decoration: BoxDecoration(
       border: last
           ? null
-          : const Border(bottom: BorderSide(color: HealthColors.line)),
+          : Border(bottom: BorderSide(color: HealthColors.line)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +565,7 @@ class _Observation extends StatelessWidget {
           TextSpan(
             children: [
               if (observation.worthDiscussing)
-                const TextSpan(
+                TextSpan(
                   text: '•  ',
                   semanticsLabel: '',
                   style: TextStyle(color: HealthColors.coral),

@@ -13,7 +13,7 @@ void main() {
 
     for (final text in [
       'Trying to conceive',
-      'WEDNESDAY, JULY 15',
+      'Wednesday, July 15',
       'More data needed.',
       'Selenya needs enough cycle history to estimate an ovulation window.',
       'More cycle history needed',
@@ -64,7 +64,7 @@ void main() {
     }
     // Sex days, BBT readings and ovulation tests are each 1.
     expect(find.text('1'), findsNWidgets(3));
-    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Jul 15, today, estimated ovulation'),
       findsOneWidget,

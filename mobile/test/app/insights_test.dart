@@ -12,7 +12,7 @@ const _phases = 'The four phases of your cycle, in plain words';
 
 Future<void> _openInsights(TestApp app) async {
   await app.start();
-  await app.tap(find.text('Insights').last);
+  await app.open(Routes.insights);
 }
 
 Future<List<Object?>> _saved(TestApp app) async => [
@@ -36,9 +36,9 @@ void main() {
     await _openInsights(app);
 
     expect(find.text('Read, ask, notice'), findsOneWidget);
-    expect(find.text('CHOSEN FOR YOUR FOCUS'), findsOneWidget);
+    expect(find.text('Chosen for your focus'), findsOneWidget);
     for (var i = 2; i <= 6; i++) {
-      expect(find.text('COLLECTION 0$i'), findsOneWidget);
+      expect(find.text('Collection 0$i'), findsOneWidget);
     }
     for (final article in articles) {
       expect(find.text(article.title), findsOneWidget);
@@ -76,8 +76,8 @@ void main() {
     // Only found in the body of the cramps and cycle articles.
     await _search(app, '  OVULATION ');
     expect(find.text('Results for “OVULATION”'), findsOneWidget);
-    expect(find.text('CYCLE BASICS · 3 MIN READ'), findsOneWidget);
-    expect(find.text('COLLECTION 02'), findsNothing);
+    expect(find.text('Cycle basics · 3 min read'), findsOneWidget);
+    expect(find.text('Collection 02'), findsNothing);
 
     await _search(app, 'zzzz');
     expect(find.text('Nothing matched yet'), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
     );
 
     await app.tap(find.bySemanticsLabel('Clear article search'));
-    expect(find.text('CHOSEN FOR YOUR FOCUS'), findsOneWidget);
+    expect(find.text('Chosen for your focus'), findsOneWidget);
     expect(find.bySemanticsLabel('Clear article search'), findsNothing);
   });
 
@@ -130,7 +130,7 @@ void main() {
   testApp('both screens fit at double text size', (app) async {
     await app.seed(settings: onboarded);
     await app.start(textScale: 2);
-    await app.tap(find.text('Insights').last);
+    await app.open(Routes.insights);
     expect(app.tester.takeException(), isNull);
     await _search(app, 'cycle');
     expect(app.tester.takeException(), isNull);

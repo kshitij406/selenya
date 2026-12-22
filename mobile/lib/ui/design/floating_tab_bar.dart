@@ -18,6 +18,36 @@ enum MainTab {
   final Glyph glyph;
 }
 
+/// The three tabs' page with the bar floating over it. The bar's height counts
+/// as bottom padding, so a page ends above it.
+class TabFrame extends StatelessWidget {
+  const TabFrame({
+    super.key,
+    required this.active,
+    required this.onSelect,
+    required this.onLog,
+    required this.child,
+    this.logLabel = 'Log today',
+  });
+  final MainTab active;
+  final ValueChanged<MainTab> onSelect;
+  final VoidCallback onLog;
+  final String logLabel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    extendBody: true,
+    body: child,
+    bottomNavigationBar: FloatingTabBar(
+      active: active,
+      onSelect: onSelect,
+      onLog: onLog,
+      logLabel: logLabel,
+    ),
+  );
+}
+
 /// The bar that floats over the page, with the round button for logging.
 class FloatingTabBar extends StatelessWidget {
   const FloatingTabBar({

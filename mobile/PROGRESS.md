@@ -205,7 +205,7 @@ over it, and it opened the database key the original had saved. Emulator only, b
 
 - `lib/ui/theme.dart`: colours, shadows, radii, motion, text styles, input and dialog themes. `lib/ui/components/`: page and overlay
   frames, card, buttons, chips, fields, setting rows, sheet, tab bar, date strip, safety banner, brand mark, startup error.
-- Newsreader and Figtree are bundled from the Google Fonts repository with their OFL licences, which also appear on the licence
+- Inter and Nunito are bundled from the Google Fonts repository with their OFL licences, which also appear on the licence
   page. The original names these fonts but never loads them, so it shows the system serif and sans instead.
 - Rules used by one screen only stay with that screen. `app.css` holds several overridden versions of the same rules, so
   sizes are taken from the running app.

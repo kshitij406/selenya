@@ -14,7 +14,6 @@ import '../screens/today.dart' show disclaimerText;
 import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
-import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'safety_check.dart';
 import 'summary_model.dart';
@@ -29,7 +28,7 @@ class SummaryScreen extends StatefulWidget {
     required this.onTogglePeriod,
     required this.onLog,
     required this.onSettings,
-    required this.onTab,
+    this.scroll,
     required this.onOpen,
     required this.onSafetyCheck,
     this.partnerLabel,
@@ -40,7 +39,7 @@ class SummaryScreen extends StatefulWidget {
   final VoidCallback onTogglePeriod;
   final ValueChanged<ISODate> onLog;
   final VoidCallback onSettings;
-  final ValueChanged<MainTab> onTab;
+  final ScrollController? scroll;
 
   /// Opens another page of the app, by its route.
   final ValueChanged<String> onOpen;
@@ -77,71 +76,51 @@ class _SummaryScreenState extends State<SummaryScreen> {
   String _short(ISODate date) => formatShort(date, _locale);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Stack(
-      children: [
-        Positioned.fill(
-          child: DesignPage(
-            bottomSpace: 112,
-            children: [
-              PageHeader(
-                above: DateFormat.MMMMEEEEd(_locale)
-                    .format(dateOf(_model.today)),
-                title: 'Summary',
-                trailing: RoundButton(
-                  glyph: Glyphs.settings,
-                  label: 'Settings',
-                  color: Palette.of(context).card,
-                  onTap: widget.onSettings,
-                ),
-              ),
-              if (widget.partnerLabel case final label?) partnerNotice(label),
-              if (_model.model.safety.urgency != SafetyUrgency.none)
-                SafetyNotice(_model.model.safety),
-              if (_model.ended case final ended?)
-                ...pregnancyEndedCards(
-                  ended,
-                  onSafetyCheck: widget.onSafetyCheck,
-                  onLog: () => widget.onLog(_model.today),
-                  onSettings: widget.onSettings,
-                )
-              else ...[
-                if (_goal == 'pregnancy')
-                  ...pregnancyCards(
-                    context,
-                    _model,
-                    readOnly: _readOnly,
-                    onOpen: widget.onOpen,
-                    onLog: () => widget.onLog(_model.today),
-                    onSettings: widget.onSettings,
-                  )
-                else
-                  ..._cycleCards(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    disclaimerText,
-                    textAlign: TextAlign.center,
-                    style: TypeScale.caption.copyWith(
-                      color: Palette.of(context).soft,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+  Widget build(BuildContext context) => DesignPage(
+    scroll: widget.scroll,
+    children: [
+      PageHeader(
+        above: DateFormat.MMMMEEEEd(_locale).format(dateOf(_model.today)),
+        title: 'Summary',
+        trailing: RoundButton(
+          glyph: Glyphs.settings,
+          label: 'Settings',
+          color: Palette.of(context).card,
+          onTap: widget.onSettings,
         ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: FloatingTabBar(
-            active: MainTab.summary,
-            logLabel: _readOnly ? 'See today’s log' : 'Log today',
-            onSelect: widget.onTab,
+      ),
+      if (widget.partnerLabel case final label?) partnerNotice(label),
+      if (_model.model.safety.urgency != SafetyUrgency.none)
+        SafetyNotice(_model.model.safety),
+      if (_model.ended case final ended?)
+        ...pregnancyEndedCards(
+          ended,
+          onSafetyCheck: widget.onSafetyCheck,
+          onLog: () => widget.onLog(_model.today),
+          onSettings: widget.onSettings,
+        )
+      else ...[
+        if (_goal == 'pregnancy')
+          ...pregnancyCards(
+            context,
+            _model,
+            readOnly: _readOnly,
+            onOpen: widget.onOpen,
             onLog: () => widget.onLog(_model.today),
+            onSettings: widget.onSettings,
+          )
+        else
+          ..._cycleCards(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            disclaimerText,
+            textAlign: TextAlign.center,
+            style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
           ),
         ),
       ],
-    ),
+    ],
   );
 
   String get _goal => _model.model.goal;

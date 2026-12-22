@@ -7,7 +7,6 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import 'buttons.dart';
 import 'card.dart';
-import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
@@ -22,7 +21,7 @@ class NewCalendarScreen extends StatefulWidget {
     required this.model,
     required this.onTogglePeriod,
     required this.onLog,
-    required this.onTab,
+    this.scroll,
     required this.onSafetyCheck,
     this.readOnly = false,
   });
@@ -31,7 +30,7 @@ class NewCalendarScreen extends StatefulWidget {
   /// Adds a period to a day, or takes it away.
   final ValueChanged<ISODate> onTogglePeriod;
   final ValueChanged<ISODate> onLog;
-  final ValueChanged<MainTab> onTab;
+  final ScrollController? scroll;
 
   /// Opens Log with the safety questions open.
   final VoidCallback onSafetyCheck;
@@ -94,65 +93,43 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
           color: p.card,
           onTap: possible ? () => _goTo(target) : null,
         );
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: DesignPage(
-              bottomSpace: 112,
-              children: [
-                PageHeader(
-                  above: _picking ? 'Choose a month' : '${start.year}',
-                  title: _picking
-                      ? '${start.year}'
-                      : DateFormat.LLLL(_locale).format(start),
-                  onTitle: () => setState(() => _picking = !_picking),
-                  titleHint: _picking ? 'Shows the month' : 'Shows the year',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 8,
-                    children: [
-                      arrow(
-                        Glyphs.back,
-                        'Previous $unit',
-                        _month - step,
-                        _month > _first,
-                      ),
-                      arrow(
-                        Glyphs.next,
-                        'Next $unit',
-                        _month + step,
-                        _month < _last,
-                      ),
-                    ],
-                  ),
-                ),
-                if (_model.plain) safetyRow(widget.onSafetyCheck),
-                if (_picking) _year(start.year) else _monthCard(start),
-                if (!_picking) _dayCard(),
-                if (_estimates)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'Fertility estimates must not be used as contraception.',
-                      textAlign: TextAlign.center,
-                      style: soft,
-                    ),
-                  ),
-              ],
+    return DesignPage(
+      scroll: widget.scroll,
+      children: [
+        PageHeader(
+          above: _picking ? 'Choose a month' : '${start.year}',
+          title: _picking
+              ? '${start.year}'
+              : DateFormat.LLLL(_locale).format(start),
+          onTitle: () => setState(() => _picking = !_picking),
+          titleHint: _picking ? 'Shows the month' : 'Shows the year',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              arrow(
+                Glyphs.back,
+                'Previous $unit',
+                _month - step,
+                _month > _first,
+              ),
+              arrow(Glyphs.next, 'Next $unit', _month + step, _month < _last),
+            ],
+          ),
+        ),
+        if (_model.plain) safetyRow(widget.onSafetyCheck),
+        if (_picking) _year(start.year) else _monthCard(start),
+        if (!_picking) _dayCard(),
+        if (_estimates)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'Fertility estimates must not be used as contraception.',
+              textAlign: TextAlign.center,
+              style: soft,
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FloatingTabBar(
-              active: MainTab.calendar,
-              logLabel: widget.readOnly ? 'See today’s log' : 'Log today',
-              onSelect: widget.onTab,
-              onLog: () => widget.onLog(_model.today),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 

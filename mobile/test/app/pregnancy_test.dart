@@ -48,7 +48,7 @@ void main() {
     await _open(app);
     for (final text in [
       'Pregnancy guide',
-      'TRIMESTER 1',
+      'Trimester 1',
       '12 weeks, 2 days.',
       'Estimated due date Monday, January 25 · 194 days on the calendar',
       'Last-period start: Apr 20 · Provisional until reviewed by your '

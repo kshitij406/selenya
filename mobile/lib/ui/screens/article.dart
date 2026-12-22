@@ -84,14 +84,14 @@ class _SaveButton extends StatelessWidget {
       height: 38,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xB8FFFDF9),
-        border: Border.all(color: AppColors.lineSoft),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         saved ? '★' : '☆',
         textScaler: TextScaler.noScaling,
-        style: AppText.display(24, color: AppColors.ink800, height: 1),
+        style: AppText.display(24, color: AppColors.ink, height: 1),
       ),
     ),
   );

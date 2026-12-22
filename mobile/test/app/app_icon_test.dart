@@ -4,13 +4,15 @@ import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/device.dart';
 
+import 'package:selenya/app/router.dart';
+
 import '../support/app.dart';
 
 void main() {
   Future<void> openIcons(TestApp app) async {
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
-    await app.tap(find.text('Settings'));
+    await app.open(Routes.settings);
     await app.tester.ensureVisible(find.text('App icon'));
     await app.tap(find.text('App icon'));
   }
@@ -45,7 +47,7 @@ void main() {
     app.device.icon = null;
     await app.seed(settings: const {SK.onboarded: '1'});
     await app.start();
-    await app.tap(find.text('Settings'));
+    await app.open(Routes.settings);
     expect(find.text('App icon', skipOffstage: false), findsNothing);
   });
 

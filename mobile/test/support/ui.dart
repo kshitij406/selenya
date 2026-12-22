@@ -10,8 +10,8 @@ Future<void> loadFonts() async {
   if (_fontsLoaded) return;
   _fontsLoaded = true;
   for (final (family, files) in [
-    ('Newsreader', ['Newsreader', 'Newsreader-Italic']),
-    ('Figtree', ['Figtree']),
+    ('Inter', ['Inter']),
+    ('Nunito', ['Nunito']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -41,7 +41,7 @@ Future<void> pumpScreen(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: appTheme(),
+      theme: designTheme(Brightness.light),
       home: child,
     ),
   );
