@@ -47,6 +47,9 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 ## Suspected bugs in the original (for the owner to decide)
 - `listenForReminderActions` in `native/notifications.ts` is never called, so Complete and Snooze do nothing.
   Not ported as a bug: the logic is ported with tests in milestone 6; stage 2 wires it to real notifications.
+- `buildTtcOverview` in `engine/ttc.ts` counts fertile-window sex days from the legacy `log.sex` only, not `intimacyEvents`.
+  `LogSheet.tsx` sets `sex` to the first legacy event selected, and that can be a drive level. Picking "high drive" and then
+  "protected" stores `sex: 'high-drive'`, so the day is not counted. Found by reading the code, not by running it.
 
 ## Next: Milestone 2 (domain logic)
 Write a script under `app/` that runs the TypeScript `engine/`, `lib/` (dates, assistantSafety, dateRange, assistantContext),
@@ -75,6 +78,17 @@ Decisions:
 - Reminder Complete/Snooze is fixed in the port, not copied. The other known bugs are listed under `known_bugs_to_fix` in port_status.json, and each needs a test (see .prompts/3-port-to-flutter.md <known_bugs_to_fix>).
 - Workflow (owner's instruction): the orchestrator ports milestones 2 and 3 itself. Sonnet subagents handle only setup and separate screens. Every agent diff is reviewed and tested before it's accepted. Stage files with explicit paths only, never `git add -A` or `git add .`. `.prompts/` is in .git/info/exclude. Commits are authored by the repo user, with no Claude co-author trailer.
 - Pushing: if Git Credential Manager hangs, use `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`.
+
+Design decisions for the rest of the port (planned, not built yet):
+- `DailyLog` and `HealthProfile` will be Dart extension types over the raw JSON map, so unknown and legacy fields survive a load, save and export.
+- `content/*`: generate the Dart from the TS with a script and check it with a fixture. Don't retype the text by hand.
+- patterns, perimenopause, ttc and the reports need fixtures from a richer seeded log generator (symptoms, moods, tests, intimacy, temperatures) than the one in `scenarios.ts`.
+- Sorting: JS `sort` is stable and Dart's `List.sort` is not. Use `mergeSort` from `package:collection`.
+- `localeCompare`: Dart's `compareTo` gives the same order for ISO dates. For titles, signals and reminder ids (patterns.ts, reminders.ts) it can differ on case and punctuation, so cover those with fixtures.
+- Number text: a Dart double prints as "28.0" where JS prints "28". Format numbers before putting them in user-visible or exported strings.
+- Reminders need real IANA time zones (reminders.ts uses `Intl` with a `timeZone`), so Dart's local `DateTime` is not enough.
+- ttc: port `buildTtcOverview` as it is until the owner decides on the sex-day bug listed under "Suspected bugs in the original".
+- The TS sources for the remaining modules were skimmed for these notes. Re-read each one in full when porting it.
 
 Exact next step:
 1. Read app/src/engine/stats.ts and stats.test.ts in full.
