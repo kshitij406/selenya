@@ -1,0 +1,891 @@
+{
+  "entries": [
+    {
+      "path": "app/src/App.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/AssistantScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/components/CalendarScreen.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/CalendarScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/CycleRing.tsx",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Unused: no file imports or references CycleRing (grep over app/src)"
+    },
+    {
+      "path": "app/src/components/DateStrip.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/components/DoctorReport.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/components/LogSheet.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/LunaraMark.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/components/PinLock.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/SafetyBanner.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/components/Sheet.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/components/StartupErrorBoundary.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/components/SupportPrompt.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/components/TabBar.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/content/articles.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/healthContent.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/perimenopauseRelief.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/pregnancyGuide.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/pregnancyWeeks.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/trackerCatalog.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/content/ttcGuide.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/crypto/vault.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/crypto/vault.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/db/encryption.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/db/encryption.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/db/schema.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/db/schema.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/db/taxonomy.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/db/taxonomy.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/db/transfer.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/db/transfer.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/engine/cycle.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/cycle.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/cycleForecast.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/cycleForecast.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/estimateAudit.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/patterns.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/patterns.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/perimenopause.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/perimenopause.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/predictionContext.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/predictionContext.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/pregnancy.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/pregnancyDating.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/pregnancyDating.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/reminderPreferences.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/reminderPreferences.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/reminders.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/reminders.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/safety.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/safety.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/stats.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/stats.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/ttc.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/engine/ttc.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/assistant.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/lib/assistant.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/lib/assistantContext.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/assistantContext.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/assistantModels.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/lib/assistantSafety.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/assistantSafety.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/backup.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/lib/dateRange.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/dateRange.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/dates.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/lib/partnerSharing.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/lib/providerFetch.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/lib/useElasticOverscroll.test.ts",
+      "kind": "test",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Tests the web-only overscroll hook, which is replaced by Flutter scrolling"
+    },
+    {
+      "path": "app/src/lib/useElasticOverscroll.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "reason": "Web overscroll hook; replaced by Flutter native scroll physics (spec milestone 4)"
+    },
+    {
+      "path": "app/src/lib/useHorizontalDrag.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "reason": "Web drag hook; replaced by Flutter gestures (spec milestone 4)"
+    },
+    {
+      "path": "app/src/main.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/native/biometrics.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "path": "app/src/native/bridge.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 5,
+      "reason": "Capacitor JS bridge; replaced by Flutter platform channels"
+    },
+    {
+      "path": "app/src/native/health.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "path": "app/src/native/healthImport.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "path": "app/src/native/healthImport.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/native/notifications.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "path": "app/src/native/reportExport.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 7,
+      "note": "Pure logic in milestone 2; PDF generation itself is stage 2"
+    },
+    {
+      "path": "app/src/native/reportExport.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2,
+      "note": "Pure logic in milestone 2; PDF generation itself is stage 2"
+    },
+    {
+      "path": "app/src/native/runtime.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 5,
+      "reason": "Capacitor runtime detection; Flutter is always native"
+    },
+    {
+      "path": "app/src/native/secureVault.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "path": "app/src/native/widgets.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "path": "app/src/screens/ArticleScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/ContraceptionScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/CycleReportScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/Graphs.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/Insights.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/Onboarding.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/screens/PerimenopauseScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/PregnancyDetailScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/Settings.test.ts",
+      "kind": "test",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/screens/Settings.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/screens/Today.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/screens/TrackerCustomizeScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/TtcDetailScreen.tsx",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "path": "app/src/screens/healthFeatures.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "path": "app/src/state/appStore.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/state/partnerMode.ts",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "path": "app/src/styles/app.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/assistant.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/base.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/brand.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/health-import.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/health.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/reports.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/styles/tokens.css",
+      "kind": "source",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "path": "app/src/vite-env.d.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Vite/TypeScript ambient typings; no Dart equivalent"
+    },
+    {
+      "feature": "Onboarding (goal, privacy policy link)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Today screen (cycle status, prediction, date strip)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Log sheet (flow, symptoms, mood, notes, trackers)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Calendar screen",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "PIN lock (setup, unlock, change, remove)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Settings: Goal",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Settings: Personalize",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Settings: Privacy & lock",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Settings: About & contact (AGPL source link, Lunara attribution, privacy policy link)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Settings: Danger zone (erase data)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Support prompt",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Startup error boundary",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Safety banner",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 4
+    },
+    {
+      "feature": "Tab bar navigation (Today, Insights, Graphs, Settings)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 5
+    },
+    {
+      "feature": "Insights and articles",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Graphs",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Cycle report",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Doctor report",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Contraception screen",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Pregnancy mode and detail screen",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "TTC (trying to conceive) detail screen",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Perimenopause screen",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Tracker customisation",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "AI assistant (BYO key, OpenRouter free models only, per-category consent)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Encrypted backup export/import",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 3
+    },
+    {
+      "feature": "Partner sharing (lunara-partner-id codes)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Reminder settings",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Reminder Complete/Snooze action logic (fix of original no-op)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 6
+    },
+    {
+      "feature": "Settings: Device health & native services (iOS only; no Android health)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 7
+    },
+    {
+      "feature": "Prediction engine (cycle, forecast, patterns, stats)",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 2
+    },
+    {
+      "feature": "Encrypted-at-rest storage of all records",
+      "kind": "feature",
+      "status": "not_started",
+      "milestone": 3
+    }
+  ],
+  "stage2": [
+    {
+      "feature": "Biometric unlock",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    },
+    {
+      "feature": "HealthKit import (iOS only; no Android Health Connect)",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    },
+    {
+      "feature": "Notifications (reminders incl. Complete/Snooze action wiring)",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    },
+    {
+      "feature": "Home screen widgets (LunaraCycleWidgetProvider)",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    },
+    {
+      "feature": "PDF export",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    },
+    {
+      "feature": "OpenRouter OAuth callback links",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2
+    }
+  ]
+}
