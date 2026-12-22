@@ -1,143 +1,114 @@
 # Selenya Privacy Policy
 
-**Last updated:** 2026-07-27
+**Last updated:** 2026-12-22
 
-Selenya is a local-first menstrual and reproductive health tracker. This
-policy describes, plainly, what data the app touches and where it goes. If
-anything here doesn't match the app's actual behavior, that's a bug in this
-document. Please open an issue at
+Selenya is a local-first menstrual and reproductive health tracker. This policy
+says what data the app handles and where it goes. If anything here does not match
+what the app does, please open an issue at
 [github.com/kshitij406/selenya](https://github.com/kshitij406/selenya).
 
 ## The short version
 
-- Your cycle, symptom, and health data is stored **only on your device**,
-  encrypted at rest, and is never sent to us, because there is no "us"
-  collecting it. There is no account, no server-side database, and no
-  company behind Selenya that receives your data.
-- Nothing leaves your device unless you explicitly turn on one of three
-  opt-in features: encrypted cloud backup, email reminders, or the AI
-  assistant. Each is described below with exactly what it sends and to whom.
-- There are no ads, no analytics SDKs, no crash reporting, and no
-  advertising or tracking identifiers anywhere in the app.
+- What you log is stored encrypted on your device. Selenya has no accounts and
+  no server that collects your data.
+- Your data leaves the device only when you use one of these: the AI assistant,
+  or sharing, printing or saving a file or report. Restoring a cloud backup, and
+  deleting one, also contacts the backup server you chose.
+- There are no ads, analytics, crash reporting or tracking identifiers.
 
 ## Data stored on your device
 
-Selenya stores the following in an encrypted local database
-(AES-256-GCM; the encryption key lives in your device's Keychain/Keystore
-on a real install, or `localStorage` in a browser/dev build):
+- Daily logs: flow, basal body temperature, ovulation and pregnancy tests,
+  symptoms, mood, intimacy, sleep, weight, steps, medication and notes
+- Your health profile, contraception history, settings and bookmarks
+- Predictions, which are worked out from the above
+- A PIN, if you set one, stored as a salted PBKDF2 hash
+- An API key for the AI assistant, if you add one
 
-- Daily logs: menstrual flow, basal body temperature, ovulation test
-  results, symptoms, mood, sleep, weight, steps, and free-text notes you
-  enter
-- Cycle history, predictions, and settings derived from the above
-- Content bookmarks and app preferences
-- Your PIN (hashed with PBKDF2, not stored in plain text)
+Records are encrypted with AES-256-GCM. The key, and any API key, are protected by
+the Android Keystore or the iOS Keychain. The app is excluded from Android's
+automatic backup. We have no copy and cannot recover your data if you lose the
+device.
 
-This data is not readable by anyone without your device and, on a native
-install, your device's biometric/PIN unlock. We (the developer) have no
-access to it, no copy of it, and no way to retrieve it if you lose your
-device. See the Export and Backup sections below for how to protect
-against that.
+Two things are kept outside the encrypted database, in the app's private storage,
+because the system has to show them while Selenya is closed:
 
-## Health Connect (Android)
+- **Home screen widget (Android):** a short summary, such as your cycle day and
+  the estimated next period. Anyone who can see your home screen can read the
+  widget if you place one.
+- **Reminders:** the times and the text shown. The text is generic and names no
+  symptom, period or cycle phase.
 
-If you grant permission, Selenya can read the following data types from
-Android Health Connect: menstruation, basal body temperature, ovulation
-test results, weight, sleep, and steps. This is used only to prefill your
-local logs. Imported values are stored the same way as manually-entered
-ones (encrypted, on-device), and none of it gets uploaded anywhere as a
-result of this import. You can revoke Health Connect permission at any time in
-Android system settings; Selenya will simply stop importing new data.
+### If you used an earlier version on Android
 
-## Optional feature: encrypted cloud backup
+The first start after the update copies your data into a new database. The old
+one stays on the device, still encrypted, until you uninstall the app. "Delete
+all data" destroys its key, so it can no longer be read.
 
-Off by default. If you turn it on, Selenya encrypts your entire local
-database on-device (AES-256-GCM, with a key derived via Argon2id from a
-recovery code that is shown to you once and never transmitted) and uploads
-only that opaque encrypted blob to a Cloudflare Worker we operate, which
-stores it in Cloudflare R2 object storage.
+## Health data from other apps
 
-- We never see your recovery code or encryption key, and therefore have no
-  way to decrypt, read, or reconstruct your data from a backup.
-- No account, email, or personal identifier is attached to a backup; it's
-  addressed only by an ID derived from your recovery code.
-- If you lose your recovery code, the backup is permanently unrecoverable,
-  by you or by us.
+On Android, Selenya does not read from or write to Health Connect or any other
+health service. The iPhone version cannot import from Apple Health yet.
 
-## Optional feature: email reminders
+## Optional: AI assistant
 
-Off by default. If you subscribe, Selenya sends your email address and your
-chosen reminder times to a Cloudflare Worker we operate, which stores only
-`{email, reminder times}` and nothing else. Reminder emails are sent via
-Resend and are deliberately generic ("You have a reminder in Selenya").
-They never mention cycle phase, symptoms, or any health term, so if your
-email is ever seen by someone else, the subscription itself gives nothing
-away. Reminder times are fixed clock times
-you choose, not synced to your cycle, so delivery timing doesn't leak cycle
-information either. You can unsubscribe with one click from any reminder
-email, which deletes the stored row.
+Off until you add your own API key for Anthropic, OpenAI or OpenRouter. Setup does
+not offer it to people under 18.
 
-## Optional feature: AI assistant (bring-your-own-key)
+- When you send a message, the message, the earlier messages in that chat and the
+  tracker categories you ticked go straight from your device to the provider you
+  chose. There is no Selenya server in between.
+- Your key is sent only to that provider.
+- The provider handles what you send under its own terms and privacy policy.
+  Please read them first.
 
-Off by default, and requires you to supply your own API key for Anthropic,
-OpenAI, or OpenRouter. When you use this feature:
+## Optional: restoring a cloud backup
 
-- Your message and any tracker categories you explicitly approve **for
-  that specific request** (via on-screen toggles) are sent directly from
-  your device to the provider you chose, using your own API key. Nothing
-  is sent unless you approve it for that request.
-- There is no proxy server in between. The request goes from your device
-  straight to Anthropic, OpenAI, or OpenRouter's API, subject to that
-  provider's own privacy policy and terms.
-- Your API key is stored only in your device's secure vault
-  (Keychain/Keystore), never in the app's database, and never sent
-  anywhere except as an authorization header to the provider you chose.
-- If you use OpenRouter, Selenya restricts requests to free-tier models
-  only, enforced both in the UI and as a hard runtime check.
+Earlier versions could save an encrypted backup to a server whose address you
+entered. This version can restore or delete such a backup but cannot make a new
+one.
 
-Because this is a bring-your-own-key integration, we recommend reading the
-privacy policy of whichever provider (Anthropic, OpenAI, or OpenRouter) you
-choose to use, since your prompts are subject to their data handling, not
-ours.
+- The backup was encrypted on your device with a key made from your recovery code
+  (PBKDF2 and AES-256-GCM). The server cannot read it.
+- The server receives an ID derived from the code, never the code itself, and
+  sees your IP address, as any server does.
+- Without the recovery code, nobody can open the backup.
 
-## Export and deletion
+## Partner sharing
 
-Settings → Export/Import lets you export a full, human-readable copy of
-your data at any time, and re-import it (e.g., onto a new device). Deleting
-the app, or clearing its data in system settings, permanently deletes
-everything stored on-device. There is no server-side copy to separately
-delete, aside from an opted-in cloud backup, and that's addressed only by
-your recovery code, which only you hold, so it's yours to abandon simply by
-not using that code again.
+This version cannot share data with a partner. If you used it in an earlier
+version, an encrypted copy may still be on the server you used. "Delete the shared
+copy" in Settings asks that server to delete it, and so does "Delete all data". A phone that was showing a partner's data keeps
+showing it, read-only, until its data is deleted.
 
-## What we don't do
+## Export, reports and deletion
 
-- No advertising, no ad SDKs, no ad identifiers
-- No analytics, telemetry, or crash-reporting SDKs
-- No selling, renting, or sharing of your data with third parties for
-  marketing purposes. There's nothing to sell in the first place, since we
-  never receive it
-- No account system, so no account to be breached
+- **Export:** Settings can save your data as a file, either protected with a
+  passphrase or plain. Anyone who gets a plain file can read it. A copy stays in the
+  app's private temporary folder until Selenya next starts or you delete all data.
+- **Reports:** these are made on your device. When you print, save or share one, it
+  goes to the printer or app you choose.
+- **Delete all data** in Settings erases the records and keys on your device. It
+  also asks your backup server to delete your backup and partner copy, and tells
+  you if one could not be deleted.
+- **Uninstalling** removes what is on the device, but not a copy on a backup
+  server. Use "Delete all data" first if you have one.
 
-## Children's privacy
+## Children
 
-Selenya is not directed at children and is not intended for users who have
-not reached the age at which menstrual tracking is relevant to them.
+Selenya is not directed at children. Setup requires a birth year that makes you at
+least 13.
 
 ## Open source
 
-Selenya's full source code, including every claim made in this policy, is
-publicly auditable at
-[github.com/kshitij406/selenya](https://github.com/kshitij406/selenya). It
-is a fork of [Blueturboguy07/lunara](https://github.com/Blueturboguy07/lunara),
-licensed under AGPL-3.0.
+The code is public at
+[github.com/kshitij406/selenya](https://github.com/kshitij406/selenya) under
+AGPL-3.0. Selenya is a fork of
+[Lunara](https://github.com/Blueturboguy07/lunara).
 
-## Changes to this policy
+## Changes and contact
 
-If this policy changes, the "Last updated" date above will change and the
-revision history is visible in the linked GitHub repository's commit log.
-
-## Contact
-
-Questions or concerns: open an issue at
-[github.com/kshitij406/selenya/issues](https://github.com/kshitij406/selenya/issues).
+If this policy changes, so does the date at the top. Earlier versions are in the
+repository's history. Questions:
+[open an issue](https://github.com/kshitij406/selenya/issues), or use the email
+link under "About & contact" in Settings.

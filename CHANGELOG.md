@@ -6,6 +6,43 @@ here. Dates are UTC.
 
 ## Unreleased
 
+The app is rebuilt in Flutter. It replaces the React and Capacitor app and installs
+over it as an update.
+
+### Changed for people who already use Selenya
+
+- **Your data moves over by itself** the first time the update opens. The old copy is
+  kept, encrypted, until you uninstall.
+- **Partner sharing is not available.** A phone that shows a partner's data keeps
+  showing it, read-only.
+- **Cloud backup can restore but not create.** Make a file in Settings instead.
+- **Export files no longer hold secrets:** the PIN, recovery code, partner codes and
+  AI key are left out, and ignored when an older file is imported.
+- **Reminders can come a little late.** The exact alarm permission is gone.
+- Backup server addresses must use https.
+
+### Added
+
+- New logo, with a choice of three app icons.
+- A button to delete the copy you once shared with a partner.
+- On Android 13 and later, the app switcher no longer shows your last page.
+- Reports as PDF with text you can select and search.
+- An iPhone app that can be built without a Mac. It has no widget and no Apple
+  Health import yet.
+
+### Fixed
+
+- **Restoring a cloud backup never worked.** The recovery code was changed before it
+  was used. Backups made earlier can now be opened.
+- **Pregnancy checklist ticks were lost.** They now stay when you come back.
+- **Contraception history was missing from exports and backups.**
+- **Done and Snooze on a reminder did nothing.**
+- **Trying to conceive counted the wrong days.** A logged sex drive could count as sex,
+  and days logged the newer way were left out.
+- A change that cannot be saved now says so.
+- "Delete all data" now also deletes your copies on the backup server, and says so if
+  it cannot.
+
 ## 0.2.0 - 2026-08-02
 
 ### Fixed

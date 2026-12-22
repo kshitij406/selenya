@@ -1,108 +1,90 @@
 # Architecture
 
 Selenya is a local-first cycle, fertility, pregnancy and perimenopause tracker.
-React and TypeScript hold the UI and the deterministic health engines.
-Capacitor embeds the bundled web app in iOS and Android shells. The app is not
-a hosted site: the bundle ships inside the app and works offline.
+The app is written in Flutter and works offline. The React and Capacitor app it was
+ported from is still in `app/`, as the reference for its behaviour.
 
 ## Layout
 
 ```text
-app/src
-├── screens/, components/   UI (Today, logger, reports, onboarding, settings)
-├── engine/                 cycle, forecast, pregnancy, TTC, perimenopause,
-│                           patterns, reminders, safety (pure functions)
-├── db/                     Dexie schema, field encryption, export/import
-├── crypto/                 passphrase export and backup key derivation
-├── native/                 typed bridges: vault, biometrics, health import,
-│                           notifications, widgets, report export
-├── lib/                    assistant (BYO key), backup relay, partner sharing
-├── content/                bundled educational text
-└── state/                  Zustand stores
-app/ios, app/android        Capacitor shells and native plugins (Swift, Java)
-workers/backup              zero-knowledge backup relay (Cloudflare Worker + R2)
-workers/reminders           opt-in generic email reminders
-workers/oauth-callback      OAuth redirect and app-link association files
+mobile/lib
+├── domain/      health logic: forecasts, pregnancy, trying to conceive,
+│                perimenopause, reminders, safety, bundled text. Pure Dart
+├── data/        encrypted database, export and import, backup restore,
+│                moving the original app's data, AI assistant client
+├── services/    the phone: vault, biometrics, notifications, widget, PDF, files
+├── app/         start-up, state (Riverpod), pages (go_router), PIN lock
+└── ui/          theme, components, screens
+mobile/android   Kotlin side of the services
+mobile/ios       Swift side of the services
+mobile/test      tests, and results recorded from the original app
+workers/backup   stores encrypted backups (Cloudflare Worker and R2)
+app/             the original app, for reference
 ```
+
+`workers/reminders` and `workers/oauth-callback` belong to the original. The Flutter app
+does not use them.
 
 ## Data
 
-- Logs and derived insights are device-owned. The store is Dexie (IndexedDB).
-- Every record is AES-256-GCM encrypted before it is written
-  (`db/encryption.ts`). The key lives in Keychain (iOS) or Keystore (Android);
-  the browser build keeps it in local storage, which is weaker.
-- `HealthProfile` (durable context and consent ledger) is separate from dated
-  `DailyLog` entries. Onboarding never turns a preference into a dated event.
-- Exports are plain or passphrase-encrypted JSON. Neither needs an account.
-- Optional backup and partner sharing send only client-encrypted blobs to the
-  relay, which cannot read them.
-- Not done: a native encrypted SQLite store (see `TODO.md`).
+- Each record is encrypted with AES-256-GCM before it reaches the database (SQLite,
+  through Drift). The encryption is tied to the record's kind and ID, so records cannot
+  be swapped unnoticed.
+- The database key is random and is protected by the Android Keystore or the iOS
+  Keychain. If the key is missing while records exist, the app stops instead of making a
+  new one.
+- `HealthProfile` (lasting context and consent) is separate from dated `DailyLog`
+  entries. A preference never becomes a dated entry.
+- Exports are plain JSON, or encrypted with a passphrase (PBKDF2). They hold no PIN, code
+  or key.
+- The widget summary and the reminder texts are outside the database, because the system
+  shows them while the app is closed.
 
-## Native services
+## Moving from the original app (Android)
 
-| Service | iOS | Android |
+On the first start after the update, a hidden WebView reads the original's database and
+hands the records over still encrypted. The app decrypts them with the existing key,
+writes them in one transaction, reads them back and compares. Only then is the move marked
+as done, so a start that was cut short begins again. If anything fails, the app says so
+and never opens empty. The original's data is only read. See
+`mobile/lib/data/legacy_migration.dart` and `LegacyWebData.kt`.
+
+## Phone services
+
+| Service | Android | iPhone |
 |---|---|---|
-| Secret vault | Keychain | Keystore |
-| Biometrics | LocalAuthentication | BiometricPrompt |
-| Health import | HealthKit (periods) | **none** |
-| Reminders | UserNotifications | Capacitor local notifications |
-| Widgets | WidgetKit | App Widgets |
+| Secrets | Keystore | Keychain |
+| Unlock | BiometricPrompt | Face ID or Touch ID |
+| Reminders | Local notifications, not exact to the minute | The same |
+| Widget | App widget | Not yet |
+| Reports | System print dialog | System print dialog |
+| Health import | **None** | Not yet |
 
-**Android has no Health Connect.** Play rejected the declaration for a personal
-developer account, so the manifest permissions, intent filters and the Settings
-import button were removed (commit `f8bb1a4`). The Java import code remains in
-`LunaraNativePlugin.java` but is unreachable. HealthKit on iOS is unchanged.
-
-No bridge returns more health data than the calling screen needs.
+Google Play rejected Health Connect for a personal developer account, so Android has
+none. Do not add its permissions back.
 
 ## Onboarding
 
-`screens/Onboarding.tsx` builds a step queue from the current draft and rebuilds
-it when a branching answer changes, so no earlier answer leaves an incompatible
-claim behind.
+- Setup asks for a name, a birth year (13 or older) and consent to store data on the
+  device. The chosen mode decides the steps after that.
+- Pregnancy pauses cycle forecasts. Hormonal contraception pauses the fertility forecast.
+- A blank answer is missing data. Logged cycles replace the stated cycle length.
+- People under 18 are not offered the AI assistant.
+- The "finished" mark is saved last, so a save that was cut short is not mistaken for a
+  finished setup.
 
-- Shared steps: name, birth year (13+ minimum, age bands), local-storage
-  consent. The primary mode (cycle, TTC, pregnancy, perimenopause) selects the
-  path.
-- Pregnancy collects the dating source, date and number of babies. It
-  suppresses cycle forecasts.
-- Hormonal contraception skips natural-cycle history and pauses the fertility
-  forecast.
-- Cycle history takes up to three period starts. A blank is missing data,
-  spotting is never seeded as a period, and logged cycles replace the stated
-  baseline.
-- Under-18 profiles never see the assistant step.
-- Completion writes the profile, then period starts, then any API key to the
-  vault, and sets the onboarding-complete flag last, so an interrupted save is
-  not mistaken for finished setup.
-- Consent purposes are separate: local storage, assistant sharing, health
-  import and notifications. OS permissions are requested just in time.
+## Network use
 
-## Optional network features
+There is none until the user asks for it. All addresses must use https.
 
-All are off until the user enables them.
+- **AI assistant:** the user's own key for Anthropic, OpenAI or OpenRouter (free models
+  only). Only the categories ticked for a message are sent. Messages that sound urgent
+  are answered on the device and not sent.
+- **Cloud backup:** restore and delete only.
+- **Partner sharing:** none. A copy shared earlier can be deleted.
 
-- **AI assistant:** bring your own key for Anthropic, OpenAI or OpenRouter
-  (free-tier models only). Keys go to the native vault, never the database or a
-  backup. Only the categories the user ticks for that message are sent.
-  Urgent-message interception runs before any provider call.
-- **Backup:** AES-GCM with a key derived from a recovery code. A lost code means
-  lost data.
-- **Partner sharing:** read-only mirror through the same relay with a separate
-  code namespace. Push and pull are manual.
-- **Reminders email:** generic text only, no health terms.
+## Builds
 
-## What cannot work on one offline phone
-
-Cross-device sync, recovery after losing every key copy, cloud AI without a
-network, remote push without Apple/Google, and store distribution without
-signing and review accounts. Bundled content does not update itself.
-
-## Build
-
-```sh
-pnpm install
-pnpm test
-pnpm build                              # type-check + web bundle
-pnpm --filter @selenya/app native:sync  # native bundle into iOS/Android
-```
+GitHub Actions checks every push on Linux (`checks.yml`) and builds an unsigned iPhone
+app when the app changes (`ios.yml`). The simulator tests in `ios.yml` run only when
+started by hand. See the [README](../README.md) for local builds and signing.
