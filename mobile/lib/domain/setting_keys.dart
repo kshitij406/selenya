@@ -20,6 +20,9 @@ abstract final class SK {
   /// 'strict' (zero data retention) or 'standard' (no-training only).
   static const aiPrivacyTier = 'aiPrivacyTier';
   static const backupEndpoint = 'backupEndpoint';
+
+  /// Cloud backup code. The original wrote this name without listing it in SK.
+  static const recoveryCode = 'recoveryCode';
   static const reminderEmail = 'reminderEmail';
   static const reminderTime = 'reminderTime';
   static const pinFailCount = 'pinFailCount';

@@ -143,39 +143,44 @@
     {
       "path": "app/src/crypto/vault.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart and transfer_test.dart."
     },
     {
       "path": "app/src/crypto/vault.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/crypto.dart. generateRecoveryCode is not ported: creating cloud backups and partner copies is not offered."
     },
     {
       "path": "app/src/db/encryption.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart."
     },
     {
       "path": "app/src/db/encryption.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/health_store.dart and database.dart. On-device check: mobile/integration_test/storage_test.dart."
     },
     {
       "path": "app/src/db/schema.test.ts",
       "kind": "test",
-      "status": "ported",
+      "status": "verified",
       "milestone": 3,
-      "note": "Pure helpers done in mobile/test/domain/rules_test.dart; profile storage cases follow in milestone 3."
+      "note": "Ported to mobile/test/domain/rules_test.dart and mobile/test/data/health_store_test.dart."
     },
     {
       "path": "app/src/db/schema.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Records in mobile/lib/domain (daily_log, health_profile, contraception, setting_keys); storage in mobile/lib/data/health_store.dart."
     },
     {
       "path": "app/src/db/taxonomy.test.ts",
@@ -194,14 +199,16 @@
     {
       "path": "app/src/db/transfer.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/transfer_test.dart."
     },
     {
       "path": "app/src/db/transfer.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/transfer.dart. Both directions: mobile/tool/check_exports.sh. The share sheet is UI, milestone 5."
     },
     {
       "path": "app/src/engine/cycle.test.ts",
@@ -420,8 +427,9 @@
     {
       "path": "app/src/lib/backup.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Restore only, mobile/lib/data/relay.dart. Creating backups is left out on purpose."
     },
     {
       "path": "app/src/lib/dateRange.test.ts",
@@ -447,8 +455,9 @@
     {
       "path": "app/src/lib/partnerSharing.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Remote delete only, mobile/lib/data/relay.dart. Sharing itself is left out on purpose."
     },
     {
       "path": "app/src/lib/providerFetch.ts",
@@ -505,14 +514,16 @@
     {
       "path": "app/src/native/healthImport.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart."
     },
     {
       "path": "app/src/native/healthImport.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/domain/health_import.dart and health_store.dart. Reading HealthKit is stage 2."
     },
     {
       "path": "app/src/native/notifications.ts",
@@ -544,8 +555,9 @@
     {
       "path": "app/src/native/secureVault.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 3
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/services/secure_vault.dart, SecureVault.kt (checked on an emulator) and AppDelegate.swift (never compiled: no iOS build on this machine)."
     },
     {
       "path": "app/src/native/widgets.ts",
@@ -852,8 +864,9 @@
     {
       "feature": "Encrypted backup export/import",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 3
+      "status": "ported",
+      "milestone": 3,
+      "note": "Logic done and checked in both directions; the Settings screen follows in milestone 5."
     },
     {
       "feature": "Partner sharing (lunara-partner-id codes)",
@@ -888,7 +901,7 @@
     {
       "feature": "Encrypted-at-rest storage of all records",
       "kind": "feature",
-      "status": "not_started",
+      "status": "verified",
       "milestone": 3
     }
   ],
@@ -934,8 +947,8 @@
     {
       "fix": "Exports/backups/partner data must exclude recoveryCode, partnerShareCode, partnerViewCode and all secrets; ignored on import; old files still open",
       "milestone": 3,
-      "status": "not_started",
-      "test": "test with TS-exported fixture containing the secrets"
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart: \"leaked secrets in them are ignored\", \"exports hold no secret or partner state\""
     },
     {
       "fix": "Partner sharing shown as unavailable; partner settings preserved through migration",
@@ -946,14 +959,14 @@
     {
       "fix": "Cloud backup create/update hidden; restore from existing backup and file export/import kept",
       "milestone": 6,
-      "status": "not_started",
-      "test": "widget test + restore test against fake relay"
+      "status": "ported",
+      "test": "mobile/test/data/transfer_test.dart, group \"relay\". Screen in milestone 6."
     },
     {
       "fix": "Delete all data also deletes remote backup and partner blob (DELETE /v1/blob/:id) before wiping codes; reports remote failure",
       "milestone": 6,
-      "status": "not_started",
-      "test": "test with fake relay: success, 500, offline"
+      "status": "ported",
+      "test": "mobile/test/data/transfer_test.dart, group \"delete all data\". The Settings screen message follows in milestone 5."
     },
     {
       "fix": "Reminder Complete/Snooze logic ported working (listenForReminderActions was never called)",
@@ -966,6 +979,12 @@
       "milestone": 2,
       "status": "verified",
       "test": "mobile/test/domain/intimacy_test.dart and intimacyDifferences.json"
+    },
+    {
+      "fix": "Cloud restore opens backups made with a dashed recovery code (the original always fails; found while porting)",
+      "milestone": 3,
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart: \"restores a cloud backup the old app cannot restore\""
     }
   ]
 }

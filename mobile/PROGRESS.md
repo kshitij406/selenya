@@ -52,6 +52,10 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 - `lib/assistantContext.ts` also reads the legacy `log.sex` when the user shares the fertility category, so a drive level can
   be sent as if it were sex, and later selections are left out. Ported as it is, because fixing it would change what is sent
   to an AI provider. Owner to decide.
+- Cloud restore can never succeed in the original. `enableBackup` encrypts with the recovery code as shown, dashes included, but
+  `restore` removes the dashes before decrypting, so the key differs. Shown by running the original code: it answers "Could
+  not decrypt" for its own backup (`backup.oldRestoreError` in `transfer.json`). Fixed in Flutter, which tries both forms.
+  Partner viewing has the same fault.
 - `collectExport` in `db/transfer.ts` leaves out `contraceptionRegimens`, so contraception history is lost when moving to a
   new phone by export or backup. Found by reading the code. Owner to decide.
 
@@ -107,6 +111,53 @@ Decisions made while porting:
 
 - New packages: `collection` (stable `mergeSort`), `intl` (date text), `timezone` (IANA zones for reminders).
 
-## Next: Milestone 3 (encryption and storage)
-`crypto/vault.ts`, `db/encryption.ts`, `db/schema.ts` (storage), `db/transfer.ts`, `lib/backup.ts`, `lib/partnerSharing.ts`
-(delete only), `native/secureVault.ts` and `native/healthImport.ts`.
+## Milestone 3: Encryption and storage (done)
+
+- `lib/data/crypto.dart`: export envelope, blob ids and PIN hash. Same format and iteration counts as `crypto/vault.ts`.
+- `lib/data/database.dart` and `health_store.dart`: one Drift table of sealed records. Each record is AES-256-GCM with a fresh
+  IV under the vault key `db-encryption-key`. The record kind and primary key stay readable, as in the original. The row's
+  kind and id are authenticated too, so rows cannot be swapped.
+- `lib/data/transfer.dart`: export and import. `lib/data/relay.dart`: cloud restore and "delete all data".
+- `lib/services/secure_vault.dart`, `SecureVault.kt`, `SecureVault` in `AppDelegate.swift`: same alias, preferences file,
+  Keychain service and stored format as the original.
+
+Packages: `webcrypto` (BoringSSL, from the google/webcrypto.dart repository; runs PBKDF2 natively in its own isolate). `cryptography` was the other
+candidate, but its last release was in November 2025 and it was forked over lack of maintenance. `drift` with `path_provider`,
+`path`, `uuid`, `http`. `drift` bundles SQLite itself, so no `sqlite3_flutter_libs`. After changing `database.dart`, run
+`dart run build_runner build`.
+
+### Proof that exports open in both directions
+`bash mobile/tool/check_exports.sh` runs the whole loop with 80 days of data, an odd passphrase and one day with every field:
+1. The unmodified TypeScript app writes plain and passphrase-protected exports, with leaked secrets in them.
+2. Dart opens both, compares every record, then writes its own plain and protected files.
+3. The TypeScript app opens those and compares every record.
+
+Step 3 was also run once in real Chromium against the old app's own dev server: all four files (two from each app) opened
+10 times out of 10, and the stored records matched. That script is not in the repo because it needs Playwright.
+Under Node, `fake-indexeddb` sometimes closes the transaction that `applyImport` encrypts in, so the check bypasses that
+wrapper. Chromium does not have the problem.
+
+### Differences from the original, on purpose
+- Exports leave out, and imports ignore, every name in `deviceOnlySettings`: PIN hash and salt, PIN lockout state, legacy AI key,
+  recovery code, partner codes, partner state and the relay address. The relay address is included because an import that
+  changed it would send "delete all data" to the wrong server.
+- Import is all or nothing. A wrong type in a field the original never checks drops that field, not the day.
+- If the vault has no key but encrypted records exist, the app stops with `DatabaseKeyMissing`. The original would create a new
+  key, which makes the old records unreadable for good.
+- "Delete all data" deletes the user's cloud backup and partner copy first and returns the ones that failed. It never uses
+  `partnerViewCode`, because that copy belongs to someone else.
+
+### Checked on the Android emulator (API 36)
+`flutter test integration_test/storage_test.dart -d emulator-5554`: vault, database file and key derivation pass. Two
+600,000-round derivations took 542 ms. The iOS vault is written but has never been compiled.
+
+`tool/check_old_vault.sh emulator-5554 <original debug APK>`: the original app was installed and opened, this app was installed
+over it, and it opened the database key the original had saved. Emulator only, because the script uninstalls the app.
+
+### For stage 2
+- The original app is version code 2. The Flutter app's version code must be higher, or it cannot be installed as an update.
+- Data in the original's WebView database is not read yet.
+
+## Next: Milestone 4 (design system)
+Turn `styles/tokens.css` and `brand.css` into a theme, bundle Newsreader and Figtree with their licences, and build the tab bar,
+sheet, date strip, cards, buttons, inputs, brand mark, safety banner and startup error screen.

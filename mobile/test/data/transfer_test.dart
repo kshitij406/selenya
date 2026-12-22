@@ -1,0 +1,410 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:selenya/data/crypto.dart';
+import 'package:selenya/data/database.dart';
+import 'package:selenya/data/health_store.dart';
+import 'package:selenya/data/relay.dart';
+import 'package:selenya/data/transfer.dart';
+import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/services/secure_vault.dart';
+
+import '../domain/fixture_support.dart';
+import '../support/memory_vault.dart';
+
+/// transfer.json holds files written by the unmodified TypeScript app. The
+/// other direction is app/scripts/fixtures/dartExports.check.ts, run by
+/// tool/check_exports.sh.
+void main() {
+  final fixture = loadFixtureCases('transfer').single;
+  final oldExport = (fixture['plain'] as Map).cast<String, Object?>();
+  final passphrase = fixture['passphrase'] as String;
+
+  late MemoryVault vault;
+  late HealthStore store;
+  setUp(() {
+    vault = MemoryVault();
+    store = HealthStore(AppDatabase(NativeDatabase.memory()), vault);
+  });
+  tearDown(() => store.close());
+
+  /// Values this phone already has. An import must leave them alone.
+  const local = {
+    SK.pinSalt: 'local-salt',
+    SK.pinHash: 'local-hash',
+    SK.pinFailCount: '2',
+    SK.pinLockUntil: '5',
+    SK.aiKey: 'local-ai-key',
+    SK.recoveryCode: 'LOCAL-RECOVERY',
+    SK.partnerShareCode: 'LOCAL-SHARE',
+    SK.partnerViewCode: 'LOCAL-VIEW',
+    SK.partnerViewerMode: 'false',
+    SK.partnerViewerLabel: 'Local label',
+    SK.partnerLastSyncedAt: 'local-time',
+    SK.backupEndpoint: 'https://local.example',
+  };
+  Future<void> addLocalSecrets() async {
+    for (final MapEntry(:key, :value) in local.entries) {
+      await store.setSetting(key, value);
+    }
+  }
+
+  Future<void> expectOldExportOpened() async {
+    expectJsonMatches([
+      for (final log in await store.dailyLogs()) log.json,
+    ], oldExport['dailyLogs']);
+    expect(await store.bookmarks(), oldExport['contentBookmarks']);
+    expectJsonMatches(
+      {...(await store.healthProfile()).json}..remove('updatedAt'),
+      {...oldExport['healthProfile']! as Map}..remove('updatedAt'),
+    );
+    final settings = await store.settings();
+    for (final item in oldExport['settings']! as List) {
+      if (deviceOnlySettings.contains(item['key'])) continue;
+      expect(settings[item['key']], item['value']);
+    }
+  }
+
+  group('files from the old app', () {
+    test('a plain export opens', () async {
+      final file = parseExportFile(
+        const JsonEncoder.withIndent('  ').convert(oldExport),
+      );
+      expect(isEncryptedExport(file), isFalse);
+      expect(await applyImport(store, file), 80);
+      await expectOldExportOpened();
+    });
+
+    test('a passphrase-protected export opens', () async {
+      final file = parseExportFile(jsonEncode(fixture['encrypted']));
+      expect(isEncryptedExport(file), isTrue);
+      await expectLater(
+        decryptImport(store, file, 'wrong'),
+        throwsA(isA<DecryptionFailed>()),
+      );
+      expect(await store.dailyLogs(), isEmpty);
+      expect(await decryptImport(store, file, passphrase), 80);
+      await expectOldExportOpened();
+    });
+
+    test('leaked secrets in them are ignored', () async {
+      final keys = [
+        for (final item in oldExport['settings']! as List) item['key'],
+      ];
+      expect(
+        keys,
+        containsAll([
+          SK.recoveryCode,
+          SK.partnerShareCode,
+          SK.partnerViewCode,
+          SK.partnerViewerMode,
+        ]),
+      );
+      await applyImport(store, oldExport);
+      final fresh = await store.settings();
+      expect(fresh.keys.where(deviceOnlySettings.contains), isEmpty);
+
+      await addLocalSecrets();
+      await applyImport(store, oldExport);
+      final settings = await store.settings();
+      for (final MapEntry(:key, :value) in local.entries) {
+        expect(settings[key], value, reason: key);
+      }
+    });
+  });
+
+  test('exports hold no secret or partner state', () async {
+    await applyImport(store, oldExport);
+    await addLocalSecrets();
+    for (final key in ['openai-api-key', 'anthropic-api-key']) {
+      await vault.write(key, 'vault-$key');
+    }
+    final plain = await exportFile(store);
+    final opened = await decryptJson(
+      parseExportFile(await encryptedExportFile(store, passphrase)),
+      passphrase,
+    );
+    for (final text in [plain, jsonEncode(opened)]) {
+      for (final MapEntry(:key, :value) in local.entries) {
+        expect(text, isNot(contains('"$key"')));
+        if (value.length > 5) expect(text, isNot(contains(value)));
+      }
+      for (final secret in vault.secrets.values) {
+        expect(text, isNot(contains(secret)));
+      }
+    }
+    expect((opened! as Map).keys, oldExport.keys);
+  });
+
+  test('an export survives a trip through a second phone', () async {
+    await applyImport(store, oldExport);
+    final other = HealthStore(
+      AppDatabase(NativeDatabase.memory()),
+      MemoryVault(),
+    );
+    addTearDown(other.close);
+    await applyImport(other, parseExportFile(await exportFile(store)));
+    expectJsonMatches(
+      [for (final log in await other.dailyLogs()) log.json],
+      [for (final log in await store.dailyLogs()) log.json],
+    );
+  });
+
+  group('untrusted files', () {
+    JsonMap payload(JsonMap fields) => {'app': 'lunara', 'v': 1, ...fields};
+
+    test('other files are refused', () async {
+      for (final bad in <Object?>[
+        null,
+        [],
+        {'app': 'other', 'v': 1},
+        {'app': 'lunara', 'v': 2},
+      ]) {
+        await expectLater(applyImport(store, bad), throwsFormatException);
+      }
+      expect(() => parseExportFile('[]'), throwsFormatException);
+      expect(() => parseExportFile('nope'), throwsFormatException);
+    });
+
+    test('malformed rows are skipped', () async {
+      final count = await applyImport(
+        store,
+        payload({
+          'dailyLogs': [
+            {'date': '2026-07-26', 'flow': 'medium'},
+            {'date': 'not-a-date', 'flow': 'medium'},
+            {'date': '2026-07-27', 'flow': 'invented-flow-level'},
+            {'date': '2026-07-28', 'bbt': 'hot'},
+            {'date': '2026-07-29', 'flow': null},
+            {'notFlow': true},
+            null,
+          ],
+          'settings': [
+            {'key': 'goal', 'value': 'ttc'},
+            {'key': SK.pinHash, 'value': 'never'},
+            {'value': 'missing-key'},
+          ],
+          'contentBookmarks': [
+            {'slug': 'cycle-basics', 'savedAt': '2026-07-26T00:00:00.000Z'},
+            {'slug': ''},
+          ],
+        }),
+      );
+      expect(count, 1);
+      expect((await store.dailyLogs()).single.json, {
+        'date': '2026-07-26',
+        'flow': 'medium',
+      });
+      expect(await store.settings(), {'goal': 'ttc'});
+      expect(await store.bookmarks(), hasLength(1));
+    });
+
+    test('a wrong type in an unchecked field does not break the app', () async {
+      await applyImport(
+        store,
+        payload({
+          'dailyLogs': [
+            {
+              'date': '2026-07-26',
+              'flow': 'light',
+              'opk': 5,
+              'sex': [],
+              'intimacyEvents': 'x',
+              'healthImports': {'flow': 1},
+              'safetyCheckIn': {'dizziness': 'yes'},
+              'future': 3,
+            },
+          ],
+          'healthProfile': {
+            'primaryGoal': 5,
+            'goals': 'ttc',
+            'birthYear': 'x',
+            'cycle': 'bad',
+            'reproductive': {'contraception': 9, 'pregnancyDating': 'x'},
+            'privacy': {'consentLedger': 'x', 'ageBand': 'adult'},
+          },
+        }),
+      );
+      expect((await store.dailyLogs()).single.json, {
+        'date': '2026-07-26',
+        'flow': 'light',
+        'future': 3,
+      });
+      final profile = await store.healthProfile();
+      expect(profile.primaryGoal, 'cycle');
+      expect(profile.reproductive.contraception, 'unknown');
+      expect(profile.privacy.ageBand, 'adult');
+      expect(profile.privacy.consentLedger, isEmpty);
+    });
+
+    test('a profile is applied only when the file has one', () async {
+      await applyImport(
+        store,
+        payload({
+          'healthProfile': {
+            'primaryGoal': 'pregnancy',
+            'goals': ['pregnancy'],
+          },
+        }),
+      );
+      expect((await store.healthProfile()).primaryGoal, 'pregnancy');
+      await applyImport(store, payload({}));
+      expect((await store.healthProfile()).primaryGoal, 'pregnancy');
+    });
+  });
+
+  group('relay', () {
+    final backup = fixture['backup'] as Map;
+    final code = backup['code'] as String;
+    final requests = <String>[];
+    setUp(requests.clear);
+    RelayClient relay(int status, [Object? body]) => RelayClient(
+      MockClient((request) async {
+        requests.add('${request.method} ${request.url}');
+        return http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+      }),
+    );
+
+    test('restores a cloud backup the old app cannot restore', () async {
+      expect(backup['oldRestoreError'], contains('Could not decrypt'));
+      final client = relay(200, backup['envelope']);
+      for (final typed in [code, code.toLowerCase().replaceAll('-', ' ')]) {
+        expect(
+          await client.restoreBackup(store, 'https://relay.example/', typed),
+          80,
+        );
+        expect(requests.last, 'GET ${backup['url']}');
+      }
+      await expectOldExportOpened();
+      expect(await store.setting(SK.recoveryCode), normalizeRecoveryCode(code));
+      expect(await store.setting(SK.backupEndpoint), 'https://relay.example/');
+      expect(await store.setting(SK.partnerShareCode), isNull);
+    });
+
+    test('restores a backup made with a code without dashes', () async {
+      final client = relay(200, fixture['normalizedBackup']);
+      expect(
+        await client.restoreBackup(store, 'https://relay.example', code),
+        80,
+      );
+    });
+
+    test('explains restore problems and changes nothing', () async {
+      Future<void> fails(RelayClient client, String typed, String text) =>
+          expectLater(
+            client.restoreBackup(store, 'https://relay.example', typed),
+            throwsA(
+              isA<RelayException>().having((e) => e.message, 'message', text),
+            ),
+          );
+      await fails(relay(404), code, 'No backup found for that recovery code.');
+      await fails(relay(500), code, 'Restore failed (500)');
+      await fails(
+        relay(200, backup['envelope']),
+        'WRONG',
+        'Could not decrypt — is the recovery code correct?',
+      );
+      await fails(
+        RelayClient(MockClient((_) => throw const SocketException('down'))),
+        code,
+        'Could not reach the backup server. Check your network connection.',
+      );
+      await expectLater(
+        relay(200).restoreBackup(store, 'not a url', code),
+        throwsA(isA<RelayException>()),
+      );
+      expect(await store.settings(), isEmpty);
+    });
+
+    group('delete all data', () {
+      setUp(() async {
+        await store.putDailyLog(DailyLog({'date': '2026-01-01'}));
+        await vault.write(SecureSecretKeys.openAiApiKey, 'sk');
+      });
+      Future<void> addCodes() async {
+        await store.setSetting(SK.backupEndpoint, 'https://relay.example/');
+        await store.setSetting(SK.recoveryCode, code);
+        await store.setSetting(SK.partnerShareCode, 'SHAR-ECOD');
+        await store.setSetting(SK.partnerViewCode, 'SOMEONE-ELSES');
+      }
+
+      Future<void> expectErased() async {
+        expect(vault.secrets, isEmpty);
+        expect(await store.dailyLogs(), isEmpty);
+        expect(await store.settings(), isEmpty);
+        await store.setSetting('goal', 'cycle'); // starts again with a new key
+        expect(await store.setting('goal'), 'cycle');
+      }
+
+      test('removes the user\'s remote copies, then local data', () async {
+        await addCodes();
+        expect(await eraseAllData(store, relay(200)), isEmpty);
+        expect(requests, [
+          'DELETE https://relay.example/v1/blob/${await backupBlobId(code)}',
+          'DELETE https://relay.example/v1/blob/'
+              '${await partnerBlobId('SHAR-ECOD')}',
+        ]);
+        await expectErased();
+      });
+
+      test('reports a failed remote delete and still erases', () async {
+        await addCodes();
+        expect(await eraseAllData(store, relay(500)), RemoteCopy.values);
+        await expectErased();
+      });
+
+      test('works offline and reports what may remain', () async {
+        await addCodes();
+        await store.removeSetting(SK.partnerShareCode);
+        final offline = RelayClient(
+          MockClient((_) => throw const SocketException('down')),
+        );
+        expect(await eraseAllData(store, offline), [RemoteCopy.backup]);
+        await expectErased();
+      });
+
+      test('gives up on a relay that never answers', () async {
+        await addCodes();
+        final stuck = RelayClient(
+          MockClient(
+            (_) => Future.delayed(const Duration(days: 1), () {
+              return http.Response('', 200);
+            }),
+          ),
+          timeout: const Duration(milliseconds: 20),
+        );
+        expect(await eraseAllData(store, stuck), RemoteCopy.values);
+        await expectErased();
+      });
+
+      test('reports a copy whose address is unknown', () async {
+        await store.setSetting(SK.recoveryCode, code);
+        expect(await eraseAllData(store, relay(200)), [RemoteCopy.backup]);
+        expect(requests, isEmpty);
+      });
+
+      test('makes no request when nothing was shared', () async {
+        expect(await eraseAllData(store, relay(200)), isEmpty);
+        expect(requests, isEmpty);
+        await expectErased();
+      });
+    });
+  });
+
+  test('writes exports for the old app to open', () async {
+    await applyImport(store, oldExport);
+    await addLocalSecrets();
+    final files = {
+      'plain.json': await exportFile(store),
+      'encrypted.json': await encryptedExportFile(store, passphrase),
+    };
+    for (final MapEntry(key: name, value: text) in files.entries) {
+      File('test/fixtures/dart_exports/$name').writeAsStringSync('$text\n');
+    }
+  }, skip: Platform.environment['WRITE_DART_EXPORTS'] != '1');
+}
