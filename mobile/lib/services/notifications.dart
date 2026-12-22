@@ -128,8 +128,6 @@ class PlatformNotifications implements NotificationService {
     await _start();
     // Leaves a reminder that is on screen right now alone.
     await _plugin.cancelAllPendingNotifications();
-    // Android 14 and later do not give a new app exact alarms by default.
-    final exact = await _android?.canScheduleExactNotifications() ?? true;
     for (final request in requests) {
       await _plugin.zonedSchedule(
         id: request.id,
@@ -137,9 +135,7 @@ class PlatformNotifications implements NotificationService {
         body: request.body,
         scheduledDate: tz.TZDateTime.parse(tz.UTC, request.fireAt),
         notificationDetails: _details,
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: jsonEncode({
           'reminderId': request.reminderId,
           'occurrenceKey': request.occurrenceKey,

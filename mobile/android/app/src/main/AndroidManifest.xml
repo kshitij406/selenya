@@ -4,9 +4,6 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <!-- Keeps the widget refresh and the reminders after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Granted by the user from Android 12. Without it reminders may come a
-         little late. -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="false"
