@@ -3,6 +3,24 @@
 Spec: `.prompts/3-port-to-flutter.md` (untracked, local only). Reference behaviour: `app/src`.
 Tracking: `port_status.json` (every source file, test file and feature; `stage2` lists native integrations).
 
+## Where the port stands (2026-12-22)
+
+Stage 1 is done. Stage 2 has not been started. The owner is redesigning the UI, so the look is no longer matched to the original.
+
+**Works:** onboarding, Today in all four modes, daily log, calendar, predictions, insights and articles, trends, cycle and doctor
+reports on screen, pregnancy, trying to conceive, perimenopause, contraception history, tracker order, AI assistant with the user's own
+key, PIN lock, encrypted storage, file export and import (plain and encrypted), restore from a cloud backup, delete all data.
+
+**Unavailable until stage 2:** reminders being delivered, biometric unlock, home screen widgets, printing and PDF, Apple Health import
+(iOS), OpenRouter sign-in links, and moving data out of the original app. **Do not release this as an update before that last one
+is done: existing users would open an empty app.** The app icon and launch screen are still Flutter's own, and release signing is not set up.
+
+**Known bugs:** none found in the release check. Faults carried over from the original are in the next list. The ones that can
+lose data are the pregnancy checklist ticks and contraception history missing from exports and backups.
+
+**Could not be tested:** anything on iOS (no Mac), a physical phone, TalkBack or VoiceOver, a real answer from an AI provider (needs a
+key), and a restore from the real backup server (tested against a stand-in).
+
 ## Milestone 1: Setup (done)
 
 ### Toolchain (checked 2026-12-22)
@@ -272,3 +290,13 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 - Compared with the original on normal data. The state with saved entries was checked by tests and against the source only.
 - The renewal interval takes up to four digits. The original also took negatives, decimals and numbers too large for a date.
 - The start date uses the same row and system date picker as the other screens.
+
+## Milestone 7: Final check (done)
+
+- Release build on the API 36 emulator, from a fresh install: onboarding, import of a 345-day file through the system picker (about 4
+  seconds), a new period log, force-stop and reopen. All data was still there. About 4 seconds to start and 4 more to show Today.
+- In the same build: calendar, tabs, tracker order, cycle report, contraception, AI settings, doctor report, and the share sheet for an export.
+- `integration_test/app_test.dart` and `storage_test.dart` pass on the emulator. The original suite still passes: 27 files, 210 tests.
+- New `test/app/today_modes_test.dart`: Today in the other three modes, and the support prompt appearing once.
+- The PIN tests sometimes failed on a busy machine because their helper waited for a text the page never shows. Fixed in the test.
+- The release build is signed with the debug key, as set up in milestone 1. No keystore was touched.

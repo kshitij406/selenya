@@ -74,9 +74,9 @@
     {
       "path": "app/src/components/SafetyBanner.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/safety_banner.dart"
+      "note": "mobile/lib/ui/components/safety_banner.dart; test/ui/components_test.dart, test/app/pregnancy_test.dart"
     },
     {
       "path": "app/src/components/Sheet.tsx",
@@ -88,16 +88,16 @@
     {
       "path": "app/src/components/StartupErrorBoundary.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/startup_error.dart. Shows only the error type, because an error text could hold health data."
+      "note": "mobile/lib/ui/components/startup_error.dart; test/ui/components_test.dart. Shows only the error type, because an error text could hold health data."
     },
     {
       "path": "app/src/components/SupportPrompt.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/screens/support_prompt.dart; not yet compared"
+      "note": "mobile/lib/ui/screens/support_prompt.dart; test/app/today_modes_test.dart. Behaviour tested; look not compared with the original."
     },
     {
       "path": "app/src/components/TabBar.tsx",
@@ -517,7 +517,7 @@
       "kind": "source",
       "status": "ported",
       "milestone": 7,
-      "note": "mobile/lib/services/native_services.dart: interface, reports unavailable; the bridge is stage 2"
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart"
     },
     {
       "path": "app/src/native/bridge.ts",
@@ -531,7 +531,7 @@
       "kind": "source",
       "status": "ported",
       "milestone": 7,
-      "note": "mobile/lib/services/native_services.dart, lib/app/health_import.dart: interface and import; the bridge is stage 2"
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/app/health_import.dart"
     },
     {
       "path": "app/src/native/healthImport.test.ts",
@@ -552,7 +552,7 @@
       "kind": "source",
       "status": "ported",
       "milestone": 7,
-      "note": "mobile/lib/services/native_services.dart, lib/ui/screens/settings_actions.dart: interface and logic; the bridge is stage 2"
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/settings_actions.dart"
     },
     {
       "path": "app/src/native/reportExport.test.ts",
@@ -566,14 +566,14 @@
       "kind": "source",
       "status": "ported",
       "milestone": 6,
-      "note": "ReportService in native_services.dart; print and share handling in cycle_report_export.dart. The real service is stage 2."
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/cycle_report_export.dart"
     },
     {
       "path": "app/src/native/runtime.ts",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/app/{app,router}.dart"
+      "note": "mobile/lib/app/{app,router}.dart; integration_test/app_test.dart"
     },
     {
       "path": "app/src/native/secureVault.ts",
@@ -587,7 +587,7 @@
       "kind": "source",
       "status": "ported",
       "milestone": 7,
-      "note": "mobile/lib/domain/widget_snapshot.dart, lib/services/native_services.dart: snapshot and interface; the bridge is stage 2"
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/domain/widget_snapshot.dart, lib/services/native_services.dart"
     },
     {
       "path": "app/src/screens/ArticleScreen.tsx",
@@ -662,9 +662,9 @@
     {
       "path": "app/src/screens/Today.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart. Cycle mode verified; pregnancy, TTC and perimenopause modes still to compare in milestone 7"
+      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart, test/app/today_modes_test.dart. All four modes tested. Only cycle mode was compared closely with the original."
     },
     {
       "path": "app/src/screens/TrackerCustomizeScreen.tsx",
@@ -690,22 +690,23 @@
     {
       "path": "app/src/state/appStore.ts",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/app/providers.dart"
+      "note": "mobile/lib/app/providers.dart; covered by test/app/"
     },
     {
       "path": "app/src/state/partnerMode.ts",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/app/providers.dart (partnerViewProvider)"
+      "note": "mobile/lib/app/providers.dart (partnerViewProvider); test/app/main_flows_test.dart"
     },
     {
       "path": "app/src/styles/app.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/assistant.css",
@@ -724,20 +725,23 @@
     {
       "path": "app/src/styles/brand.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/health-import.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/health.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/reports.css",
@@ -770,9 +774,9 @@
     {
       "feature": "Today screen (cycle status, prediction, date strip)",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "Cycle mode verified; other modes still to compare"
+      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart, test/app/today_modes_test.dart. All four modes tested. Only cycle mode was compared closely with the original."
     },
     {
       "feature": "Log sheet (flow, symptoms, mood, notes, trackers)",
@@ -833,23 +837,23 @@
     {
       "feature": "Support prompt",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/screens/support_prompt.dart; not yet compared"
+      "note": "mobile/lib/ui/screens/support_prompt.dart; test/app/today_modes_test.dart. Behaviour tested; look not compared with the original."
     },
     {
       "feature": "Startup error boundary",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/components/startup_error.dart, lib/app/app.dart"
+      "note": "mobile/lib/ui/components/startup_error.dart; test/ui/components_test.dart. Shows only the error type, because an error text could hold health data."
     },
     {
       "feature": "Safety banner",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/safety_banner.dart; used by the log sheet and Today"
+      "note": "mobile/lib/ui/components/safety_banner.dart; test/ui/components_test.dart"
     },
     {
       "feature": "Tab bar navigation (Today, Insights, Graphs, Settings)",
@@ -896,9 +900,9 @@
     {
       "feature": "Pregnancy mode and detail screen",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 6,
-      "note": "Detail screen verified. Today in pregnancy mode is still to be compared in milestone 7."
+      "note": "test/app/pregnancy_test.dart, test/app/today_modes_test.dart"
     },
     {
       "feature": "TTC (trying to conceive) detail screen",
@@ -938,7 +942,7 @@
     {
       "feature": "Partner sharing (lunara-partner-id codes)",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 6,
       "note": "Shown as unavailable, settings kept, viewing stays read-only: test/app/main_flows_test.dart"
     },
@@ -960,7 +964,7 @@
       "kind": "feature",
       "status": "ported",
       "milestone": 7,
-      "note": "mobile/lib/ui/screens/settings.dart; iOS rows cannot be run on this machine"
+      "note": "mobile/lib/ui/screens/settings.dart. Android part tested. The iOS rows could not be run on this machine and need stage 2."
     },
     {
       "feature": "Prediction engine (cycle, forecast, patterns, stats)",
@@ -980,37 +984,57 @@
       "feature": "Biometric unlock",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Unavailable in the app until stage 2, and shown as such."
     },
     {
       "feature": "HealthKit import (iOS only; no Android Health Connect)",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Unavailable in the app until stage 2, and shown as such."
     },
     {
       "feature": "Notifications (reminders incl. Complete/Snooze action wiring)",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Unavailable in the app until stage 2, and shown as such."
     },
     {
       "feature": "Home screen widgets (LunaraCycleWidgetProvider)",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Unavailable in the app until stage 2, and shown as such."
     },
     {
       "feature": "PDF export",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Unavailable in the app until stage 2, and shown as such."
     },
     {
       "feature": "OpenRouter OAuth callback links",
       "kind": "feature",
       "status": "not_started",
-      "stage": 2
+      "stage": 2,
+      "note": "Not offered in the app until stage 2. People paste their own OpenRouter key."
+    },
+    {
+      "feature": "Move existing users' data from the original's WebView database",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2,
+      "note": "The new app opens the old database key, but does not read the old records yet. Must be done before release."
+    },
+    {
+      "feature": "Release: version code above 2, release signing, app icon and launch screen, iOS build",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2,
+      "note": "Needs the owner. The app still has Flutter's own icon and launch screen."
     }
   ],
   "known_bugs_to_fix": [
