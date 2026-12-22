@@ -62,8 +62,23 @@ Fixture pipeline:
 - The JSON is written compact to `mobile/test/fixtures/<module>.json`, and each module gets a `test/domain/<module>_fixture_test.dart` that replays it.
 - JS number semantics live in `lib/domain/js_math.dart`. Use `jsRound` for `Math.round` (halves round toward +∞) and `jsTrunc` for `Math.trunc`. Never use Dart's `round()` in domain code.
 
-Status:
-- [x] engine/cycle.ts → lib/domain/engine/cycle.dart (380 fixture cases pass)
-- [ ] port engine/cycle.test.ts as Dart unit tests
-- [ ] engine/cycleForecast, stats, patterns, predictionContext, perimenopause, pregnancyDating, ttc, safety, reminders, reminderPreferences
-- [ ] lib/dateRange, lib/assistantContext, lib/assistant (safety parts), db/taxonomy, content/* (copy text word for word)
+Status (stopped at a safe point on 2026-12-22; working tree clean, everything pushed):
+- Done: engine/cycle.ts → lib/domain/engine/cycle.dart (380 fixture cases pass)
+- Done: engine/cycleForecast.ts → lib/domain/engine/cycle_forecast.dart (378 scenarios × 5 option variants pass)
+- Half done: none. Neither module's original unit tests (cycle.test.ts, cycleForecast.test.ts) are ported yet, so both stay `ported`, not `verified`.
+- Not started: engine/stats, patterns, predictionContext, perimenopause, pregnancyDating, ttc, safety, reminders, reminderPreferences; lib/dateRange, lib/assistantContext, lib/assistant (safety parts); db/taxonomy; content/* (copy text word for word).
+
+Decisions:
+- Domain code is pure Dart under lib/domain (no Flutter imports). Result types have `toJson()` that mirrors the TS object shape, so fixtures compare directly.
+- `test/domain/fixture_support.dart` provides `loadFixtureCases` and `expectJsonMatches`: deep JSON equality, a 1e-9 tolerance for numbers, and TS `undefined` keys treated as absent or null.
+- Optional TS numbers stay `num?` where the TS clamps or truncates them (for example `baselineCycleLength`), so fractional inputs behave the same.
+- Reminder Complete/Snooze is fixed in the port, not copied. The other known bugs are listed under `known_bugs_to_fix` in port_status.json, and each needs a test (see .prompts/3-port-to-flutter.md <known_bugs_to_fix>).
+- Workflow (owner's instruction): the orchestrator ports milestones 2 and 3 itself. Sonnet subagents handle only setup and separate screens. Every agent diff is reviewed and tested before it's accepted. Stage files with explicit paths only, never `git add -A` or `git add .`. `.prompts/` is in .git/info/exclude. Commits are authored by the repo user, with no Claude co-author trailer.
+- Pushing: if Git Credential Manager hangs, use `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`.
+
+Exact next step:
+1. Read app/src/engine/stats.ts and stats.test.ts in full.
+2. Add app/scripts/fixtures/stats.export.ts over ALL_SCENARIOS, then run `cd app && npx vitest run --config scripts/fixtures/vitest.config.ts`.
+3. Write lib/domain/engine/stats.dart and test/domain/stats_fixture_test.dart, and port stats.test.ts.
+4. Run `bash mobile/tool/check.sh` and commit.
+5. Then port cycle.test.ts and cycleForecast.test.ts, and mark those modules `verified`.

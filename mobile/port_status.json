@@ -202,8 +202,9 @@
     {
       "path": "app/src/engine/cycle.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 2
+      "status": "ported",
+      "milestone": 2,
+      "note": "lib/domain/engine/cycle.dart. Fixture test test/domain/cycle_fixture_test.dart passes on all 380 cases (360 estimateAudit histories, 18 edge cases, date math, anchor liveness). Marked ported, not verified: cycle.test.ts is not yet ported."
     },
     {
       "path": "app/src/engine/cycleForecast.test.ts",
@@ -214,8 +215,9 @@
     {
       "path": "app/src/engine/cycleForecast.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 2
+      "status": "ported",
+      "milestone": 2,
+      "note": "lib/domain/engine/cycle_forecast.dart. Fixture test test/domain/cycle_forecast_fixture_test.dart passes on all 378 scenarios x 5 option variants. cycleForecast.test.ts not yet ported."
     },
     {
       "path": "app/src/engine/estimateAudit.test.ts",
