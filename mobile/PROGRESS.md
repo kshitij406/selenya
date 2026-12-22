@@ -345,3 +345,19 @@ finishes once they are repaired. A PIN set in the original app opens the updated
 - The debug manifest has an extra launcher filter that no launcher matches, because `flutter run` ignores aliases.
 - Old artwork left: the launcher and splash images inside `app/` (deleted with it in milestone 4) and
   `docs/store-screenshots` (retake after the redesign).
+
+### Milestone 2: native services (in progress)
+
+Android, each checked on the API 36 emulator:
+
+- **Biometrics** (`Biometrics.kt`): right finger opens, wrong finger does not, cancel falls back to the PIN without an error.
+  On Android 9 the phone cannot say beforehand whether a finger is set up. Not tested there.
+- **Widget** (`LunaraCycleWidgetProvider.kt`): a widget placed by the original app survives the update, keeps its text and
+  opens the app. "Delete all data" now empties it.
+- **Reminders** (`notifications.dart`, `app/reminders.dart`): planned again on every start, because the original's do not
+  survive the update, only 30 days are planned ahead, and the time zone may have changed. Done and Snooze open the app, as in
+  the original. Both checked with the app killed and locked, and Done with another app icon active. Reminders survive a restart.
+  Without the exact alarm permission they can come a minute or more late.
+- A reminder already on screen when the app icon is changed may not open the app when tapped. Not tested.
+
+Still to do: Apple Health, the iPhone widget and biometrics, printing and PDF sharing, and the cloud backup restore test.

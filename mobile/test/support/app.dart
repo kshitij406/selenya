@@ -111,8 +111,9 @@ class TestApp {
         widgetServiceProvider.overrideWithValue(widgets),
         httpProvider.overrideWithValue(client),
         clockProvider.overrideWithValue(() => now),
-        if (notifications case final service?)
-          notificationsProvider.overrideWithValue(service),
+        notificationsProvider.overrideWithValue(
+          notifications ?? const UnavailableNotifications(),
+        ),
       ],
     );
     await tester.pumpWidget(

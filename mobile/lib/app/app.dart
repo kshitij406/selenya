@@ -8,6 +8,7 @@ import '../ui/components/startup_error.dart';
 import '../ui/screens/pin_lock.dart';
 import '../ui/theme.dart';
 import 'providers.dart';
+import 'reminders.dart';
 import 'router.dart';
 
 /// The app's text is English, so dates follow the reader's kind of English and
@@ -68,6 +69,10 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(startupProvider, (_, startup) {
+      if (startup.isLoading || startup.hasError) return;
+      ref.read(reminderRunnerProvider).start();
+    });
     final startup = ref.watch(startupProvider);
     if (startup.isLoading) {
       return _app(

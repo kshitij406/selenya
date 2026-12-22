@@ -24,6 +24,7 @@ import '../services/device.dart';
 import '../services/home_widget.dart';
 import '../services/legacy_data.dart';
 import '../services/native_services.dart';
+import '../services/notifications.dart';
 import '../services/secure_vault.dart';
 
 /// The iPhone side of some services does not exist yet.
@@ -68,7 +69,7 @@ final healthDataProvider = Provider<HealthDataService>(
   (ref) => const UnavailableHealthData(),
 );
 final notificationsProvider = Provider<NotificationService>(
-  (ref) => const UnavailableNotifications(),
+  (ref) => PlatformNotifications(),
 );
 final widgetServiceProvider = Provider<WidgetService>(
   (ref) => _android ? const PlatformWidgets() : const UnavailableWidgets(),

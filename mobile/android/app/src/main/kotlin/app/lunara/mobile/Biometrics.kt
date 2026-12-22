@@ -1,11 +1,9 @@
 package app.lunara.mobile
 
 import android.app.Activity
-import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
-import android.hardware.fingerprint.FingerprintManager
 import android.os.Build
 import android.os.CancellationSignal
 import androidx.annotation.RequiresApi
@@ -64,12 +62,11 @@ class Biometrics(private val activity: Activity) {
             return activity.getSystemService(BiometricManager::class.java)?.canAuthenticate()
                 ?: BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE
         }
-        val fingerprints = activity.getSystemService(Context.FINGERPRINT_SERVICE) as FingerprintManager?
-        return when {
-            fingerprints == null || !fingerprints.isHardwareDetected ->
-                BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
-            !fingerprints.hasEnrolledFingerprints() -> BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
-            else -> BiometricManager.BIOMETRIC_SUCCESS
+        // Android 9 cannot say whether a finger is set up. The prompt reports it.
+        return if (activity.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
+            BiometricManager.BIOMETRIC_SUCCESS
+        } else {
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
         }
     }
 
