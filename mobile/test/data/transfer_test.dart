@@ -432,6 +432,69 @@ void main() {
       expect(await store.settings(), isEmpty);
     });
 
+    // Run by tool/cloud_backup/run.sh with the real Worker and original app.
+    final live = Platform.environment['CLOUD_BACKUP'];
+    test('real cloud backup', skip: live == null, () async {
+      final made = jsonDecode(File(live!).readAsStringSync()) as Map;
+      final (relay, code) = (made['relay'] as String, made['code'] as String);
+      final plain = (made['plain'] as Map).cast<String, Object?>();
+      final web = http.Client();
+      addTearDown(web.close);
+
+      Future<Object?> contents() async => {
+        ...await collectExport(store),
+        'exportedAt': null,
+        'settings': await store.settings(),
+      };
+      await store.putDailyLog(
+        DailyLog({'date': '2019-05-05', 'notes': 'already here'}),
+      );
+      await store.setSetting(SK.goal, 'cycle');
+      await store.ensureHealthProfile();
+      final before = await contents();
+      for (final (address, typed, text) in [
+        (relay, 'WRON-GCOD-E234-WRON-GCOD-E234', 'No backup found'),
+        (relay, '${code.substring(0, code.length - 1)}?', 'No backup found'),
+        ('http://localhost:9', code, 'Could not reach'),
+      ]) {
+        await expectLater(
+          RelayClient(web).restoreBackup(store, address, typed),
+          throwsA(
+            isA<RelayException>().having(
+              (e) => e.message,
+              'message',
+              startsWith(text),
+            ),
+          ),
+        );
+        expect(await contents(), before, reason: text);
+      }
+
+      // As someone would type it.
+      final typed = code.toLowerCase().replaceAll('-', ' ');
+      expect(await RelayClient(web).restoreBackup(store, relay, typed), 80);
+      final logs = [for (final log in await store.dailyLogs()) log.json];
+      expect(logs.first['notes'], 'already here');
+      expectJsonMatches(logs.sublist(1), plain['dailyLogs']);
+      expect(await store.bookmarks(), plain['contentBookmarks']);
+      expectJsonMatches(
+        {...(await store.healthProfile()).json}..remove('updatedAt'),
+        {...plain['healthProfile']! as Map}..remove('updatedAt'),
+      );
+      final settings = await store.settings();
+      for (final item in plain['settings']! as List) {
+        if (deviceOnlySettings.contains(item['key'])) continue;
+        expect(settings[item['key']], item['value'], reason: item['key']);
+      }
+
+      // Deleting everything removes the copy on the server as well.
+      expect(await eraseAllData(store, RelayClient(web)), isEmpty);
+      await expectLater(
+        RelayClient(web).restoreBackup(store, relay, code),
+        throwsA(isA<RelayException>()),
+      );
+    });
+
     group('delete all data', () {
       setUp(() async {
         await store.putDailyLog(DailyLog({'date': '2026-01-01'}));
