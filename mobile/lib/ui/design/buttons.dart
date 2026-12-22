@@ -1,0 +1,271 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'glyphs.dart';
+import 'haptics.dart';
+import 'tappable.dart';
+import 'tokens.dart';
+
+enum ButtonLook {
+  /// The one main action of a page.
+  main,
+
+  /// The same action in a quiet place.
+  tinted,
+
+  /// Anything else.
+  plain,
+}
+
+/// A full capsule. Large by default, [small] inside headers and rows.
+class PillButton extends StatelessWidget {
+  const PillButton(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.glyph,
+    this.look = ButtonLook.main,
+    this.small = false,
+    this.selected,
+  });
+  final String label;
+
+  /// Null turns the button off.
+  final VoidCallback? onTap;
+  final Glyph? glyph;
+  final ButtonLook look;
+  final bool small;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final (fill, ink) = switch (look) {
+      _ when onTap == null => (p.inset, p.soft),
+      ButtonLook.main => (p.period.fill, p.period.onFill),
+      ButtonLook.tinted => (p.period.tint, p.period.text),
+      ButtonLook.plain => (p.inset, p.ink),
+    };
+    return Tappable(
+      onTap: onTap,
+      onDown: look == ButtonLook.main ? Haptics.press : null,
+      selected: selected,
+      focusRadius: 100,
+      child: _Capsule(
+        height: small ? Space.smallButton : Space.button,
+        width: small ? null : double.infinity,
+        color: fill,
+        child: _Label(label, glyph: glyph, color: ink, small: small),
+      ),
+    );
+  }
+}
+
+class _Capsule extends StatelessWidget {
+  const _Capsule({
+    required this.height,
+    required this.width,
+    required this.color,
+    required this.child,
+  });
+  final double height;
+  final double? width;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    constraints: BoxConstraints(minHeight: height),
+    clipBehavior: Clip.antiAlias,
+    decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
+    child: child,
+  );
+}
+
+class _Label extends StatelessWidget {
+  const _Label(
+    this.text, {
+    this.glyph,
+    required this.color,
+    this.small = false,
+  });
+  final String text;
+  final Glyph? glyph;
+  final Color color;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: 18, vertical: small ? 11 : 16),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 8,
+      children: [
+        if (glyph != null) GlyphIcon(glyph!, color: color),
+        Flexible(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TypeScale.heading.copyWith(
+              fontSize: small ? 17 : 18,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A round button that holds only an icon.
+class RoundButton extends StatelessWidget {
+  const RoundButton({
+    super.key,
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.size = Space.smallButton,
+    this.iconSize = 21,
+    this.look = ButtonLook.plain,
+    this.color,
+  });
+  final Glyph glyph;
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+  final double iconSize;
+  final ButtonLook look;
+
+  /// The fill, where the button is not on a card.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final (fill, ink) = switch (look) {
+      ButtonLook.main => (p.period.fill, p.period.onFill),
+      ButtonLook.tinted => (p.period.tint, p.period.text),
+      ButtonLook.plain => (p.inset, p.ink),
+    };
+    return Tappable(
+      onTap: onTap,
+      onDown: look == ButtonLook.main ? Haptics.press : null,
+      label: label,
+      scale: 0.96,
+      focusRadius: size,
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color ?? fill, shape: BoxShape.circle),
+        child: GlyphIcon(glyph, size: iconSize, color: ink),
+      ),
+    );
+  }
+}
+
+/// Log period: a little liquid lies in it, and rises to fill it once logged.
+class LiquidButton extends StatefulWidget {
+  const LiquidButton({
+    super.key,
+    required this.filled,
+    required this.label,
+    required this.filledLabel,
+    required this.onTap,
+  });
+  final bool filled;
+  final String label;
+  final String filledLabel;
+
+  /// Save here. The liquid follows [filled] and never delays the save.
+  final VoidCallback onTap;
+
+  @override
+  State<LiquidButton> createState() => _LiquidButtonState();
+}
+
+class _LiquidButtonState extends State<LiquidButton>
+    with SingleTickerProviderStateMixin {
+  late final _level = AnimationController(
+    vsync: this,
+    duration: Motion.liquid,
+    value: widget.filled ? 1 : 0,
+  );
+  late final _curve = CurvedAnimation(parent: _level, curve: Motion.rise);
+
+  @override
+  void didUpdateWidget(LiquidButton old) {
+    super.didUpdateWidget(old);
+    if (old.filled == widget.filled) return;
+    if (Motion.reduced(context)) {
+      _level.value = widget.filled ? 1 : 0;
+      _felt();
+    } else if (widget.filled) {
+      _level.forward().then((_) => _felt());
+    } else {
+      _felt();
+      _level.reverse();
+    }
+  }
+
+  void _felt() => widget.filled ? Haptics.periodLogged() : Haptics.empty();
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _level.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Tappable(
+      onTap: widget.onTap,
+      onDown: Haptics.press,
+      toggled: widget.filled,
+      focusRadius: 100,
+      child: _Capsule(
+        height: Space.button,
+        width: double.infinity,
+        color: p.period.tint,
+        child: CustomPaint(
+          painter: _LiquidPainter(_curve, p.period.fill),
+          child: _Label(
+            widget.filled ? widget.filledLabel : widget.label,
+            glyph: Glyphs.drop,
+            color: widget.filled ? p.period.onFill : p.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidPainter extends CustomPainter {
+  _LiquidPainter(this.level, this.color) : super(repaint: level);
+  final Animation<double> level;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = level.value;
+    // At rest only the crests show. Full, the wave has just passed the top.
+    final surface = (size.height - 8) * (1 - t) - 6 * t;
+    var x = -120 + 60 * t;
+    final path = Path()..moveTo(x, surface);
+    for (var up = true; x < size.width; up = !up, x += 90) {
+      final bend = up ? -12.0 : 12.0;
+      path.relativeCubicTo(30, bend, 60, bend, 90, 0);
+    }
+    path
+      ..lineTo(x, size.height + 1)
+      ..lineTo(-120, size.height + 1)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_LiquidPainter old) => old.color != color;
+}

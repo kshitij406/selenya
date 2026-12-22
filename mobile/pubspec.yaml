@@ -43,6 +43,8 @@ flutter:
     - assets/app_icons/
     - assets/fonts/Newsreader-OFL.txt
     - assets/fonts/Figtree-OFL.txt
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Nunito-OFL.txt
   fonts:
     - family: Newsreader
       fonts:
@@ -52,3 +54,9 @@ flutter:
     - family: Figtree
       fonts:
         - asset: assets/fonts/Figtree.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
