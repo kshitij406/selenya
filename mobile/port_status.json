@@ -887,5 +887,37 @@
       "status": "not_started",
       "stage": 2
     }
+  ],
+  "known_bugs_to_fix": [
+    {
+      "fix": "Exports/backups/partner data must exclude recoveryCode, partnerShareCode, partnerViewCode and all secrets; ignored on import; old files still open",
+      "milestone": 3,
+      "status": "not_started",
+      "test": "test with TS-exported fixture containing the secrets"
+    },
+    {
+      "fix": "Partner sharing shown as unavailable; partner settings preserved through migration",
+      "milestone": 6,
+      "status": "not_started",
+      "test": "widget test + settings round-trip test"
+    },
+    {
+      "fix": "Cloud backup create/update hidden; restore from existing backup and file export/import kept",
+      "milestone": 6,
+      "status": "not_started",
+      "test": "widget test + restore test against fake relay"
+    },
+    {
+      "fix": "Delete all data also deletes remote backup and partner blob (DELETE /v1/blob/:id) before wiping codes; reports remote failure",
+      "milestone": 6,
+      "status": "not_started",
+      "test": "test with fake relay: success, 500, offline"
+    },
+    {
+      "fix": "Reminder Complete/Snooze logic ported working (listenForReminderActions was never called)",
+      "milestone": 2,
+      "status": "not_started",
+      "test": "unit tests on ported reminder action logic"
+    }
   ]
 }
