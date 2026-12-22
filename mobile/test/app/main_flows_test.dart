@@ -6,9 +6,7 @@ import 'package:selenya/app/providers.dart';
 import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/content/tracker_catalog.dart';
 import 'package:selenya/domain/daily_log.dart';
-import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/setting_keys.dart';
-import 'package:selenya/ui/screens/calendar.dart';
 import 'package:selenya/ui/screens/settings_actions.dart';
 
 import 'package:selenya/app/router.dart';
@@ -35,27 +33,6 @@ Future<void> _enterPin(TestApp app, String pin) async {
 }
 
 void main() {
-  test('a logged period wins over estimates on the calendar', () {
-    final prediction = predict(
-      const EngineInput(
-        periodStarts: ['2026-05-06', '2026-06-03', '2026-07-01'],
-        ovulations: [],
-        today: '2026-07-15',
-      ),
-    );
-    DayMark mark(String date, [Set<String> logged = const {}]) =>
-        dayMark(date, logged, prediction);
-    expect(mark(prediction.nextPeriodStart!), DayMark.predicted);
-    expect(
-      mark(prediction.nextPeriodStart!, {prediction.nextPeriodStart!}),
-      DayMark.period,
-    );
-    expect(mark(prediction.ovulationDate!), DayMark.ovulation);
-    expect(mark(prediction.fertileWindow!.start), DayMark.fertile);
-    expect(mark(addDays(prediction.nextPeriodStart!, 5)), DayMark.none);
-    expect(dayMark('2026-07-15', const {}, null), DayMark.none);
-  });
-
   testApp('Summary shows an estimate, and logging changes the day', (
     app,
   ) async {
@@ -152,33 +129,47 @@ void main() {
     );
   });
 
-  testApp('the calendar keeps its key and warning above the months', (
+  testApp('Calendar adds and removes period days and keeps the rest', (
+    app,
+  ) async {
+    await app.seed(
+      settings: onboarded,
+      logs: [
+        ...periodLogs.where((log) => log['date'] != '2026-07-05'),
+        {
+          'date': '2026-07-05',
+          'flow': 'heavy',
+          'symptoms': ['Cramps'],
+        },
+      ],
+    );
+    await app.start();
+    await app.tap(find.bySemanticsLabel('Calendar'));
+    await app.tap(find.bySemanticsLabel(RegExp('July 6')));
+    await app.tap(find.bySemanticsLabel('Log period on this day'));
+    expect((await _log(app, '2026-07-06'))!.flow, 'medium');
+    await app.tap(find.bySemanticsLabel(RegExp('July 5')));
+    await app.tap(find.bySemanticsLabel('Remove period from this day'));
+    final log = await _log(app, '2026-07-05');
+    expect(log!.flow, isNull);
+    expect(log.symptoms, ['Cramps']);
+  });
+
+  testApp('Calendar shows estimates in later months and opens a day', (
     app,
   ) async {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
     await app.tap(find.bySemanticsLabel('Calendar'));
-    final warning = find.textContaining('must not be used');
-    final legend = find.text('Fertile window (estimate)');
-    final before = app.tester.getTopLeft(warning);
-    await app.tester.drag(find.text('July'), const Offset(0, -500));
-    await app.settle();
-    expect(app.tester.getTopLeft(warning), before);
-    expect(
-      find.ancestor(of: legend, matching: find.byType(CustomScrollView)),
-      findsNothing,
-    );
-  });
-
-  testApp('period days can be added and removed on the calendar', (app) async {
-    await app.seed(settings: onboarded, logs: periodLogs);
-    await app.start();
-    await app.tap(find.bySemanticsLabel('Calendar'));
-    await app.tap(find.text('Edit period dates'));
-    await app.tap(find.bySemanticsLabel(RegExp('July 6')));
-    await app.tap(find.bySemanticsLabel(RegExp('July 5')));
-    expect((await _log(app, '2026-07-06'))!.flow, 'medium');
-    expect(await _log(app, '2026-07-05'), isNull);
+    expect(find.textContaining('must not be used'), findsOneWidget);
+    await app.tap(find.bySemanticsLabel('Next month'));
+    expect(find.text('August'), findsOneWidget);
+    await app.tap(find.bySemanticsLabel(RegExp('August 1,')));
+    expect(find.textContaining('estimate only'), findsOneWidget);
+    await app.tap(find.text('Today'));
+    await app.tap(find.bySemanticsLabel(RegExp('July 3,')));
+    await app.tap(find.text('Edit this day'));
+    expect(find.text('July 3, day 3'), findsOneWidget);
   });
 
   group('PIN lock', () {

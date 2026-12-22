@@ -84,7 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => _Tabs(shell: shell),
         branches: [
           tab(Routes.today, (scroll) => SummaryPage(scroll: scroll)),
-          tab(Routes.calendar, (scroll) => CalendarScreen(scroll: scroll)),
+          tab(Routes.calendar, (scroll) => CalendarPage(scroll: scroll)),
           tab(Routes.graphs, (scroll) => GraphsScreen(scroll: scroll)),
         ],
       ),

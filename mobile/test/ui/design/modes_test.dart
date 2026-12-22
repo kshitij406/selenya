@@ -17,7 +17,7 @@ const _tall = Size(390, 2600);
 const _ended = [SampleCase.loss, SampleCase.ended, SampleCase.notSaid];
 
 Finder _dayPetal(String day) => find.descendant(
-  of: find.byType(NewCalendarScreen),
+  of: find.byType(CalendarScreen),
   matching: find.widgetWithText(DayCapsule, day),
 );
 

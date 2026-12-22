@@ -322,7 +322,7 @@ class _SampleHomeState extends State<SampleHome> {
               onSettings: () => Navigator.of(context).maybePop(),
               onOpen: _open,
             ),
-            NewCalendarScreen(
+            CalendarScreen(
               model: model,
               readOnly: _partner,
               onTogglePeriod: _togglePeriod,

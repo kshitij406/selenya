@@ -189,7 +189,8 @@ void main() {
     expect(find.text('Save tracker layout'), findsNothing);
     app.container.read(routerProvider).go(Routes.calendar);
     await app.settle();
-    expect(find.text('Edit period dates'), findsNothing);
+    expect(find.bySemanticsLabel('Log period on this day'), findsNothing);
+    expect(find.text('See this day'), findsOneWidget);
     await app.open(Routes.pregnancy);
     await app.tap(find.text('Checklist'));
     expect(find.textContaining(readOnly), findsWidgets);

@@ -1,5 +1,5 @@
 // The new Calendar screen: one month of petals and a panel for the chosen day.
-// Only used by the gallery until it replaces the current calendar.
+// ui/screens/calendar.dart gives it the stored data.
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,8 +15,8 @@ import 'summary_modes.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
-class NewCalendarScreen extends StatefulWidget {
-  const NewCalendarScreen({
+class CalendarScreen extends StatefulWidget {
+  const CalendarScreen({
     super.key,
     required this.model,
     required this.onTogglePeriod,
@@ -39,7 +39,7 @@ class NewCalendarScreen extends StatefulWidget {
   final bool readOnly;
 
   @override
-  State<NewCalendarScreen> createState() => _NewCalendarScreenState();
+  State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
 /// Months from year 0, so they can be compared and stepped through.
@@ -50,7 +50,7 @@ int _monthOf(ISODate date) {
 
 DateTime _start(int month) => DateTime(month ~/ 12, month % 12 + 1);
 
-class _NewCalendarScreenState extends State<NewCalendarScreen> {
+class _CalendarScreenState extends State<CalendarScreen> {
   static const _monthsBack = 60;
   static const _monthsAhead = 24;
 
