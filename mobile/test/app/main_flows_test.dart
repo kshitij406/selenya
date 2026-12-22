@@ -22,10 +22,12 @@ Future<void> _enterPin(TestApp app, String pin) async {
     await app.tester.tap(find.text(digit).last);
     await app.tester.pump(const Duration(milliseconds: 60));
   }
-  // Hashing runs outside the test clock.
-  for (var i = 0; i < 20; i++) {
+  // Hashing runs outside the test clock. The digits clear when it is done.
+  for (var i = 0; i < 100; i++) {
     await app.settle();
-    if (find.text('Selenya is locked').evaluate().isEmpty) break;
+    if (find.bySemanticsLabel('4 of 4 digits entered').evaluate().isEmpty) {
+      break;
+    }
   }
 }
 

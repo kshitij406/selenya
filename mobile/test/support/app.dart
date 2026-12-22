@@ -62,6 +62,8 @@ class TestApp {
     }
   });
 
+  /// Write test data before this. Afterwards the app's streams can stall writes
+  /// made from outside the test's clock.
   Future<void> start({double textScale = 1}) async {
     await tester.runAsync(() async {
       await loadFonts();

@@ -600,20 +600,23 @@ class HealthAction extends StatelessWidget {
       opacity: onTap == null ? 0.35 : 1,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
-        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
           color: secondary ? Colors.white : HealthColors.ink,
           border: secondary ? Border.all(color: HealthColors.line) : null,
           borderRadius: BorderRadius.circular(17),
         ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppText.sans(
-            14,
-            weight: 750,
-            color: secondary ? HealthColors.ink : Colors.white,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: AppText.sans(
+              14,
+              weight: 750,
+              color: secondary ? HealthColors.ink : Colors.white,
+            ),
           ),
         ),
       ),

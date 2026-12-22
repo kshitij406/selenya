@@ -46,7 +46,7 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 
 ## Suspected bugs in the original (for the owner to decide)
 - `listenForReminderActions` in `native/notifications.ts` is never called, so Complete and Snooze do nothing.
-  Not ported as a bug: the logic is ported with tests in milestone 6; stage 2 wires it to real notifications.
+  Not ported as a bug: the logic is ported with tests (`updateReminderOccurrence`); stage 2 wires it to real notifications.
 - `buildTtcOverview` in `engine/ttc.ts` counts sex days from the legacy `log.sex` only. **Decided: fixed in Flutter**, see
   "Sex-day fix" below.
 - `lib/assistantContext.ts` also reads the legacy `log.sex` when the user shares the fertility category, so a drive level can
@@ -81,6 +81,8 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
   calendar estimate" but its strip shows seven days. Ported as it is.
 - Perimenopause: "Your recent symptoms" counts only six symptom names, while the domain scores use a longer list and events, so a
   score can come from something the list never shows. Symptom rows show an arrow but do nothing when tapped. Ported as it is.
+- Contraception and tracker order can be changed while viewing a partner's data. Deleting a contraception entry does not ask first,
+  and a renewal interval of 0 is saved without a renewal date. Ported as it is.
 
 ## Milestone 2: Domain logic (done)
 
@@ -226,7 +228,7 @@ Screens are compared with the original at 412x915 with the clock set to 2026-07-
   (planned for milestone 7).
 - Tests that use `TestApp` must read the store through `tester.runAsync`, and never from inside a failing `expect` there.
 
-## Milestone 6: Other screens (in progress)
+## Milestone 6: Other screens (done)
 
 One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/`.
 
@@ -265,3 +267,8 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 - The cycle report, pregnancy, trying to conceive and perimenopause pages now share `lib/ui/components/health.dart`.
 - At large text sizes the headings, their captions and the symptom bars stack, and the page's large title stops growing at 1.35
   times. Without this, words were cut in the middle at double size.
+
+### Contraception and tracker order
+- Compared with the original on normal data. The state with saved entries was checked by tests and against the source only.
+- The renewal interval takes up to four digits. The original also took negatives, decimals and numbers too large for a date.
+- The start date uses the same row and system date picker as the other screens.
