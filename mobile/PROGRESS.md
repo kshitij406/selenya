@@ -357,7 +357,23 @@ Android, each checked on the API 36 emulator:
 - **Reminders** (`notifications.dart`, `app/reminders.dart`): planned again on every start, because the original's do not
   survive the update, only 30 days are planned ahead, and the time zone may have changed. Done and Snooze open the app, as in
   the original. Both checked with the app killed and locked, and Done with another app icon active. Reminders survive a restart.
-  Without the exact alarm permission they can come a minute or more late.
+  They can come a minute or more late: the exact alarm permission the original had is removed (owner decision, 22 December 2026).
 - A reminder already on screen when the app icon is changed may not open the app when tapped. Not tested.
 
-Still to do: Apple Health, the iPhone widget and biometrics, printing and PDF sharing, and the cloud backup restore test.
+- **Reports** (`report_document.dart`, `report_pdf.dart`): laid out as pages of selectable text with the `pdf` package and printed or
+  shared through `printing`, which has the native code for both systems. The doctor report's screen and PDF use the same list of
+  rows. Unlike the original's print, the cycle report keeps the contraception context and the closing note. Both reports were
+  opened in Android's print dialog, and one saved as a PDF and read back. Dates in the cycle report have no year, as on screen.
+
+**Cloud backup restore** (`tool/cloud_backup/run.sh`): the original app runs in Chrome and backs up through its own Settings button to
+the real Worker, run locally. Dart restores it over HTTP and every record matches. An unknown code, a missing backup and an unreachable
+server change nothing. "Delete all data" removes the copy on the server. A backup that arrives but cannot be decrypted is covered by
+`transfer_test.dart`, because with the real Worker a wrong code always asks for a different, missing backup.
+
+Still to do, after the iPhone build works and in this order, building after each: Face ID, Apple Health, the iPhone widget.
+
+### Milestone 3: iPhone build (in progress)
+
+- `.github/workflows/ios.yml` builds an unsigned IPA on every push to `flutter` that changes `mobile/`, and keeps it for 14 days as an
+  artifact. A new push cancels a build that is still waiting.
+- Signing files: the owner has them, with an encrypted copy off this laptop. Do not open or copy them before milestone 5, and ask first.

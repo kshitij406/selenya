@@ -983,9 +983,9 @@
     {
       "feature": "Biometric unlock",
       "kind": "feature",
-      "status": "not_started",
+      "status": "in_progress",
       "stage": 2,
-      "note": "Unavailable in the app until stage 2, and shown as such."
+      "note": "Android done (Biometrics.kt). Face ID is next, after the iPhone build works."
     },
     {
       "feature": "HealthKit import (iOS only; no Android Health Connect)",
@@ -997,23 +997,23 @@
     {
       "feature": "Notifications (reminders incl. Complete/Snooze action wiring)",
       "kind": "feature",
-      "status": "not_started",
+      "status": "verified",
       "stage": 2,
-      "note": "Unavailable in the app until stage 2, and shown as such."
+      "note": "notifications.dart, app/reminders.dart. Checked on the API 36 emulator. Not run on an iPhone."
     },
     {
       "feature": "Home screen widgets (LunaraCycleWidgetProvider)",
       "kind": "feature",
-      "status": "not_started",
+      "status": "in_progress",
       "stage": 2,
-      "note": "Unavailable in the app until stage 2, and shown as such."
+      "note": "Android done. The iPhone widget comes last."
     },
     {
       "feature": "PDF export",
       "kind": "feature",
-      "status": "not_started",
+      "status": "verified",
       "stage": 2,
-      "note": "Unavailable in the app until stage 2, and shown as such."
+      "note": "report_document.dart, report_pdf.dart. Checked in Android's print dialog. Not run on an iPhone."
     },
     {
       "feature": "OpenRouter OAuth callback links",
