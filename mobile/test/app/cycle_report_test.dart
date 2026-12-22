@@ -7,7 +7,6 @@ import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/contraception.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/safety.dart';
-import 'package:selenya/services/native_services.dart';
 import 'package:selenya/ui/components/basics.dart';
 import 'package:selenya/ui/screens/cycle_report.dart';
 
@@ -35,39 +34,20 @@ Finder _button(String label) => find.byWidgetPredicate(
   (widget) => widget is Pressable && widget.label == label,
 );
 
-class _Reports implements ReportService {
-  _Reports({this.fails = false});
-  final bool fails;
-  final calls = <String>[];
-
-  @override
-  bool get available => true;
-  @override
-  Future<void> print(String title) => _run('print $title');
-  @override
-  Future<void> share(String title) => _run('share $title');
-
-  Future<void> _run(String call) async {
-    calls.add(call);
-    if (fails) throw StateError('no printer');
-  }
-}
-
-Future<void> _pumpWith(WidgetTester tester, ReportService reports) =>
-    pumpScreen(
-      tester,
-      ProviderScope(
-        overrides: [
-          logsProvider.overrideWith((ref) => Stream.value(<DailyLog>[])),
-          regimensProvider.overrideWith(
-            (ref) => Stream.value(<ContraceptionRegimen>[]),
-          ),
-          reportsProvider.overrideWithValue(reports),
-          clockProvider.overrideWithValue(() => DateTime(2026, 7, 15, 10)),
-        ],
-        child: const CycleReportScreen(),
+Future<void> _pumpWith(WidgetTester tester, FakeReports reports) => pumpScreen(
+  tester,
+  ProviderScope(
+    overrides: [
+      logsProvider.overrideWith((ref) => Stream.value(<DailyLog>[])),
+      regimensProvider.overrideWith(
+        (ref) => Stream.value(<ContraceptionRegimen>[]),
       ),
-    );
+      reportsProvider.overrideWithValue(reports),
+      clockProvider.overrideWithValue(() => DateTime(2026, 7, 15, 10)),
+    ],
+    child: const CycleReportScreen(),
+  ),
+);
 
 void main() {
   testApp('an empty report says what is missing', (app) async {
@@ -86,13 +66,11 @@ void main() {
       'No comparable phase summary yet',
       'Symptoms, moods, and events will appear here after you log them.',
       'Print or save as PDF',
-      'Printing and PDF export are not available in this version yet.',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
     expect(find.textContaining('insufficient-data'), findsNWidgets(2));
     expect(find.textContaining('Contraception context'), findsNothing);
-    expect(app.tester.widget<Pressable>(_button('Export report')).onTap, null);
     expect(_button('Share report'), findsNothing);
 
     await app.tap(_button('Close cycle report'));
@@ -154,6 +132,25 @@ void main() {
     expect(find.text('6/6'), findsOneWidget);
     expect(find.text('BBT readings'), findsOneWidget);
 
+    await app.tap(_button('Export report'));
+    final printed = reportLines(app.reports.printed.single);
+    expect(printed, contains('# ${result.headline}'));
+    expect(printed, contains('Jul 14: ${result.headline}'));
+    expect(printed, contains('Jul 1: 3 days · heaviest flow heavy'));
+    expect(
+      printed,
+      contains('Cramps · menstrual · 2 cycles: 6/6 complete check-ins'),
+    );
+    expect(printed, contains('Cramps: 9 days'));
+    expect(
+      printed.join('\n'),
+      allOf(
+        contains('Combined pill, patch, or ring (Mar 1–present).'),
+        contains('Cramps shows up during bleeding days · '),
+        contains('Methodology and limits: '),
+      ),
+    );
+
     const title = 'Cramps shows up during bleeding days';
     expect(find.text(title), findsOneWidget);
     expect(find.textContaining('Why this appeared'), findsNothing);
@@ -174,7 +171,7 @@ void main() {
 
   testWidgets('print and share call the report service', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final reports = _Reports();
+    final reports = FakeReports();
     await _pumpWith(tester, reports);
 
     await tester.tap(_button('Export report'));
@@ -184,18 +181,14 @@ void main() {
     await tester.tap(find.text('Print or save as PDF'));
     await tester.pumpAndSettle();
 
-    expect(reports.calls, [
-      'print Selenya private cycle report',
-      'share Selenya private cycle report',
-      'print Selenya private cycle report',
-    ]);
-    expect(find.textContaining('not available'), findsNothing);
+    expect(reports.printed, hasLength(2));
+    expect(reports.shared.single.jobName, 'Selenya private cycle report');
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a failed export says so in plain words', (tester) async {
-    await _pumpWith(tester, _Reports(fails: true));
+    await _pumpWith(tester, FakeReports(fails: true));
     await tester.tap(_button('Export report'));
     await tester.pumpAndSettle();
     expect(

@@ -17,6 +17,7 @@ import '../../domain/engine/stats.dart';
 import '../../domain/js_math.dart';
 import '../../domain/js_text.dart';
 import '../../domain/taxonomy.dart';
+import '../../services/report_document.dart';
 import '../components/basics.dart';
 import '../components/health.dart';
 import '../components/safety_banner.dart';
@@ -35,14 +36,10 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
   String? _openEvidence;
 
   @override
-  String get reportTitle => 'Selenya private cycle report';
-
-  @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
     final regimens = ref.watch(regimensProvider).value;
-    final available = ref.watch(reportsProvider).available;
     final data = logs == null || regimens == null
         ? null
         : _ReportModel(logs, regimens, today);
@@ -56,12 +53,14 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
         if (defaultTargetPlatform == TargetPlatform.iOS)
           HealthIconButton(
             label: 'Share report',
-            onTap: available ? shareReport : null,
+            onTap: data == null
+                ? null
+                : () => shareReport(_printed(data, today)),
             child: const HealthGlyph('↗'),
           ),
         HealthIconButton(
           label: 'Export report',
-          onTap: available ? printReport : null,
+          onTap: data == null ? null : () => printReport(_printed(data, today)),
           child: const PrinterIcon(),
         ),
       ],
@@ -73,12 +72,12 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
             'Your entries stay on this device while Selenya calculates the summary.',
           )
         else
-          ..._report(data, today, available),
+          ..._report(data, today),
       ],
     );
   }
 
-  List<Widget> _report(_ReportModel data, ISODate today, bool available) {
+  List<Widget> _report(_ReportModel data, ISODate today) {
     final report = data.report;
     final fertility = report.fertilitySignals;
     final highest = data.highestSafety;
@@ -124,13 +123,7 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
           ),
         ],
       ),
-      if (data.regimens.isNotEmpty)
-        HealthNote(
-          'Contraception context for this window: '
-          '${data.regimens.map(_regimenText).join(', ')}. Hormonal methods can '
-          'suppress or reshape the bleeding pattern below — interpret '
-          'accordingly.',
-        ),
+      if (data.regimens.isNotEmpty) HealthNote(_contraceptionNote(data)),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 11,
@@ -175,9 +168,7 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
                     'available · ${window.trendDirection.id}',
               ),
           ]),
-          const _MethodNote(
-            'The window stays fixed to the requested number and never fills missing cycles. Direction is descriptive, not a forecast.',
-          ),
+          const _MethodNote(_windowNote),
         ],
       ),
       HealthPanel(
@@ -271,9 +262,7 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
                 summary,
                 last: index == report.symptomPhaseSummaries.length - 1,
               ),
-          const _MethodNote(
-            'These are associations in your entries. They do not show that a phase caused a symptom and they do not diagnose a condition.',
-          ),
+          const _MethodNote(_phaseNote),
         ],
       ),
       HealthPanel(
@@ -308,20 +297,14 @@ class _CycleReportScreenState extends ConsumerState<CycleReportScreen>
               'positive OPK logs',
             ),
           ]),
-          const _MethodNote(
-            'BBT and OPK entries are shown as observations. Neither series identifies an exact ovulation moment or confirms pregnancy.',
-          ),
+          const _MethodNote(_fertilityNote),
         ],
       ),
-      HealthNote(
-        '${report.methodology} Bring the original dates and details—not only '
-        'this summary—to a healthcare appointment.',
-      ),
+      HealthNote(_closingNote(report)),
       HealthAction(
         'Print or save as PDF',
-        onTap: available ? printReport : null,
+        onTap: () => printReport(_printed(data, today)),
       ),
-      if (!available) const ReportUnavailableNote(),
     ];
   }
 }
@@ -370,6 +353,127 @@ class _ReportModel {
   late final List<ContraceptionRegimen> regimens;
   late final List<(ISODate, SafetyTriageResult)> flagged;
   SafetyTriageResult? highestSafety;
+}
+
+const _windowNote =
+    'The window stays fixed to the requested number and never fills missing cycles. Direction is descriptive, not a forecast.';
+const _phaseNote =
+    'These are associations in your entries. They do not show that a phase caused a symptom and they do not diagnose a condition.';
+const _fertilityNote =
+    'BBT and OPK entries are shown as observations. Neither series identifies an exact ovulation moment or confirms pregnancy.';
+
+String _contraceptionNote(_ReportModel data) =>
+    'Contraception context for this window: '
+    '${data.regimens.map(_regimenText).join(', ')}. Hormonal methods can '
+    'suppress or reshape the bleeding pattern below — interpret accordingly.';
+
+String _closingNote(CycleReport report) =>
+    '${report.methodology} Bring the original dates and details—not only '
+    'this summary—to a healthcare appointment.';
+
+/// The same report on paper. Unlike the original's print it keeps the
+/// contraception context and the closing note, because a reader needs both.
+ReportDocument _printed(_ReportModel data, ISODate today) {
+  final report = data.report;
+  final fertility = report.fertilitySignals;
+  final safety = data.highestSafety;
+  return ReportDocument(
+    jobName: 'Selenya private cycle report',
+    title: 'Private cycle report',
+    subtitle: 'Generated ${formatShort(today)} · from self-reported data',
+    blocks: [
+      if (safety != null) ...[
+        ReportHeading(safety.headline),
+        ReportParagraph('${safety.action} ${safety.caveat}'),
+        for (final (date, result) in data.flagged)
+          ReportRow(formatShort(date), result.headline),
+      ],
+      if (data.regimens.isNotEmpty) ReportParagraph(_contraceptionNote(data)),
+      const ReportHeading('At a glance'),
+      ReportRow('Average cycle · days', _number(report.averageCycleDays)),
+      ReportRow('Completed cycles', '${report.completedCycleCount}'),
+      ReportRow(
+        'Cycle-length range · days',
+        report.shortestCycleDays == null
+            ? '—'
+            : '${report.shortestCycleDays}–${report.longestCycleDays}',
+      ),
+      ReportRow(
+        'Average logged bleeding days',
+        _number(report.averageBleedingDays),
+      ),
+      ReportRow(
+        'Complete check-ins · last 90',
+        '${report.completeness.completeCheckInDays} '
+            '(${report.completeness.completeCoveragePercent}%)',
+      ),
+      const ReportHeading('Six vs twelve cycles'),
+      for (final window in [report.sixCycles, report.twelveCycles])
+        ReportRow(
+          'Latest ${window.windowCycles} · ${window.sampleSize} available',
+          '${_number(window.averageDays)} · ${window.trendDirection.id}',
+        ),
+      const ReportParagraph(_windowNote),
+      const ReportHeading('Cycle rhythm'),
+      if (data.cycles.isEmpty)
+        const ReportParagraph('No completed cycle yet')
+      else
+        for (final cycle in data.cycles)
+          ReportRow(
+            'Cycle starting ${formatShort(cycle.start)}',
+            '${cycle.length} days',
+          ),
+      const ReportHeading('Bleeding history'),
+      if (report.bleedingTrend.episodes.isEmpty)
+        const ReportParagraph('No flow episodes logged yet')
+      else ...[
+        for (final episode in report.bleedingTrend.episodes)
+          ReportRow(
+            formatShort(episode.start),
+            '${episode.days} days · heaviest flow ${episode.heaviestFlow}',
+          ),
+        ReportParagraph(report.bleedingTrend.methodology),
+      ],
+      const ReportHeading('Patterns in your entries'),
+      if (report.patterns.isEmpty)
+        const ReportParagraph('No repeatable pattern yet')
+      else
+        for (final pattern in report.patterns)
+          ReportParagraph(
+            '${pattern.summary}\n${pattern.explanation}',
+            title: '${pattern.title} · ${pattern.confidence.name} confidence',
+          ),
+      const ReportHeading('Symptoms by phase'),
+      if (report.symptomPhaseSummaries.isEmpty)
+        const ReportParagraph('No comparable phase summary yet')
+      else
+        for (final summary in report.symptomPhaseSummaries)
+          ReportRow(
+            '${summary.signal} · ${summary.phase.name} · '
+                '${summary.cyclesObserved} cycles',
+            '${summary.occurrences}/${summary.completedCheckInsInPhase} '
+                'complete check-ins',
+          ),
+      const ReportParagraph(_phaseNote),
+      const ReportHeading('Most logged'),
+      if (report.topSignals.isEmpty)
+        const ReportParagraph('None logged.')
+      else
+        for (final signal in report.topSignals)
+          ReportRow(signal.name, '${signal.count} days'),
+      const ReportHeading('Fertility observations'),
+      ReportRow(
+        'BBT readings',
+        '${fertility.where((p) => p.bbtCelsius != null).length}',
+      ),
+      ReportRow(
+        'Positive OPK logs',
+        '${fertility.where((p) => p.opk == 'positive').length}',
+      ),
+      const ReportParagraph(_fertilityNote),
+      ReportParagraph(_closingNote(report), title: 'Methodology and limits'),
+    ],
+  );
 }
 
 String _regimenText(ContraceptionRegimen entry) {

@@ -3,23 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../services/report_document.dart';
 import '../components/icons.dart';
 import '../theme.dart';
 
-const reportUnavailableText =
-    'Printing and PDF export are not available in this version yet.';
-
 mixin ReportExport<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String? exportError;
-  String get reportTitle;
 
-  Future<void> printReport() => _export(
-    () => ref.read(reportsProvider).print(reportTitle),
+  Future<void> printReport(ReportDocument report) => _export(
+    () => ref.read(reportsProvider).print(report),
     'The report export sheet could not open. Please try again.',
   );
 
-  Future<void> shareReport() => _export(
-    () => ref.read(reportsProvider).share(reportTitle),
+  Future<void> shareReport(ReportDocument report) => _export(
+    () => ref.read(reportsProvider).share(report),
     'The share sheet could not open. Please try again.',
   );
 
@@ -68,16 +65,5 @@ class ReportExportError extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class ReportUnavailableNote extends StatelessWidget {
-  const ReportUnavailableNote({super.key});
-
-  @override
-  Widget build(BuildContext context) => Text(
-    reportUnavailableText,
-    textAlign: TextAlign.center,
-    style: AppText.sans(12, color: AppColors.ink500, height: 1.5),
   );
 }

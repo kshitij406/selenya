@@ -16,6 +16,7 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/device.dart';
 import 'package:selenya/services/legacy_data.dart';
 import 'package:selenya/services/native_services.dart';
+import 'package:selenya/services/report_document.dart';
 
 import 'memory_vault.dart';
 import 'ui.dart';
@@ -44,6 +45,36 @@ class FakeDevice implements DeviceServices {
   }
 }
 
+/// Keeps what would have been printed or shared.
+class FakeReports implements ReportService {
+  FakeReports({this.fails = false});
+  final bool fails;
+  final printed = <ReportDocument>[];
+  final shared = <ReportDocument>[];
+
+  @override
+  Future<void> print(ReportDocument report) async {
+    printed.add(report);
+    if (fails) throw StateError('no printer');
+  }
+
+  @override
+  Future<void> share(ReportDocument report) async => shared.add(report);
+}
+
+/// A report as plain lines, for comparing.
+List<String> reportLines(ReportDocument report) => [
+  report.title,
+  report.subtitle,
+  for (final block in report.blocks)
+    switch (block) {
+      ReportHeading(:final text) => '# $text',
+      ReportRow(:final label, :final value) => '$label: $value',
+      ReportParagraph(:final title, :final text) =>
+        title == null ? text : '$title: $text',
+    },
+];
+
 /// The original app's data, or none. Throws [failure] while it is set.
 class FakeLegacyData implements LegacyDataSource {
   FakeLegacyData([this.database]);
@@ -67,6 +98,7 @@ class TestApp {
   final WidgetTester tester;
   final vault = MemoryVault();
   final device = FakeDevice();
+  final reports = FakeReports();
   late final store = HealthStore(AppDatabase(NativeDatabase.memory()), vault);
   DateTime now = DateTime(2026, 7, 15, 10);
   http.Client client = MockClient((_) async => http.Response('', 404));
@@ -107,6 +139,7 @@ class TestApp {
         storeProvider.overrideWithValue(store),
         legacyDataProvider.overrideWithValue(legacy),
         deviceProvider.overrideWithValue(device),
+        reportsProvider.overrideWithValue(reports),
         biometricsProvider.overrideWithValue(biometrics),
         widgetServiceProvider.overrideWithValue(widgets),
         httpProvider.overrideWithValue(client),

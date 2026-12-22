@@ -25,6 +25,7 @@ import '../services/home_widget.dart';
 import '../services/legacy_data.dart';
 import '../services/native_services.dart';
 import '../services/notifications.dart';
+import '../services/report_pdf.dart';
 import '../services/secure_vault.dart';
 
 /// The iPhone side of some services does not exist yet.
@@ -76,7 +77,7 @@ final widgetServiceProvider = Provider<WidgetService>(
 );
 
 final reportsProvider = Provider<ReportService>(
-  (ref) => const UnavailableReports(),
+  (ref) => const PlatformReports(),
 );
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

@@ -15,6 +15,7 @@ import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
+import '../../services/report_document.dart';
 import '../components/basics.dart';
 import '../components/icons.dart';
 import '../theme.dart';
@@ -37,15 +38,23 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
   late ISODate _customEnd = _customStart;
 
   @override
-  String get reportTitle => 'Selenya doctor report';
-
-  @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
     final profile = ref.watch(profileProvider).value;
     final settings = ref.watch(settingsProvider).value;
-    final available = ref.watch(reportsProvider).available;
+
+    final data = logs == null || profile == null || settings == null
+        ? null
+        : _DoctorModel(
+            logs: logs,
+            profile: profile,
+            settings: settings,
+            today: today,
+            preset: _preset,
+            customStart: _customStart,
+            customEnd: _customEnd,
+          );
 
     return OverlayPage(
       title: 'Doctor’s report',
@@ -59,51 +68,33 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
             _HeadButton(
               '↗',
               label: 'Share report',
-              onTap: available ? shareReport : null,
+              onTap: data == null
+                  ? null
+                  : () => shareReport(_printed(data, today)),
             ),
           _HeadButton(
             null,
             label: 'Export report',
-            onTap: available ? printReport : null,
+            onTap: data == null
+                ? null
+                : () => printReport(_printed(data, today)),
           ),
         ],
       ),
-      child: logs == null || profile == null || settings == null
+      child: data == null
           ? const SizedBox()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _report(
-                _DoctorModel(
-                  logs: logs,
-                  profile: profile,
-                  settings: settings,
-                  today: today,
-                  preset: _preset,
-                  customStart: _customStart,
-                  customEnd: _customEnd,
-                ),
-                today,
-                available,
-              ),
+              children: _report(data, today),
             ),
     );
   }
 
-  List<Widget> _report(_DoctorModel data, ISODate today, bool available) {
-    final age = data.age;
-    final range = describeRange(data.range);
-    final completeness = data.completeness;
-    final bleeding = data.report.bleedingTrend.averageDays;
-    final forecast = data.prediction;
-    final nextPeriod = forecast.prediction.nextPeriodStart;
+  List<Widget> _report(_DoctorModel data, ISODate today) {
     return [
       if (exportError case final error?) ...[
         ReportExportError(error),
         const SizedBox(height: 14),
-      ],
-      if (!available) ...[
-        const ReportUnavailableNote(),
-        const SizedBox(height: 12),
       ],
       Semantics(
         header: true,
@@ -117,15 +108,10 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
           ),
         ),
       ),
-      Text(
-        'Generated ${formatShort(today)}'
-        '${age == null ? '' : ' · age ${jsNumberText(age)}'}'
-        ' · from self-reported data',
-        style: AppText.muted,
-      ),
+      Text(_generated(data, today), style: AppText.muted),
       const SizedBox(height: 6),
       Text(
-        'Covering $range',
+        'Covering ${describeRange(data.range)}',
         style: AppText.sans(13, weight: 650, color: AppColors.ink650),
       ),
       const SizedBox(height: 18),
@@ -153,45 +139,69 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
         ],
       ),
       const SizedBox(height: 20),
-      const _Section('Report metadata', top: 0),
-      _ReportRow('Selected range', range),
-      _ReportRow(
+      for (final (index, block) in _blocks(data).indexed)
+        switch (block) {
+          ReportHeading(:final text) => _Section(
+            text,
+            top: index == 0 ? 0 : 24,
+          ),
+          ReportRow(:final label, :final value) => _ReportRow(label, value),
+          ReportParagraph(:final text) => Text(text, style: AppText.muted),
+        },
+      const SizedBox(height: 22),
+      _Methodology(_methodology(data)),
+      const SizedBox(height: 18),
+      Text(_disclaimer, style: AppText.muted.copyWith(height: 1.5)),
+    ];
+  }
+
+  /// The report's sections, on screen and on paper.
+  List<ReportBlock> _blocks(_DoctorModel data) {
+    final range = describeRange(data.range);
+    final completeness = data.completeness;
+    final bleeding = data.report.bleedingTrend.averageDays;
+    final forecast = data.prediction;
+    final nextPeriod = forecast.prediction.nextPeriodStart;
+    return [
+      const ReportHeading('Report metadata'),
+      ReportRow('Selected range', range),
+      ReportRow(
         'Entries within range',
         data.firstLogDate == null
             ? 'No dated entries'
             : '${formatShort(data.firstLogDate!)}–'
                   '${formatShort(data.lastLogDate!)} · ${data.loggedDays} days',
       ),
-      _ReportRow(
+      ReportRow(
         'Complete check-ins · selected range',
         '${completeness.completeCheckInDays} of ${completeness.windowDays} days '
             '(${completeness.completeCoveragePercent}%)',
       ),
-      _ReportRow(
+      ReportRow(
         'Any-entry days · selected range',
         '${completeness.daysWithAnyEntry} of ${completeness.windowDays} days '
             '(${completeness.entryCoveragePercent}%)',
       ),
-      _ReportRow(
+      ReportRow(
         'Current contraception context',
         data.contraception.replaceAll('-', ' '),
       ),
-      const _Section('Cycle history'),
-      _ReportRow('Periods logged', '${data.periodCount}'),
-      _ReportRow('Six-cycle average', _average(data.report.sixCycles)),
-      _ReportRow('Twelve-cycle average', _average(data.report.twelveCycles)),
-      _ReportRow(
+      const ReportHeading('Cycle history'),
+      ReportRow('Periods logged', '${data.periodCount}'),
+      ReportRow('Six-cycle average', _average(data.report.sixCycles)),
+      ReportRow('Twelve-cycle average', _average(data.report.twelveCycles)),
+      ReportRow(
         'Average bleeding',
         bleeding == null ? '—' : '${jsNumberText(bleeding)} logged days',
       ),
-      _ReportRow(
+      ReportRow(
         'Cycle regularity',
         data.irregular.classification == 'insufficient-data'
             ? 'Not enough data'
             : '${data.irregular.classification} '
                   '(range ${data.irregular.rangeDays}d)',
       ),
-      _ReportRow(
+      ReportRow(
         'Next period (estimate)',
         !forecast.periodForecast
             ? 'Paused for current context'
@@ -200,21 +210,20 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
             : '${formatShort(nextPeriod)} '
                   '±${forecast.prediction.uncertaintyDays}d',
       ),
-      const _Section('Most-reported physical symptoms'),
+      const ReportHeading('Most-reported physical symptoms'),
       if (data.symptoms.isEmpty)
-        Text('None logged.', style: AppText.muted)
+        const ReportParagraph('None logged.')
       else
         for (final item in data.symptoms)
-          _ReportRow(item.name, '${item.count}×'),
-      const _Section('Symptom-phase summary'),
+          ReportRow(item.name, '${item.count}×'),
+      const ReportHeading('Symptom-phase summary'),
       if (data.report.symptomPhaseSummaries.isEmpty)
-        Text(
+        const ReportParagraph(
           'Not enough complete check-ins for a phase comparison.',
-          style: AppText.muted,
         )
       else
         for (final summary in data.report.symptomPhaseSummaries.take(8))
-          _ReportRow(
+          ReportRow(
             '${summary.signal} · ${summary.phase.name}',
             '${summary.occurrences}/${summary.completedCheckInsInPhase} '
                 'complete check-ins',
@@ -231,25 +240,27 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
         ]),
       if (_fertilityTests)
         ..._counts('Fertility-test observations', data.fertilityTests),
-      const SizedBox(height: 22),
-      _Methodology(
-        'Every figure above except the next-period estimate describes only '
-        '$range; the estimate uses the full logged history. A shorter window '
-        'means fewer completed cycles, not a change in the underlying data. '
-        '${data.report.methodology} The six- and twelve-cycle values include '
-        'only completed start-to-start cycles. Consecutive dates with a '
-        'selected flow level are treated as one bleeding episode. BBT and OPK '
-        'are observations and do not confirm an exact ovulation time. The '
-        'current contraception context is not applied backward because no '
-        'start date was recorded.',
-      ),
-      const SizedBox(height: 18),
-      Text(
-        'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.',
-        style: AppText.muted.copyWith(height: 1.5),
-      ),
     ];
   }
+
+  String _generated(_DoctorModel data, ISODate today) {
+    final age = data.age;
+    return 'Generated ${formatShort(today)}'
+        '${age == null ? '' : ' · age ${jsNumberText(age)}'}'
+        ' · from self-reported data';
+  }
+
+  ReportDocument _printed(_DoctorModel data, ISODate today) => ReportDocument(
+    jobName: 'Selenya doctor report',
+    title: 'Cycle summary',
+    subtitle:
+        '${_generated(data, today)}\nCovering ${describeRange(data.range)}',
+    blocks: [
+      ..._blocks(data),
+      ReportParagraph(_methodology(data), title: 'Methodology and limits'),
+      const ReportParagraph(_disclaimer),
+    ],
+  );
 
   Widget _rangeControls(_DoctorModel data, ISODate today) {
     final days = data.loggedDays;
@@ -319,6 +330,20 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
   }
 }
 
+String _methodology(_DoctorModel data) =>
+    'Every figure above except the next-period estimate describes only '
+    '${describeRange(data.range)}; the estimate uses the full logged history. A shorter window '
+    'means fewer completed cycles, not a change in the underlying data. '
+    '${data.report.methodology} The six- and twelve-cycle values include '
+    'only completed start-to-start cycles. Consecutive dates with a '
+    'selected flow level are treated as one bleeding episode. BBT and OPK '
+    'are observations and do not confirm an exact ovulation time. The '
+    'current contraception context is not applied backward because no '
+    'start date was recorded.';
+
+const _disclaimer =
+    'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.';
+
 String _average(CycleWindowStatistics window) {
   final days = window.averageDays;
   return days == null
@@ -326,12 +351,12 @@ String _average(CycleWindowStatistics window) {
       : '${jsNumberText(days)} days (${window.sampleSize} available)';
 }
 
-List<Widget> _counts(String title, List<SignalCount> items) => [
-  _Section(title),
+List<ReportBlock> _counts(String title, List<SignalCount> items) => [
+  ReportHeading(title),
   if (items.isEmpty)
-    Text('None logged.', style: AppText.muted)
+    const ReportParagraph('None logged.')
   else
-    for (final item in items) _ReportRow(item.name, '${item.count} days'),
+    for (final item in items) ReportRow(item.name, '${item.count} days'),
 ];
 
 /// How many days carry each value, most frequent first.

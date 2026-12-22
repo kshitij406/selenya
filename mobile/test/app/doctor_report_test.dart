@@ -55,13 +55,6 @@ void main() {
       find.text('Not enough complete check-ins for a phase comparison.'),
       findsOneWidget,
     );
-    expect(app.tester.widget<Pressable>(_button('Export report')).onTap, null);
-    expect(
-      find.text(
-        'Printing and PDF export are not available in this version yet.',
-      ),
-      findsOneWidget,
-    );
 
     await app.tap(_button('Back'));
     expect(find.byType(DoctorReportScreen), findsNothing);
@@ -153,6 +146,14 @@ void main() {
 
     await app.tap(_button('Mood and mental-health entries'));
     expect(find.text('Calm'), findsNothing);
+
+    await app.tap(_button('Export report'));
+    final printed = reportLines(app.reports.printed.single);
+    expect(printed, contains('Cramps: 1×'));
+    expect(printed, contains('high drive: 1 days'));
+    expect(printed, contains('OPK: positive: 1 days'));
+    expect(printed, isNot(contains('Calm: 1 days')));
+    expect(printed.last, contains('not a medical device'));
   });
 
   testApp('the report fits at double text size', (app) async {
