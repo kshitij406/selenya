@@ -1,7 +1,9 @@
 // Port of app/src/db/transfer.ts: the export file and backup payload.
 //
 // Differs on purpose: the original exported the recovery code and partner
-// codes in plain text, and an import wrote them back over local values.
+// codes in plain text, and an import wrote them back over local values. It
+// also left out the contraception history. The original ignores that part of
+// a file from this app.
 import 'dart:convert';
 
 import '../domain/daily_log.dart';
@@ -39,6 +41,9 @@ Future<JsonMap> collectExport(HealthStore store) async => {
   ],
   'contentBookmarks': await store.bookmarks(),
   'healthProfile': (await store.healthProfile()).json,
+  'contraceptionRegimens': [
+    for (final entry in await store.contraceptionRegimens()) entry.json,
+  ],
 };
 
 /// Text of the plain export file.
@@ -92,6 +97,11 @@ Future<int> applyImport(HealthStore store, Object? payload) async {
         'contentBookmarks',
         (row) => _isName(row['slug']) && row['savedAt'] is String,
       ),
+      // Missing in files from the original. Entries here are then left alone.
+      RecordKind.contraceptionRegimens: [
+        for (final entry in rows('contraceptionRegimens', _isValidRegimen))
+          _dropBadRegimenFields(entry),
+      ],
       if (profile is Map<String, Object?>)
         RecordKind.healthProfiles: [
           (await store.mergedHealthProfile(_safeProfile(profile))).json,
@@ -108,15 +118,15 @@ Future<int> decryptImport(
 ) async => applyImport(store, await decryptJson(envelope, passphrase));
 
 bool _isName(Object? value) => value is String && value.isNotEmpty;
+bool _isDate(Object? value) =>
+    value is String && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
 bool _isStringList(Object? value) =>
     value is List && value.every((item) => item is String);
 
 bool _isValidDailyLog(JsonMap log) {
   bool ok(String key, bool Function(Object? value) test) =>
       !log.containsKey(key) || test(log[key]);
-  final date = log['date'];
-  return date is String &&
-      RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date) &&
+  return _isDate(log['date']) &&
       ok('flow', const {'light', 'medium', 'heavy', 'clots'}.contains) &&
       ok('checkInComplete', (value) => value is bool) &&
       ok('periodStart', (value) => value is bool) &&
@@ -145,6 +155,22 @@ JsonMap _dropBadFields(JsonMap log) => {
         value is Map && value.values.every((item) => item is Map),
       'safetyCheckIn' =>
         value is Map && value.values.every((item) => item is bool),
+      _ => true,
+    })
+      key: value,
+};
+
+bool _isValidRegimen(JsonMap entry) =>
+    _isName(entry['id']) &&
+    _isName(entry['method']) &&
+    _isDate(entry['startDate']);
+
+JsonMap _dropBadRegimenFields(JsonMap entry) => {
+  for (final MapEntry(:key, :value) in entry.entries)
+    if (switch (key) {
+      'endDate' || 'nextRenewalDate' => _isDate(value),
+      'renewalIntervalDays' => value is num,
+      'productName' || 'notes' || 'createdAt' || 'updatedAt' => value is String,
       _ => true,
     })
       key: value,

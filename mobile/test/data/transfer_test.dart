@@ -138,7 +138,7 @@ void main() {
         expect(text, isNot(contains(secret)));
       }
     }
-    expect((opened! as Map).keys, oldExport.keys);
+    expect((opened! as Map).keys, [...oldExport.keys, 'contraceptionRegimens']);
   });
 
   test('an export survives a trip through a second phone', () async {
@@ -155,9 +155,120 @@ void main() {
     );
   });
 
-  group('untrusted files', () {
-    JsonMap payload(JsonMap fields) => {'app': 'lunara', 'v': 1, ...fields};
+  JsonMap payload(JsonMap fields) => {'app': 'lunara', 'v': 1, ...fields};
 
+  group('contraception history', () {
+    Future<List<JsonMap>> entries(HealthStore store) async => [
+      for (final entry in await store.contraceptionRegimens()) entry.json,
+    ];
+    Future<JsonMap> addLocal() async => (await store.addContraceptionRegimen({
+      'method': 'implant',
+      'startDate': '2025-03-04',
+      'productName': 'Test product',
+      'renewalIntervalDays': 90,
+      'nextRenewalDate': '2025-06-02',
+      'notes': 'left arm',
+    })).json;
+    HealthStore secondPhone() {
+      final other = HealthStore(
+        AppDatabase(NativeDatabase.memory()),
+        MemoryVault(),
+      );
+      addTearDown(other.close);
+      return other;
+    }
+
+    test('is in plain and passphrase-protected exports', () async {
+      final entry = await addLocal();
+      final plain = secondPhone();
+      await applyImport(plain, parseExportFile(await exportFile(store)));
+      expect(await entries(plain), [entry]);
+      final protected = secondPhone();
+      await decryptImport(
+        protected,
+        parseExportFile(await encryptedExportFile(store, passphrase)),
+        passphrase,
+      );
+      expect(await entries(protected), [entry]);
+    });
+
+    test('is restored from a cloud backup', () async {
+      final entry = await addLocal();
+      const code = 'ABCD-EFGH-JKMN-PQRS-TVWX-YZ23';
+      final backup = await encryptJson(await collectExport(store), code);
+      final client = RelayClient(
+        MockClient(
+          (_) async =>
+              http.Response.bytes(utf8.encode(jsonEncode(backup)), 200),
+        ),
+      );
+      final other = secondPhone();
+      await client.restoreBackup(other, 'https://relay.example', code);
+      expect(await entries(other), [entry]);
+    });
+
+    test('stays when an older file or backup has none', () async {
+      final entry = await addLocal();
+      expect(oldExport.containsKey('contraceptionRegimens'), isFalse);
+      await applyImport(store, oldExport);
+      expect(await entries(store), [entry]);
+      final old = fixture['backup'] as Map;
+      final client = RelayClient(
+        MockClient(
+          (_) async => http.Response.bytes(
+            utf8.encode(jsonEncode(old['envelope'])),
+            200,
+          ),
+        ),
+      );
+      await client.restoreBackup(
+        store,
+        'https://relay.example',
+        old['code'] as String,
+      );
+      expect(await entries(store), [entry]);
+      await applyImport(store, payload({'contraceptionRegimens': []}));
+      expect(await entries(store), [entry]);
+    });
+
+    test('merges by entry, and skips malformed ones', () async {
+      final entry = await addLocal();
+      await applyImport(
+        store,
+        payload({
+          'contraceptionRegimens': [
+            {...entry, 'endDate': '2026-01-01'},
+            {'id': 'b', 'method': 'copper-iud', 'startDate': '2020-01-01'},
+            {'id': 'c', 'method': 'copper-iud', 'startDate': 'spring'},
+            {'id': 'd', 'method': 5, 'startDate': '2020-01-01'},
+            {'id': '', 'method': 'implant', 'startDate': '2020-01-01'},
+            {
+              'id': 'e',
+              'method': 'implant',
+              'startDate': '2019-01-01',
+              'endDate': 5,
+              'renewalIntervalDays': 'often',
+              'notes': [],
+              'future': 1,
+            },
+            null,
+          ],
+        }),
+      );
+      expect(await entries(store), [
+        {...entry, 'endDate': '2026-01-01'},
+        {'id': 'b', 'method': 'copper-iud', 'startDate': '2020-01-01'},
+        {
+          'id': 'e',
+          'method': 'implant',
+          'startDate': '2019-01-01',
+          'future': 1,
+        },
+      ]);
+    });
+  });
+
+  group('untrusted files', () {
     test('other files are refused', () async {
       for (final bad in <Object?>[
         null,
