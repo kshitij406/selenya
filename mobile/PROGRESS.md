@@ -77,6 +77,10 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
 - Doctor report: "Current contraception context" reads only the profile, so it can say "unknown" while the cycle report lists a
   method with dates. The text below also says no start date was recorded, even when there is one. Ported as it is.
 - Reports say "1 days", "1 entries" and "1 completed cycles". Ported as it is.
+- Trying to conceive: the pregnancy-test message shows a raw date such as "2026-08-06". The page calls the window a "six-day
+  calendar estimate" but its strip shows seven days. Ported as it is.
+- Perimenopause: "Your recent symptoms" counts only six symptom names, while the domain scores use a longer list and events, so a
+  score can come from something the list never shows. Symptom rows show an arrow but do nothing when tapped. Ported as it is.
 
 ## Milestone 2: Domain logic (done)
 
@@ -254,3 +258,10 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
   buttons are disabled and the pages say so. Print (Android and iOS) and share (iOS) are wired and only need a real `ReportService`.
 - Custom dates use the system date picker. A long value on the doctor report drops below its label.
 - Dates without an explicit locale now follow the reader's kind of English (`Intl.defaultLocale`, set in `app.dart`).
+
+### Trying to conceive and perimenopause
+- Compared with the original on heavy data. Empty data was checked by tests only.
+- "Start a check-in" closes the page and opens today's log, as in the original. In a partner view it opens read-only.
+- The cycle report, pregnancy, trying to conceive and perimenopause pages now share `lib/ui/components/health.dart`.
+- At large text sizes the headings, their captions and the symptom bars stack, and the page's large title stops growing at 1.35
+  times. Without this, words were cut in the middle at double size.

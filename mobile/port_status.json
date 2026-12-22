@@ -633,8 +633,9 @@
     {
       "path": "app/src/screens/PerimenopauseScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/perimenopause.dart; test/app/perimenopause_test.dart; compared with the original on heavy data. Not yet viewed on the emulator."
     },
     {
       "path": "app/src/screens/PregnancyDetailScreen.tsx",
@@ -673,8 +674,9 @@
     {
       "path": "app/src/screens/TtcDetailScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/ttc.dart; test/app/ttc_test.dart; compared with the original on heavy data. Not yet viewed on the emulator."
     },
     {
       "path": "app/src/screens/healthFeatures.ts",
@@ -898,14 +900,16 @@
     {
       "feature": "TTC (trying to conceive) detail screen",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/ttc.dart; test/app/ttc_test.dart"
     },
     {
       "feature": "Perimenopause screen",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/perimenopause.dart; test/app/perimenopause_test.dart"
     },
     {
       "feature": "Tracker customisation",
