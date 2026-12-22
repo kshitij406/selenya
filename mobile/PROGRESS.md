@@ -42,7 +42,7 @@ Both run `dart format --output=none --set-exit-if-changed .`, `flutter analyze`,
 Original suite: `pnpm test` at the repo root.
 
 ### Git rules in force
-Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prompts/` stays untracked; no push until the owner has reviewed.
+Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prompts/` stays untracked; pushing the `flutter` branch is approved, pushing `main` is not.
 
 ## Suspected bugs in the original (for the owner to decide)
 - `listenForReminderActions` in `native/notifications.ts` is never called, so Complete and Snooze do nothing.
