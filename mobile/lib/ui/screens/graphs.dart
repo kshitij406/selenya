@@ -38,9 +38,6 @@ final _trendsProvider = Provider.autoDispose<_Trends?>((ref) {
 const _noteColor = Color(0xFF85727B);
 const _sampleColor = Color(0xFF8A747E);
 
-String _short(BuildContext context, String date) =>
-    formatShort(date, Localizations.localeOf(context).toString());
-
 class GraphsScreen extends ConsumerStatefulWidget {
   const GraphsScreen({super.key, this.scroll});
   final ScrollController? scroll;
@@ -138,7 +135,7 @@ class _GraphsScreenState extends ConsumerState<GraphsScreen> {
             ]
           : [
               _Bars(cycles),
-              _Axis(_short(context, cycles.first.start), 'Most recent'),
+              _Axis(formatShort(cycles.first.start), 'Most recent'),
               _Note('$trend ${window.methodology}'),
             ],
     );
@@ -257,10 +254,7 @@ class _GraphsScreenState extends ConsumerState<GraphsScreen> {
                   ),
                 ),
               ),
-              _Axis(
-                _short(context, bbt.first.date),
-                _short(context, bbt.last.date),
-              ),
+              _Axis(formatShort(bbt.first.date), formatShort(bbt.last.date)),
               _OpkSummary(series.where((p) => p.opk == 'positive').length),
               const _Note(
                 'BBT and OPK are plotted as observations. A chart alone does '
@@ -662,7 +656,6 @@ class _Bars extends StatelessWidget {
               for (final (index, cycle) in cycles.indexed)
                 Expanded(
                   child: _bar(
-                    context,
                     cycle,
                     height: _height * math.max(cycle.length / longest, 0.12),
                     labelRoom: labelRoom,
@@ -677,14 +670,13 @@ class _Bars extends StatelessWidget {
   }
 
   Widget _bar(
-    BuildContext context,
     CompletedCycle cycle, {
     required double height,
     required double labelRoom,
     required bool latest,
   }) => Semantics(
     image: true,
-    label: '${_short(context, cycle.start)} cycle: ${cycle.length} days',
+    label: '${formatShort(cycle.start)} cycle: ${cycle.length} days',
     excludeSemantics: true,
     child: Column(
       mainAxisAlignment: MainAxisAlignment.end,
@@ -763,7 +755,7 @@ class _FlowStrip extends StatelessWidget {
               runSpacing: _gap,
               children: [
                 for (final episode in episodes)
-                  SizedBox(width: width, child: _episode(context, episode)),
+                  SizedBox(width: width, child: _episode(episode)),
               ],
             );
           },
@@ -772,51 +764,50 @@ class _FlowStrip extends StatelessWidget {
     );
   }
 
-  Widget _episode(BuildContext context, PeriodEpisodeDetail episode) =>
-      MergeSemantics(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(5, 11, 5, 9),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment(-0.4, -1),
-              end: Alignment(0.4, 1),
-              colors: [Color(0xFFFFF8F7), Color(0xFFFFEDEF)],
-            ),
-            border: Border.all(color: const Color(0x1ACE5B77)),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(18),
-              topRight: Radius.circular(18),
-              bottomRight: Radius.circular(18),
-              bottomLeft: Radius.circular(6),
-            ),
-          ),
-          child: Column(
-            spacing: 4,
-            children: [
-              CustomPaint(
-                size: const Size(14, 18),
-                painter: FlowDropPainter(episode.heaviestFlow),
-              ),
-              Text(
-                '${episode.days}d',
-                style: AppText.display(
-                  17,
-                  weight: 700,
-                  color: const Color(0xFF49323C),
-                  tracking: 0,
-                  height: 1,
-                ),
-              ),
-              Text(
-                _short(context, episode.start),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.sans(8, color: const Color(0xFF9B7F89)),
-              ),
-            ],
-          ),
+  Widget _episode(PeriodEpisodeDetail episode) => MergeSemantics(
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(5, 11, 5, 9),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment(-0.4, -1),
+          end: Alignment(0.4, 1),
+          colors: [Color(0xFFFFF8F7), Color(0xFFFFEDEF)],
         ),
-      );
+        border: Border.all(color: const Color(0x1ACE5B77)),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+          bottomLeft: Radius.circular(6),
+        ),
+      ),
+      child: Column(
+        spacing: 4,
+        children: [
+          CustomPaint(
+            size: const Size(14, 18),
+            painter: FlowDropPainter(episode.heaviestFlow),
+          ),
+          Text(
+            '${episode.days}d',
+            style: AppText.display(
+              17,
+              weight: 700,
+              color: const Color(0xFF49323C),
+              tracking: 0,
+              height: 1,
+            ),
+          ),
+          Text(
+            formatShort(episode.start),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.sans(8, color: const Color(0xFF9B7F89)),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _SymptomRow extends StatelessWidget {

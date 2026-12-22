@@ -46,8 +46,9 @@
     {
       "path": "app/src/components/DoctorReport.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/doctor_report.dart; test/app/doctor_report_test.dart"
     },
     {
       "path": "app/src/components/LogSheet.tsx",
@@ -556,16 +557,16 @@
     {
       "path": "app/src/native/reportExport.test.ts",
       "kind": "test",
-      "status": "not_started",
+      "status": "not_applicable",
       "milestone": 6,
-      "note": "Only bridge calls, no pure logic. Interface in milestone 6; PDF and print are stage 2."
+      "note": "Tests only the native bridge calls, which stage 2 replaces."
     },
     {
       "path": "app/src/native/reportExport.ts",
       "kind": "source",
-      "status": "not_started",
+      "status": "ported",
       "milestone": 6,
-      "note": "Only bridge calls, no pure logic. Interface in milestone 6; PDF and print are stage 2."
+      "note": "ReportService in native_services.dart; print and share handling in cycle_report_export.dart. The real service is stage 2."
     },
     {
       "path": "app/src/native/runtime.ts",
@@ -604,8 +605,9 @@
     {
       "path": "app/src/screens/CycleReportScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/cycle_report.dart; test/app/cycle_report_test.dart"
     },
     {
       "path": "app/src/screens/Graphs.tsx",
@@ -736,8 +738,9 @@
     {
       "path": "app/src/styles/reports.css",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 4
+      "status": "verified",
+      "milestone": 4,
+      "note": "Used by graphs.dart, cycle_report.dart and doctor_report.dart"
     },
     {
       "path": "app/src/styles/tokens.css",
@@ -868,14 +871,16 @@
     {
       "feature": "Cycle report",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/cycle_report_test.dart. Compared with the original by screenshot. PDF and print are stage 2."
     },
     {
       "feature": "Doctor report",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/doctor_report_test.dart. Compared with the original by screenshot. PDF and print are stage 2."
     },
     {
       "feature": "Contraception screen",

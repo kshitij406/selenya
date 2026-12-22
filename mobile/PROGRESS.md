@@ -74,6 +74,9 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
   changed while viewing a partner's data.
 - Trends shows "Positive OPK logs" only with three or more temperatures, so someone who logs only ovulation tests never sees it. The
   count also covers more days than the chart above it. Ported as it is.
+- Doctor report: "Current contraception context" reads only the profile, so it can say "unknown" while the cycle report lists a
+  method with dates. The text below also says no start date was recorded, even when there is one. Ported as it is.
+- Reports say "1 days", "1 entries" and "1 completed cycles". Ported as it is.
 
 ## Milestone 2: Domain logic (done)
 
@@ -245,3 +248,9 @@ One file per screen in `lib/ui/screens/`, one test file per screen in `test/app/
 - Compared with the original: empty, normal and heavy data. Drawings are in `graphs_painters.dart`.
 - The 6 or 12 cycle choice and the article search text stay when you change tabs, because Flutter keeps the tabs. The original
   forgot them. The bars do not grow in when the page opens.
+
+### Cycle report and doctor report
+- Compared with the original: empty, normal and heavy data. Print and share go through `reportsProvider`. Until stage 2 the
+  buttons are disabled and the pages say so. Print (Android and iOS) and share (iOS) are wired and only need a real `ReportService`.
+- Custom dates use the system date picker. A long value on the doctor report drops below its label.
+- Dates without an explicit locale now follow the reader's kind of English (`Intl.defaultLocale`, set in `app.dart`).

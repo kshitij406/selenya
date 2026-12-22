@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/components/basics.dart';
@@ -88,10 +89,14 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: _locales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: appSystemUi,
-        child: _LockGate(child: child!),
-      ),
+      builder: (context, child) {
+        // Dates written without a locale follow the reader's kind of English.
+        Intl.defaultLocale = Localizations.localeOf(context).toString();
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: appSystemUi,
+          child: _LockGate(child: child!),
+        );
+      },
     );
   }
 }
