@@ -33,7 +33,8 @@ Future<void> pumpScreen(
   Widget child, {
   double textScale = 1,
 }) async {
-  await loadFonts();
+  await tester.runAsync(loadFonts);
+  await tester.pump();
   usePhone(tester);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

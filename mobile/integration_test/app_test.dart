@@ -1,0 +1,111 @@
+// Runs on a device with the real encrypted database and Keystore/Keychain.
+// It DELETES the app's data on that device first, so use an emulator only.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:selenya/app/app.dart';
+import 'package:selenya/app/providers.dart';
+import 'package:selenya/data/database.dart';
+import 'package:selenya/data/health_store.dart';
+import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/dates.dart';
+import 'package:selenya/domain/engine/cycle.dart';
+import 'package:selenya/services/secure_vault.dart';
+
+Future<ProviderContainer> _open(WidgetTester tester) async {
+  final container = ProviderContainer();
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      key: UniqueKey(),
+      container: container,
+      child: const SelenyaApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Future<void> _close(WidgetTester tester, ProviderContainer container) async {
+  await tester.pumpWidget(const SizedBox());
+  final store = container.read(storeProvider);
+  container.dispose();
+  await store.close();
+}
+
+/// Database and Keystore work does not count as an animation to settle.
+Future<void> _waitFor(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(finder, findsWidgets);
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('set up, log a period, see an estimate, restart', (tester) async {
+    const allowed = bool.fromEnvironment('ERASE_DEVICE_DATA');
+    if (!allowed) fail('Pass --dart-define=ERASE_DEVICE_DATA=true.');
+    final old = HealthStore(
+      AppDatabase.onDevice(),
+      const PlatformSecureVault(),
+    );
+    await old.eraseEverything();
+    await old.close();
+
+    var container = await _open(tester);
+    Future<void> press(String text) async {
+      await _waitFor(tester, find.text(text));
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await press('Build my baseline  →');
+    await press('Continue');
+    await tester.enterText(find.byType(TextFormField), '1994');
+    await tester.pumpAndSettle();
+    await press('Continue');
+    await press('Store my selected health information locally');
+    await press('Continue privately');
+    await press('Understand my cycle');
+    await press('Shape my setup');
+    await press('None');
+    await press('Continue');
+    await press('Continue');
+    await press('Personalize my tracker');
+    for (var i = 0; i < 6; i++) {
+      await press('Continue');
+    }
+    await press('Continue to optional AI');
+    await press('Connect later');
+    await press('Enter Selenya');
+    await _waitFor(tester, find.text('Start with your dates'));
+
+    // An earlier period, then today's through the log sheet.
+    final store = container.read(storeProvider);
+    final today = isoDateOf(DateTime.now());
+    await store.putDailyLog(
+      (await store.dailyLog(today) ?? DailyLog.empty(today)).copyWith({
+        'date': addDays(today, -28),
+        'flow': 'medium',
+      }),
+    );
+    await press('Log period');
+    await press('Medium');
+    await press('Save check-in');
+    await _waitFor(tester, find.text('Edit period'));
+    expect(find.textContaining('Next period estimated in'), findsOneWidget);
+
+    await _close(tester, container);
+    container = await _open(tester);
+    await _waitFor(tester, find.text('Edit period'));
+    expect(find.textContaining('Next period estimated in'), findsOneWidget);
+    final logs = await container.read(storeProvider).dailyLogs();
+    expect(logs.map((log) => log.date), [addDays(today, -28), today]);
+    await _close(tester, container);
+  });
+}

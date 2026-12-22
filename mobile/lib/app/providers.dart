@@ -1,0 +1,166 @@
+// Everything the screens read or call. Screens never open the database or a
+// platform channel themselves.
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../data/database.dart';
+import '../data/health_store.dart';
+import '../data/relay.dart';
+import '../domain/contraception.dart';
+import '../domain/daily_log.dart';
+import '../domain/dates.dart';
+import '../domain/engine/cycle.dart';
+import '../domain/engine/pregnancy.dart';
+import '../domain/health_profile.dart';
+import '../domain/setting_keys.dart';
+import '../services/device.dart';
+import '../services/native_services.dart';
+import '../services/secure_vault.dart';
+
+final vaultProvider = Provider<SecureVault>(
+  (ref) => const PlatformSecureVault(),
+);
+
+final storeProvider = Provider<HealthStore>((ref) {
+  final store = HealthStore(AppDatabase.onDevice(), ref.watch(vaultProvider));
+  ref.onDispose(store.close);
+  return store;
+});
+
+final httpProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
+final relayProvider = Provider<RelayClient>(
+  (ref) => RelayClient(ref.watch(httpProvider)),
+);
+
+final deviceProvider = Provider<DeviceServices>(
+  (ref) => const DeviceServices(),
+);
+final biometricsProvider = Provider<BiometricService>(
+  (ref) => const UnavailableBiometrics(),
+);
+final healthDataProvider = Provider<HealthDataService>(
+  (ref) => const UnavailableHealthData(),
+);
+final notificationsProvider = Provider<NotificationService>(
+  (ref) => const UnavailableNotifications(),
+);
+final widgetServiceProvider = Provider<WidgetService>(
+  (ref) => const UnavailableWidgets(),
+);
+
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// The device's calendar date. Moves on at midnight and when the app resumes.
+final todayProvider = Provider<ISODate>((ref) {
+  final now = ref.watch(clockProvider)();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(
+    midnight.difference(now) + const Duration(seconds: 1),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+  return isoDateOf(now);
+});
+
+final logsProvider = StreamProvider<List<DailyLog>>(
+  (ref) => ref.watch(storeProvider).watchDailyLogs(),
+);
+final settingsProvider = StreamProvider<Map<String, String>>(
+  (ref) => ref.watch(storeProvider).watchSettings(),
+);
+final profileProvider = StreamProvider<HealthProfile>(
+  (ref) => ref.watch(storeProvider).watchHealthProfile(),
+);
+final bookmarksProvider = StreamProvider<List<JsonMap>>(
+  (ref) => ref.watch(storeProvider).watchBookmarks(),
+);
+final regimensProvider = StreamProvider<List<ContraceptionRegimen>>(
+  (ref) => ref.watch(storeProvider).watchContraceptionRegimens(),
+);
+
+/// The pregnancy dating in the profile, or the legacy last-period setting.
+PregnancyDatingResult? storedPregnancyDating(
+  HealthProfile profile,
+  Map<String, String> settings,
+) {
+  final stored = profile.reproductive.pregnancyDating;
+  if (stored != null) {
+    return resolvePregnancyDating(
+      PregnancyDatingInput(
+        method: stored['method'] as String,
+        date: stored['inputDate'] as String,
+        clinicianConfirmed: stored['authority'] == 'clinician-assigned',
+      ),
+    );
+  }
+  final lmp =
+      profile.reproductive.pregnancyLmp ?? settings[SK.pregnancyLMP] ?? '';
+  return lmp.isEmpty
+      ? null
+      : resolvePregnancyDating(PregnancyDatingInput(method: 'lmp', date: lmp));
+}
+
+/// Whether this phone shows someone else's data, which must not be edited.
+final partnerViewProvider = Provider<({bool active, String label})>((ref) {
+  final settings = ref.watch(settingsProvider).value ?? const {};
+  if (settings[SK.partnerViewerMode] != 'true') {
+    return (active: false, label: '');
+  }
+  final label = settings[SK.partnerViewerLabel]?.trim() ?? '';
+  return (active: true, label: label.isEmpty ? 'your partner\'s' : label);
+});
+
+/// Onboarding and lock state, which decide what the app may show.
+class Session extends Notifier<({bool onboarded, bool locked})> {
+  @override
+  ({bool onboarded, bool locked}) build() => (onboarded: false, locked: false);
+
+  void start({required bool onboarded, required bool hasPin}) =>
+      state = (onboarded: onboarded, locked: onboarded && hasPin);
+
+  void finishOnboarding() => state = (onboarded: true, locked: false);
+  void unlock() => state = (onboarded: state.onboarded, locked: false);
+
+  /// Locks when a PIN is set. The setting is read from what is already in
+  /// memory, so the lock is up before the app leaves the screen.
+  void lockIfPinSet() {
+    final settings = ref.read(settingsProvider).value;
+    if (state.onboarded && settings?[SK.pinHash] != null) {
+      state = (onboarded: true, locked: true);
+    }
+  }
+}
+
+final sessionProvider =
+    NotifierProvider<Session, ({bool onboarded, bool locked})>(Session.new);
+
+/// Opens the database and decides the first screen. Fails when the data
+/// cannot be opened.
+final startupProvider = FutureProvider<void>((ref) async {
+  final store = ref.watch(storeProvider);
+  final settings = await store.settings();
+  await store.ensureHealthProfile();
+  // Keep these loaded, so no screen starts empty and the lock can check the PIN.
+  ref
+    ..listen(settingsProvider, (_, _) {})
+    ..listen(profileProvider, (_, _) {})
+    ..listen(logsProvider, (_, _) {});
+  await Future.wait([
+    ref.read(settingsProvider.future),
+    ref.read(profileProvider.future),
+    ref.read(logsProvider.future),
+  ]);
+  ref
+      .read(sessionProvider.notifier)
+      .start(
+        onboarded: settings[SK.onboarded] == '1',
+        hasPin: settings[SK.pinHash] != null,
+      );
+}, retry: (_, _) => null);

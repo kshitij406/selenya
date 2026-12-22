@@ -96,8 +96,13 @@ class _PressableState extends State<Pressable> {
 
 /// The paper background with its two soft washes of coral and teal.
 class PaperBackground extends StatelessWidget {
-  const PaperBackground({super.key, required this.child});
+  const PaperBackground({
+    super.key,
+    required this.child,
+    this.washes = _washes,
+  });
   final Widget child;
+  final List<RadialGradient> washes;
 
   static const _washes = [
     RadialGradient(
@@ -116,12 +121,53 @@ class PaperBackground extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.paper100,
     child: DecoratedBox(
-      decoration: BoxDecoration(gradient: _washes[0]),
+      decoration: BoxDecoration(gradient: washes[0]),
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: _washes[1]),
+        decoration: BoxDecoration(gradient: washes[1]),
         child: child,
       ),
     ),
+  );
+}
+
+/// The brand mark on its soft square, at the top of Today and onboarding.
+class BrandTile extends StatelessWidget {
+  const BrandTile({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      gradient: const RadialGradient(
+        center: Alignment(-0.32, -0.52),
+        radius: 0.7,
+        colors: [Color(0xFFFFFDFD), AppColors.rose100],
+      ),
+      border: Border.all(color: const Color(0x24D64B68)),
+      borderRadius: BorderRadius.circular(15),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x17B83E58),
+          offset: Offset(0, 6),
+          blurRadius: 18,
+        ),
+      ],
+    ),
+    child: const SelenyaMark(size: 24),
+  );
+}
+
+/// The quiet full-page wait state.
+class LoadingPage extends StatelessWidget {
+  const LoadingPage({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: const PaperBackground(child: Center(child: SelenyaMark(size: 64))),
   );
 }
 
@@ -138,21 +184,24 @@ class AppPage extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: controller,
-    padding: EdgeInsets.fromLTRB(
-      AppLayout.gutter(context),
-      18 + MediaQuery.paddingOf(context).top,
-      AppLayout.gutter(context),
-      38,
-    ),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: gap,
-          children: children,
+  Widget build(BuildContext context) => SafeArea(
+    bottom: false,
+    child: SingleChildScrollView(
+      controller: controller,
+      padding: EdgeInsets.fromLTRB(
+        AppLayout.gutter(context),
+        18,
+        AppLayout.gutter(context),
+        38,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: gap,
+            children: children,
+          ),
         ),
       ),
     ),
@@ -363,11 +412,30 @@ class CtaButton extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: background,
+          color: onTap != null && tone == CtaTone.primary ? null : background,
+          gradient: onTap != null && tone == CtaTone.primary
+              ? const LinearGradient(
+                  begin: Alignment(-0.9, -1),
+                  end: Alignment(0.9, 1),
+                  colors: [Color(0xFFDB6279), AppColors.rose600],
+                  stops: [0, 0.38],
+                )
+              : null,
           border: Border.all(color: border),
           borderRadius: BorderRadius.circular(AppRadii.cta),
           boxShadow: shadow,
         ),
+        foregroundDecoration: onTap == null
+            ? null
+            : ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.cta),
+                  side: const BorderSide(
+                    color: Color(0x2EFFFFFF),
+                    strokeAlign: -3,
+                  ),
+                ),
+              ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 12,

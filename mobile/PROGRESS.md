@@ -58,6 +58,16 @@ Stage explicit paths only (never `git add -A`, `.`, `-u` or `commit -a`); `.prom
   Partner viewing has the same fault.
 - `collectExport` in `db/transfer.ts` leaves out `contraceptionRegimens`, so contraception history is lost when moving to a
   new phone by export or backup. Found by reading the code. Owner to decide.
+- Today shows only a comma where the estimate would be when estimates are paused. Ported as it is.
+- The onboarding summary checks period dates in pregnancy mode, so it can say a date is missing after one was given. The bleeding
+  pattern question is asked but the answer is never saved. The summary button says "Continue to optional AI" to under-18s, who
+  are not offered that step. All ported as they are.
+- Onboarding mentions asking Android for health access, which the Android app does not have. Text kept.
+- Onboarding suggests a `claude setup-token` subscription token as the credential for this app. Text kept. Owner to check
+  that Anthropic's terms allow this in a third-party app.
+- Number fields accept values outside a sensible range, for example a BBT of 99. Ported as it is.
+- With a PIN set, the original locks again whenever a PIN or profile setting changes. Not ported: the Flutter app locks on
+  start and when it leaves the screen.
 
 ## Milestone 2: Domain logic (done)
 
@@ -172,4 +182,35 @@ over it, and it opened the database key the original had saved. Emulator only, b
 `test/ui/components_test.dart` checks layout at normal and double text size, spoken labels, the week swipe, the tabs and the sheet.
 Screens are compared with the original at 412x915 with the clock set to 2026-07-15.
 
-## Next: Milestone 5 (onboarding, Today, log sheet, calendar, PIN lock, settings)
+## Milestone 5: Main screens (done)
+
+- `lib/app/`: providers, router, app frame with the lock. `lib/ui/screens/`: onboarding, Today, log sheet, calendar, PIN lock, settings
+  with reminder settings. Decisions without widgets are in `*_model.dart`, `settings_actions.dart` and `domain/log_draft.dart`.
+- `lib/services/native_services.dart` has the interfaces for biometrics, Apple Health, notifications and widgets. The app uses the
+  `Unavailable...` versions until stage 2, and the screens say so. Reminder choices are saved, with a note that they cannot be
+  delivered yet.
+- Added `share_plus` (save an export through the share sheet), `file_selector` (Flutter team, pick a file to import) and
+  `url_launcher` (Flutter team, open links). The time zone name comes from a small channel in `MainActivity` and
+  `AppDelegate`, so no package is needed for it.
+- Dates follow the reader's kind of English. The app's text is English only, as before.
+
+### Differences from the original, on purpose
+- Creating a cloud backup and partner sharing are gone. Restoring, file export and file import stay. A phone that was viewing a
+  partner's data stays read-only.
+- "Delete all data" says which copies on the backup server could not be deleted.
+- The privacy policy is linked from onboarding and Settings. Settings also names Lunara and lists the open-source licences.
+- Android shows no health import. The Apple Health rows appear on iOS only.
+- The PIN and passphrase questions are the app's own dialogs with hidden input, instead of browser prompts.
+
+### Checked
+- `test/app/`: setup, logging, calendar, PIN lock with its waiting time, export and import, delete all data, partner view, and
+  double text size.
+- `integration_test/app_test.dart` on the API 36 emulator with the real Keystore and database: setup, log a period, see an estimate,
+  open the app again, data still there. It erases the app's data, so it refuses to run without `ERASE_DEVICE_DATA`.
+- Screenshots next to the original at the same size and date: Today (empty, normal, heavy), all steps of the cycle route in onboarding,
+  log sheet, calendar, year view, settings, PIN lock, and large text. `tool/preview.sh` makes them.
+- Not checked: anything on iOS, a real TalkBack session, and Today in pregnancy, TTC and perimenopause mode against the original
+  (planned for milestone 7).
+- Tests that use `TestApp` must read the store through `tester.runAsync`, and never from inside a failing `expect` there.
+
+## Next: Milestone 6 (insights, reports, life-stage screens, trackers, AI assistant)

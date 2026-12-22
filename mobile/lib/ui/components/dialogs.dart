@@ -1,0 +1,164 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+
+final _action = AppText.sans(14, weight: 700, color: AppColors.rose700);
+
+/// Asks a yes/no question. Closing the dialog counts as no.
+Future<bool> confirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirm,
+  bool danger = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        scrollable: true,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: _action.copyWith(color: AppColors.ink650),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              confirm,
+              style: danger
+                  ? _action.copyWith(color: AppColors.red500)
+                  : _action,
+            ),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+Future<void> messageDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: Text(message),
+    scrollable: true,
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text('OK', style: _action),
+      ),
+    ],
+  ),
+);
+
+/// Asks for a line of text. Null when cancelled or left empty.
+Future<String?> promptDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  String initial = '',
+  String confirm = 'Continue',
+  bool secret = false,
+  TextInputType? keyboardType,
+  int? maxDigits,
+}) async {
+  final text = await showDialog<String>(
+    context: context,
+    builder: (context) => _PromptDialog(
+      title: title,
+      message: message,
+      initial: initial,
+      confirm: confirm,
+      secret: secret,
+      keyboardType: keyboardType,
+      maxDigits: maxDigits,
+    ),
+  );
+  return text == null || text.isEmpty ? null : text;
+}
+
+class _PromptDialog extends StatefulWidget {
+  const _PromptDialog({
+    required this.title,
+    required this.message,
+    required this.initial,
+    required this.confirm,
+    required this.secret,
+    required this.keyboardType,
+    required this.maxDigits,
+  });
+  final String title;
+  final String? message;
+  final String initial;
+  final String confirm;
+  final bool secret;
+  final TextInputType? keyboardType;
+  final int? maxDigits;
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        if (widget.message case final message?) Text(message),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          obscureText: widget.secret,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: widget.keyboardType,
+          inputFormatters: [
+            if (widget.maxDigits case final digits?) ...[
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(digits),
+            ],
+          ],
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            label: Text(widget.title),
+            floatingLabelBehavior: FloatingLabelBehavior.never,
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text('Cancel', style: _action.copyWith(color: AppColors.ink650)),
+      ),
+      TextButton(
+        onPressed: _submit,
+        child: Text(widget.confirm, style: _action),
+      ),
+    ],
+  );
+}

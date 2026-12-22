@@ -178,7 +178,7 @@ class DateCell extends StatelessWidget {
       (false, false) when fertile => (AppColors.teal100, AppColors.teal700),
       _ => (null, AppColors.ink800),
     };
-    if (isFuture && !selected) text = AppColors.rose600;
+    if (isFuture && !selected && !fertile) text = AppColors.rose600;
     return Pressable(
       onTap: onTap,
       scale: 0.94,
@@ -203,7 +203,7 @@ class DateCell extends StatelessWidget {
             ),
           ),
           CustomPaint(
-            painter: _DayRing(
+            foregroundPainter: _DayRing(
               inner: isFuture && !selected ? const Color(0x80D64B68) : null,
               outer: ovulation ? AppColors.teal600 : null,
             ),
@@ -211,7 +211,15 @@ class DateCell extends StatelessWidget {
               width: 32,
               height: 32,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: fill,
+                boxShadow: selected
+                    ? const [
+                        BoxShadow(color: Color(0xE6FFFDF9), spreadRadius: 4),
+                      ]
+                    : null,
+              ),
               child: Text(
                 '$day',
                 style: AppText.display(

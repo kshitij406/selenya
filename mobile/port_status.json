@@ -3,8 +3,9 @@
     {
       "path": "app/src/App.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/app/{app,router,providers}.dart; test/app/main_flows_test.dart; integration_test/app_test.dart"
     },
     {
       "path": "app/src/components/AssistantScreen.tsx",
@@ -15,14 +16,16 @@
     {
       "path": "app/src/components/CalendarScreen.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart: \"the calendar keeps its key and warning above the months\""
     },
     {
       "path": "app/src/components/CalendarScreen.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/calendar.dart; test/app/main_flows_test.dart"
     },
     {
       "path": "app/src/components/CycleRing.tsx",
@@ -35,9 +38,9 @@
     {
       "path": "app/src/components/DateStrip.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/date_strip.dart"
+      "note": "mobile/lib/ui/components/date_strip.dart; compared on the emulator"
     },
     {
       "path": "app/src/components/DoctorReport.tsx",
@@ -48,21 +51,23 @@
     {
       "path": "app/src/components/LogSheet.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/log_sheet.dart, lib/domain/log_draft.dart; test/domain/log_draft_test.dart, test/app/main_flows_test.dart"
     },
     {
       "path": "app/src/components/LunaraMark.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/icons.dart (SelenyaMark)"
+      "note": "mobile/lib/ui/components/icons.dart (SelenyaMark); compared on the emulator"
     },
     {
       "path": "app/src/components/PinLock.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/pin_lock.dart; test/app/main_flows_test.dart. Biometric prompt itself is stage 2"
     },
     {
       "path": "app/src/components/SafetyBanner.tsx",
@@ -74,9 +79,9 @@
     {
       "path": "app/src/components/Sheet.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/app_sheet.dart"
+      "note": "mobile/lib/ui/components/app_sheet.dart; compared on the emulator"
     },
     {
       "path": "app/src/components/StartupErrorBoundary.tsx",
@@ -88,15 +93,16 @@
     {
       "path": "app/src/components/SupportPrompt.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/support_prompt.dart; not yet compared"
     },
     {
       "path": "app/src/components/TabBar.tsx",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/app_tab_bar.dart"
+      "note": "mobile/lib/ui/components/app_tab_bar.dart; compared on the emulator"
     },
     {
       "path": "app/src/content/articles.ts",
@@ -414,8 +420,9 @@
     {
       "path": "app/src/lib/assistantModels.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 6
+      "status": "ported",
+      "milestone": 6,
+      "note": "mobile/lib/domain/assistant_models.dart"
     },
     {
       "path": "app/src/lib/assistantSafety.test.ts",
@@ -496,14 +503,16 @@
     {
       "path": "app/src/main.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/main.dart; integration_test/app_test.dart"
     },
     {
       "path": "app/src/native/biometrics.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 7
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/services/native_services.dart: interface, reports unavailable; the bridge is stage 2"
     },
     {
       "path": "app/src/native/bridge.ts",
@@ -515,8 +524,9 @@
     {
       "path": "app/src/native/health.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 7
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/services/native_services.dart, lib/app/health_import.dart: interface and import; the bridge is stage 2"
     },
     {
       "path": "app/src/native/healthImport.test.ts",
@@ -535,8 +545,9 @@
     {
       "path": "app/src/native/notifications.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 7
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/services/native_services.dart, lib/ui/screens/settings_actions.dart: interface and logic; the bridge is stage 2"
     },
     {
       "path": "app/src/native/reportExport.test.ts",
@@ -555,9 +566,9 @@
     {
       "path": "app/src/native/runtime.ts",
       "kind": "source",
-      "status": "not_started",
+      "status": "ported",
       "milestone": 5,
-      "note": "Port behaviour, not the Capacitor calls: Android back-button/exit-attempt handling (initializeNativeRuntime) and haptic taps (nativeTap)."
+      "note": "mobile/lib/app/{app,router}.dart"
     },
     {
       "path": "app/src/native/secureVault.ts",
@@ -569,8 +580,9 @@
     {
       "path": "app/src/native/widgets.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 7
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/domain/widget_snapshot.dart, lib/services/native_services.dart: snapshot and interface; the bridge is stage 2"
     },
     {
       "path": "app/src/screens/ArticleScreen.tsx",
@@ -605,8 +617,9 @@
     {
       "path": "app/src/screens/Onboarding.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/onboarding{,_model}.dart; test/app/onboarding_test.dart; every step of the cycle route compared on the emulator"
     },
     {
       "path": "app/src/screens/PerimenopauseScreen.tsx",
@@ -623,20 +636,23 @@
     {
       "path": "app/src/screens/Settings.test.ts",
       "kind": "test",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "Ported to mobile/test/domain/health_import_test.dart"
     },
     {
       "path": "app/src/screens/Settings.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/settings{,_actions}.dart, reminder_settings.dart; test/app/{main_flows,settings_actions}_test.dart. Partner and cloud backup creation left out on purpose"
     },
     {
       "path": "app/src/screens/Today.tsx",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart. Cycle mode verified; pregnancy, TTC and perimenopause modes still to compare in milestone 7"
     },
     {
       "path": "app/src/screens/TrackerCustomizeScreen.tsx",
@@ -660,14 +676,16 @@
     {
       "path": "app/src/state/appStore.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/app/providers.dart"
     },
     {
       "path": "app/src/state/partnerMode.ts",
       "kind": "source",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/app/providers.dart (partnerViewProvider)"
     },
     {
       "path": "app/src/styles/app.css",
@@ -684,9 +702,9 @@
     {
       "path": "app/src/styles/base.css",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/theme.dart"
+      "note": "mobile/lib/ui/theme.dart; compared on the emulator"
     },
     {
       "path": "app/src/styles/brand.css",
@@ -715,9 +733,9 @@
     {
       "path": "app/src/styles/tokens.css",
       "kind": "source",
-      "status": "ported",
+      "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/theme.dart"
+      "note": "mobile/lib/ui/theme.dart; compared on the emulator"
     },
     {
       "path": "app/src/vite-env.d.ts",
@@ -729,86 +747,100 @@
     {
       "feature": "Onboarding (goal, privacy policy link)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/onboarding_test.dart, integration_test/app_test.dart"
     },
     {
       "feature": "Today screen (cycle status, prediction, date strip)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "Cycle mode verified; other modes still to compare"
     },
     {
       "feature": "Log sheet (flow, symptoms, mood, notes, trackers)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart, test/domain/log_draft_test.dart"
     },
     {
       "feature": "Calendar screen",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
     },
     {
       "feature": "PIN lock (setup, unlock, change, remove)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/{main_flows,settings_actions}_test.dart. Change is remove, then set, as in the original"
     },
     {
       "feature": "Settings: Goal",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
     },
     {
       "feature": "Settings: Personalize",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart; the linked screens are milestone 6"
     },
     {
       "feature": "Settings: Privacy & lock",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/settings_actions_test.dart"
     },
     {
       "feature": "Settings: About & contact (AGPL source link, Lunara attribution, privacy policy link)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/settings.dart; seen on the emulator"
     },
     {
       "feature": "Settings: Danger zone (erase data)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
     },
     {
       "feature": "Support prompt",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/support_prompt.dart; not yet compared"
     },
     {
       "feature": "Startup error boundary",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "ported",
+      "milestone": 5,
+      "note": "mobile/lib/ui/components/startup_error.dart, lib/app/app.dart"
     },
     {
       "feature": "Safety banner",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 4
+      "status": "ported",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/safety_banner.dart; used by the log sheet and Today"
     },
     {
       "feature": "Tab bar navigation (Today, Insights, Graphs, Settings)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 5
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/ui/components_test.dart, test/app/main_flows_test.dart"
     },
     {
       "feature": "Insights and articles",
@@ -873,21 +905,23 @@
     {
       "feature": "Encrypted backup export/import",
       "kind": "feature",
-      "status": "ported",
+      "status": "verified",
       "milestone": 3,
-      "note": "Logic done and checked in both directions; the Settings screen follows in milestone 5."
+      "note": "test/data/transfer_test.dart, test/app/main_flows_test.dart"
     },
     {
       "feature": "Partner sharing (lunara-partner-id codes)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "ported",
+      "milestone": 6,
+      "note": "Shown as unavailable, settings kept, viewing stays read-only: test/app/main_flows_test.dart"
     },
     {
       "feature": "Reminder settings",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 6
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/{main_flows,settings_actions}_test.dart; delivery is stage 2"
     },
     {
       "feature": "Reminder Complete/Snooze action logic (fix of original no-op)",
@@ -898,8 +932,9 @@
     {
       "feature": "Settings: Device health & native services (iOS only; no Android health)",
       "kind": "feature",
-      "status": "not_started",
-      "milestone": 7
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/ui/screens/settings.dart; iOS rows cannot be run on this machine"
     },
     {
       "feature": "Prediction engine (cycle, forecast, patterns, stats)",
@@ -962,20 +997,20 @@
     {
       "fix": "Partner sharing shown as unavailable; partner settings preserved through migration",
       "milestone": 6,
-      "status": "not_started",
-      "test": "widget test + settings round-trip test"
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
     },
     {
       "fix": "Cloud backup create/update hidden; restore from existing backup and file export/import kept",
       "milestone": 6,
-      "status": "ported",
-      "test": "mobile/test/data/transfer_test.dart, group \"relay\". Screen in milestone 6."
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
     },
     {
       "fix": "Delete all data also deletes remote backup and partner blob (DELETE /v1/blob/:id) before wiping codes; reports remote failure",
       "milestone": 6,
-      "status": "ported",
-      "test": "mobile/test/data/transfer_test.dart, group \"delete all data\". The Settings screen message follows in milestone 5."
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
     },
     {
       "fix": "Reminder Complete/Snooze logic ported working (listenForReminderActions was never called)",

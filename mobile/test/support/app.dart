@@ -1,0 +1,152 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:selenya/app/app.dart';
+import 'package:selenya/app/providers.dart';
+import 'package:selenya/data/database.dart';
+import 'package:selenya/data/health_store.dart';
+import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/services/device.dart';
+import 'package:selenya/services/native_services.dart';
+
+import 'memory_vault.dart';
+import 'ui.dart';
+
+class FakeDevice implements DeviceServices {
+  final shared = <({String name, String text})>[];
+  final opened = <Uri>[];
+  String? picked;
+
+  @override
+  Future<String> timeZone() async => 'Europe/London';
+  @override
+  Future<void> shareFile(String name, String text, String mimeType) async =>
+      shared.add((name: name, text: text));
+  @override
+  Future<String?> pickTextFile() async => picked;
+  @override
+  Future<bool> openLink(Uri uri) async {
+    opened.add(uri);
+    return true;
+  }
+}
+
+/// The whole app on an in-memory database, on 15 July 2026.
+class TestApp {
+  TestApp(this.tester);
+  final WidgetTester tester;
+  final vault = MemoryVault();
+  final device = FakeDevice();
+  late final store = HealthStore(AppDatabase(NativeDatabase.memory()), vault);
+  DateTime now = DateTime(2026, 7, 15, 10);
+  http.Client client = MockClient((_) async => http.Response('', 404));
+  NotificationService? notifications;
+  late ProviderContainer container;
+
+  Future<void> seed({
+    Map<String, String> settings = const {},
+    List<JsonMap> logs = const [],
+  }) => tester.runAsync(() async {
+    for (final MapEntry(:key, :value) in settings.entries) {
+      await store.setSetting(key, value);
+    }
+    for (final log in logs) {
+      await store.putDailyLog(DailyLog(log));
+    }
+  });
+
+  Future<void> start({double textScale = 1}) async {
+    await tester.runAsync(() async {
+      await loadFonts();
+      // The key and database have to be opened outside the test's clock, or
+      // nothing outside it can read them later.
+      await store.setSetting('test', '');
+      await store.removeSetting('test');
+    });
+    usePhone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    container = ProviderContainer(
+      overrides: [
+        vaultProvider.overrideWithValue(vault),
+        storeProvider.overrideWithValue(store),
+        deviceProvider.overrideWithValue(device),
+        httpProvider.overrideWithValue(client),
+        clockProvider.overrideWithValue(() => now),
+        if (notifications case final service?)
+          notificationsProvider.overrideWithValue(service),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SelenyaApp(),
+      ),
+    );
+    await settle();
+  }
+
+  /// Lets database and encryption work finish, then the animations.
+  Future<void> settle() async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 15)),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(finder);
+    await settle();
+  }
+
+  /// Closes the app before the test ends, so no timer is left running.
+  Future<void> stop() async {
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    // Closing waits for streams that live in the test's own clock, so it cannot
+    // be awaited from outside it.
+    unawaited(store.close());
+    await settle();
+    await tester.pump(const Duration(seconds: 1));
+  }
+}
+
+const onboarded = {
+  SK.onboarded: '1',
+  SK.goal: 'cycle',
+  SK.cycleLength: '28',
+  SK.birthYear: '1994',
+};
+
+/// Three five-day periods, the last from 1 July 2026.
+final periodLogs = [
+  for (final start in ['2026-05-06', '2026-06-03', '2026-07-01'])
+    for (var day = 0; day < 5; day++)
+      {
+        'date': DateTime.parse(start)
+            .add(Duration(days: day))
+            .toIso8601String()
+            .substring(0, 10),
+        'flow': 'medium',
+      },
+];
+
+void testApp(String name, Future<void> Function(TestApp app) body) =>
+    testWidgets(name, (tester) async {
+      final app = TestApp(tester);
+      try {
+        await body(app);
+      } finally {
+        await app.stop();
+      }
+    });
