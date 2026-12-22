@@ -8,38 +8,12 @@ import 'package:selenya/ui/design/log_screen.dart';
 import 'package:selenya/ui/design/petal.dart';
 import 'package:selenya/ui/design/sample_screens.dart';
 import 'package:selenya/ui/design/summary_model.dart';
-import 'package:selenya/ui/design/tokens.dart';
 
-import '../../support/ui.dart' show usePhone;
 import 'support.dart';
 
-SummaryModel _model(SampleCase sample) => SummaryModel(
-  today: sampleToday,
-  logs: sample.logs,
-  profile: createDefaultHealthProfile('2026-12-22T08:00:00.000Z'),
-);
+SummaryModel _model(SampleCase sample) => sample.model();
 
 String _date(String date) => date;
-
-Future<void> _pump(
-  WidgetTester tester,
-  Widget screen, {
-  Brightness brightness = Brightness.light,
-  Size size = const Size(390, 844),
-}) async {
-  await tester.runAsync(loadDesignFonts);
-  usePhone(tester, size: size);
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: designTheme(brightness),
-      locale: const Locale('en', 'GB'),
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('en', 'GB')],
-      home: screen,
-    ),
-  );
-  await tester.pumpAndSettle();
-}
 
 /// Opens Log on [log]. The result holds what was saved last.
 Future<List<DailyLog>> _pumpLog(
@@ -48,7 +22,7 @@ Future<List<DailyLog>> _pumpLog(
   Future<void> Function(DailyLog)? onSave,
 }) async {
   final saved = <DailyLog>[];
-  await _pump(
+  await pumpScreen(
     tester,
     LogScreen(
       log: DailyLog({'date': sampleToday, ...log}),
@@ -60,11 +34,6 @@ Future<List<DailyLog>> _pumpLog(
     size: const Size(390, 6000),
   );
   return saved;
-}
-
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
 }
 
 StrengthPetal _petal(WidgetTester tester, String name) =>
@@ -140,7 +109,7 @@ void main() {
           tester,
         ) async {
           for (final brightness in Brightness.values) {
-            await _pump(
+            await pumpScreen(
               tester,
               SampleHome(sample, textScale: scale),
               brightness: brightness,
@@ -161,7 +130,7 @@ void main() {
     testWidgets('logging moves the bead to day 1 and undo brings it back', (
       tester,
     ) async {
-      await _pump(tester, const SampleHome(SampleCase.reference));
+      await pumpScreen(tester, const SampleHome(SampleCase.reference));
       double bead() =>
           (tester
                   .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -171,28 +140,28 @@ void main() {
               .bead
               .value;
       expect(bead(), 11);
-      await _tap(tester, find.byType(LiquidButton));
+      await tapOn(tester, find.byType(LiquidButton));
       expect(find.text('logged today'), findsOneWidget);
       expect(bead(), closeTo(0, 0.01));
-      await _tap(tester, find.byType(LiquidButton));
+      await tapOn(tester, find.byType(LiquidButton));
       expect(find.text('16–20'), findsOneWidget);
       expect(bead(), closeTo(11, 0.01));
     });
 
     testWidgets('a day of the week can be chosen', (tester) async {
-      await _pump(tester, const SampleHome(SampleCase.reference));
-      await _tap(tester, find.text('24'));
+      await pumpScreen(tester, const SampleHome(SampleCase.reference));
+      await tapOn(tester, find.text('24'));
       expect(find.text('of your cycle'), findsOneWidget);
       expect(find.text('Thu 24 Dec'), findsOneWidget);
     });
 
     testWidgets('what Log saves shows on Summary', (tester) async {
-      await _pump(tester, const SampleHome(SampleCase.empty));
-      await _tap(tester, find.bySemanticsLabel('Log today'));
-      await _tap(tester, find.text('Heavy'));
-      await _tap(tester, find.text('Save'));
+      await pumpScreen(tester, const SampleHome(SampleCase.empty));
+      await tapOn(tester, find.bySemanticsLabel('Log today'));
+      await tapOn(tester, find.text('Heavy'));
+      await tapOn(tester, find.text('Save'));
       expect(find.text('Saved'), findsOneWidget);
-      await _tap(tester, find.bySemanticsLabel('Close'));
+      await tapOn(tester, find.bySemanticsLabel('Close'));
       expect(find.text('Period logged'), findsOneWidget);
     });
   });
@@ -205,16 +174,16 @@ void main() {
         (Strength.medium, 'moderate'),
         (Strength.strong, 'severe'),
       ]) {
-        await _tap(tester, find.byKey(const ValueKey('Cramps')));
+        await tapOn(tester, find.byKey(const ValueKey('Cramps')));
         expect(_petal(tester, 'Cramps').strength, strength);
-        await _tap(tester, find.textContaining(RegExp(r'^Saved?$')));
+        await tapOn(tester, find.textContaining(RegExp(r'^Saved?$')));
         expect(saved.last.symptoms, ['Cramps']);
         expect(saved.last.symptomRatings, {
           'Cramps': {'severity': severity},
         });
       }
-      await _tap(tester, find.byKey(const ValueKey('Cramps')));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.byKey(const ValueKey('Cramps')));
+      await tapOn(tester, find.text('Save'));
       expect(dailyLogHasEntry(saved.last), isFalse);
     });
 
@@ -230,10 +199,10 @@ void main() {
       final saved = await _pumpLog(tester, log);
       expect(_petal(tester, 'Bloating').strength, Strength.unrated);
       expect(find.text('Logged'), findsNWidgets(2));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.json, {'date': sampleToday, ...log});
-      await _tap(tester, find.byKey(const ValueKey('Bloating')));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.byKey(const ValueKey('Bloating')));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.symptomRatings, {
         'Bloating': {'impairment': 'noticeable', 'severity': 'mild'},
       });
@@ -246,18 +215,18 @@ void main() {
       );
       expect(clots.level, 0);
       expect(clots.glyph, isNotNull);
-      await _tap(tester, find.text('Clots'));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Clots'));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.flow, 'clots');
-      await _tap(tester, find.text('Clots'));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Clots'));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.flow, isNull);
     });
 
     testWidgets('spotting stays a kind of discharge', (tester) async {
       final saved = await _pumpLog(tester, {'discharge': 'creamy'});
-      await _tap(tester, find.text('Spotting'));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Spotting'));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.json, {'date': sampleToday, 'discharge': 'spotting'});
     });
 
@@ -267,21 +236,14 @@ void main() {
         'symptoms': ['Old name'],
       });
       expect(find.text('Old\nname'), findsOneWidget);
-      await _tap(tester, find.text('Happy'));
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Happy'));
+      await tapOn(tester, find.text('Save'));
       expect(saved.last.json, {
         'date': sampleToday,
         'futureField': 7,
         'symptoms': ['Old name'],
         'moods': ['Happy'],
       });
-    });
-
-    testWidgets('a safety answer shows its message', (tester) async {
-      await _pumpLog(tester, {});
-      expect(find.textContaining('non-diagnostic safety'), findsNothing);
-      await _tap(tester, find.text('Thoughts of self-harm'));
-      expect(find.textContaining('non-diagnostic safety'), findsOneWidget);
     });
 
     testWidgets('search finds a symptom and a test', (tester) async {
@@ -304,25 +266,25 @@ void main() {
           if (fail) throw StateError('full');
         },
       );
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Save'));
       expect(find.text('Not saved'), findsOneWidget);
       fail = false;
-      await _tap(tester, find.text('Save'));
+      await tapOn(tester, find.text('Save'));
       expect(find.text('Not saved'), findsNothing);
       expect(find.text('Saved'), findsOneWidget);
     });
 
     for (final (width, scale) in [(320.0, 1.0), (320.0, 2.0), (390.0, 2.0)]) {
       testWidgets('fits $width wide at $scale', (tester) async {
-        await _pump(
+        await pumpScreen(
           tester,
           SampleHome(SampleCase.reference, textScale: scale),
           size: Size(width, 9000),
         );
-        await _tap(tester, find.bySemanticsLabel('Log today'));
-        await _tap(tester, find.text('All symptoms'));
-        await _tap(tester, find.text('All moods'));
-        await _tap(tester, find.text('Routine effect'));
+        await tapOn(tester, find.bySemanticsLabel('Log today'));
+        await tapOn(tester, find.text('All symptoms'));
+        await tapOn(tester, find.text('All moods'));
+        await tapOn(tester, find.text('Routine effect'));
         expect(tester.takeException(), isNull);
       });
     }

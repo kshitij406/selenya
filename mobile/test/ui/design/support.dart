@@ -51,6 +51,32 @@ Future<void> pumpPart(
   await tester.pumpAndSettle();
 }
 
+/// Shows a whole [screen], as the gallery does.
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen, {
+  Brightness brightness = Brightness.light,
+  Size size = const Size(390, 844),
+}) async {
+  await tester.runAsync(loadDesignFonts);
+  usePhone(tester, size: size);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: designTheme(brightness),
+      locale: const Locale('en', 'GB'),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en', 'GB')],
+      home: screen,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 /// The vibrations asked for since this was called.
 List<String> recordHaptics(WidgetTester tester) {
   final played = <String>[];

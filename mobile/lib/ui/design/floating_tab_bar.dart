@@ -26,12 +26,18 @@ class FloatingTabBar extends StatelessWidget {
     required this.onSelect,
     required this.onLog,
     this.blur = true,
+    this.logLabel = 'Log today',
+    this.plain = false,
   });
   final MainTab active;
 
   /// Also called for the active tab, so the page can scroll to the top.
   final ValueChanged<MainTab> onSelect;
   final VoidCallback onLog;
+  final String logLabel;
+
+  /// Leaves out the cherry, for the pages after a loss.
+  final bool plain;
 
   /// Off gives a solid bar, for phones where blur drops frames.
   final bool blur;
@@ -84,6 +90,7 @@ class FloatingTabBar extends StatelessWidget {
                   child: _Tab(
                     tab,
                     active: tab == active,
+                    plain: plain,
                     onTap: () => onSelect(tab),
                   ),
                 ),
@@ -123,11 +130,12 @@ class FloatingTabBar extends StatelessWidget {
             painter: _Shadow(p.shadow),
             child: RoundButton(
               glyph: Glyphs.plus,
-              label: 'Log today',
+              label: logLabel,
               onTap: onLog,
               size: 64,
               iconSize: 28,
-              look: ButtonLook.main,
+              look: plain ? ButtonLook.plain : ButtonLook.main,
+              color: plain ? p.card : null,
             ),
           ),
         ],
@@ -168,15 +176,21 @@ class _Shadow extends CustomPainter {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab(this.tab, {required this.active, required this.onTap});
+  const _Tab(
+    this.tab, {
+    required this.active,
+    required this.plain,
+    required this.onTap,
+  });
   final MainTab tab;
   final bool active;
+  final bool plain;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final color = active ? p.period.text : p.ink;
+    final color = active && !plain ? p.period.text : p.ink;
     return Tappable(
       onTap: onTap,
       label: tab.label,

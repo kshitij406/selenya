@@ -1,6 +1,9 @@
 // The new Log screen. It edits a day with the app's own rules for a log
 // (domain/log_draft.dart) and hands the result to its owner. Only the gallery
 // uses it until it replaces the log sheet.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,16 +13,18 @@ import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
+import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
 import '../../domain/log_draft.dart';
 import '../../domain/taxonomy.dart';
+import '../screens/today_model.dart' show pregnancySafetyStatus;
 import 'buttons.dart';
 import 'card.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
+import 'safety_check.dart';
 import 'summary_model.dart' show flowLevels;
-import 'summary_screen.dart' show SafetyNotice;
 import 'tokens.dart';
 
 const _firstSymptoms = [
@@ -34,23 +39,6 @@ const _firstSymptoms = [
 ];
 const _firstMoods = ['Happy', 'Calm', 'Sad', 'Irritable', 'Anxious'];
 
-const _safetyAnswers = [
-  ('heavySoakingTwoHoursPlus', 'Soaking a pad/tampon hourly, 2+ hrs'),
-  ('dizziness', 'Dizziness'),
-  ('lightheadedness', 'Lightheadedness'),
-  ('chestPain', 'Chest pain'),
-  ('shortnessOfBreath', 'Trouble breathing'),
-  ('bleedingBetweenPeriods', 'Bleeding between periods'),
-  ('bleedingAfterMenopause', 'Bleeding after menopause'),
-  ('suddenSeverePelvicPain', 'Sudden severe pelvic pain'),
-  ('persistentOrRecurringPelvicPain', 'Pelvic pain that keeps recurring'),
-];
-const _pregnancySafetyAnswers = [
-  ('pregnancyVaginalBleeding', 'Vaginal bleeding'),
-  ('pregnancyPelvicPain', 'Pelvic pain'),
-  ('pregnancyFainting', 'Fainting'),
-  ('pregnancyShoulderPain', 'Shoulder pain'),
-];
 const _opkResults = [
   TaxonomyOption(id: 'positive', label: 'Positive'),
   TaxonomyOption(id: 'negative', label: 'Negative'),
@@ -99,7 +87,8 @@ class LogScreen extends StatefulWidget {
     required this.onSave,
     required this.onClose,
     this.cycleDay,
-    this.pregnancyStatus = 'none',
+    this.profile,
+    this.openSafety = false,
     this.customization,
   });
   final DailyLog log;
@@ -110,8 +99,11 @@ class LogScreen extends StatefulWidget {
   final Future<void> Function(DailyLog log) onSave;
   final VoidCallback onClose;
 
-  /// none | possible | confirmed, for the safety questions.
-  final String pregnancyStatus;
+  /// Decides, with the pregnancy test of the day, which safety questions show.
+  final HealthProfile? profile;
+
+  /// Starts with the safety questions open.
+  final bool openSafety;
 
   /// The user's order and hidden trackers. Null is the usual order.
   final TrackerCustomization? customization;
@@ -136,10 +128,59 @@ class _LogScreenState extends State<LogScreen> {
       ) ??
       false;
 
-  void _edit(DailyLog next) => setState(() {
-    _draft = next;
-    _state = _SaveState.ready;
-  });
+  final _scroll = ScrollController();
+  late bool _safetyOpen =
+      widget.openSafety || safetyTriggers(_draft).isNotEmpty;
+  bool _safetyLocked = false;
+  Timer? _unlock;
+
+  @override
+  void dispose() {
+    _unlock?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  String _pregnancyStatus(DailyLog log) => widget.profile == null
+      ? 'none'
+      : pregnancySafetyStatus(widget.profile!, log.pregnancyTest);
+
+  SafetyTriageResult _triage(DailyLog log) => evaluateSafetyTriage(
+    buildSafetyTriageInput(
+      log.safetyCheckIn,
+      pregnancyStatus: _pregnancyStatus(log),
+    ),
+  );
+
+  void _edit(DailyLog next) {
+    final opens =
+        !_safetyOpen &&
+        safetyTriggers(next).difference(safetyTriggers(_draft)).isNotEmpty;
+    final result = _triage(next);
+    final newResult =
+        result.urgency != SafetyUrgency.none &&
+        !setEquals(_reasonIds(result), _reasonIds(_triage(_draft)));
+    setState(() {
+      _draft = next;
+      _state = _SaveState.ready;
+      if (opens) _safetyOpen = true;
+    });
+    if (opens || newResult) _showTop();
+  }
+
+  static Set<String> _reasonIds(SafetyTriageResult result) => {
+    for (final reason in result.reasons) reason.id,
+  };
+
+  /// Brings a result or the questions into view at once, without motion.
+  void _showTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _unlock?.cancel();
+    setState(() => _safetyLocked = true);
+    _unlock = Timer(const Duration(milliseconds: 600), () {
+      setState(() => _safetyLocked = false);
+    });
+  }
 
   Future<void> _save() async {
     if (_state == _SaveState.saving) return;
@@ -164,10 +205,13 @@ class _LogScreenState extends State<LogScreen> {
         if (!custom.hidden.contains(id)) id,
     ];
     final searching = _query.trim().isNotEmpty;
+    final result = _triage(_draft);
     return Scaffold(
       body: DesignPage(
         header: _header(),
+        scroll: _scroll,
         children: [
+          if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
           if (_state == _SaveState.failed)
             Semantics(
               liveRegion: true,
@@ -177,8 +221,15 @@ class _LogScreenState extends State<LogScreen> {
                 glyph: Glyphs.warning,
               ),
             ),
+          SafetyCheck(
+            log: _draft,
+            pregnancyStatus: _pregnancyStatus(_draft),
+            open: _safetyOpen,
+            locked: _safetyLocked,
+            onOpen: (open) => setState(() => _safetyOpen = open),
+            onAnswer: (id) => _edit(toggleSafetyAnswer(_draft, id)),
+          ),
           for (final id in ids.take(3)) ?_section(id, ''),
-          _safety(),
           const SectionTitle('More to log'),
           TextField(
             autocorrect: false,
@@ -515,39 +566,6 @@ class _LogScreenState extends State<LogScreen> {
   Widget _more(String label, VoidCallback onTap) =>
       PillButton(label, small: true, look: ButtonLook.plain, onTap: onTap);
 
-  Widget _safety() {
-    final result = evaluateSafetyTriage(
-      buildSafetyTriageInput(
-        _draft.safetyCheckIn,
-        pregnancyStatus: widget.pregnancyStatus,
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.gap,
-      children: [
-        _group(
-          title: 'Any of these right now?',
-          text: 'Optional. Answers here are used only for a local, non-diagnostic care-level check — nothing is sent anywhere.',
-          glyph: Glyphs.info,
-          child: _Choices([
-            for (final (id, label) in [
-              ..._safetyAnswers,
-              if (widget.pregnancyStatus != 'none') ..._pregnancySafetyAnswers,
-              ('thoughtsOfSelfHarm', 'Thoughts of self-harm'),
-            ])
-              ChoicePill(
-                label,
-                selected: _draft.safetyCheckIn?[id] == true,
-                onTap: () => _edit(toggleSafetyAnswer(_draft, id)),
-              ),
-          ]),
-        ),
-        if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
-      ],
-    );
-  }
-
   Widget _group({
     required String title,
     required Glyph glyph,
@@ -876,4 +894,81 @@ class _NumberField extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A day on a phone that shows someone else's data.
+class ReadOnlyLogScreen extends StatelessWidget {
+  const ReadOnlyLogScreen({
+    super.key,
+    required this.log,
+    required this.label,
+    required this.onClose,
+  });
+  final DailyLog log;
+
+  /// Whose data it is, such as "Sam’s".
+  final String label;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final bbt = log.bbt;
+    final rows = [
+      ('Flow', log.flow),
+      ('Symptoms', log.symptoms?.join(', ')),
+      ('Mood', log.moods?.join(', ')),
+      ('Discharge', log.discharge),
+      ('BBT', bbt == null ? null : '${(bbt / 100).toStringAsFixed(2)}°C'),
+      ('Ovulation test', log.opk),
+      ('Pregnancy test', log.pregnancyTest),
+      ('Notes', log.notes),
+    ].where((row) => row.$2?.isNotEmpty ?? false);
+    return Scaffold(
+      body: DesignPage(
+        header: Align(
+          alignment: Alignment.centerLeft,
+          child: RoundButton(
+            glyph: Glyphs.close,
+            label: 'Close',
+            iconSize: 18,
+            color: p.card,
+            onTap: onClose,
+          ),
+        ),
+        children: [
+          DesignCard(
+            title: formatLong(log.date, locale),
+            child: Text(
+              'You’re viewing $label data on this device — read-only. Logging happens on their device. '
+              'Partner sharing is not available in this version, so new entries will not appear here.',
+            ),
+          ),
+          DesignCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                if (rows.isEmpty) const Text('Nothing logged for this day.'),
+                for (final (name, value) in rows)
+                  MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TypeScale.small.copyWith(color: p.soft),
+                        ),
+                        Text(value!, style: TypeScale.heading),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

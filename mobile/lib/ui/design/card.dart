@@ -97,8 +97,19 @@ class DesignPage extends StatelessWidget {
 }
 
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.above, this.trailing});
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.above,
+    this.trailing,
+    this.onTitle,
+    this.titleHint,
+  });
   final String title;
+
+  /// Makes the title a button, with [titleHint] for a screen reader.
+  final VoidCallback? onTitle;
+  final String? titleHint;
   final String? above;
   final Widget? trailing;
 
@@ -107,6 +118,7 @@ class PageHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 8,
       children: [
         Expanded(
           child: Column(
@@ -120,20 +132,30 @@ class PageHeader extends StatelessWidget {
                     color: Palette.of(context).soft,
                   ),
                 ),
-              Semantics(
-                header: true,
-                // One word that is too wide shrinks instead of breaking.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(title, style: TypeScale.largeTitle),
+              if (onTitle == null)
+                _title()
+              else
+                Tappable(
+                  onTap: onTitle,
+                  hint: titleHint,
+                  focusRadius: 12,
+                  child: _title(),
                 ),
-              ),
             ],
           ),
         ),
         ?trailing,
       ],
+    ),
+  );
+
+  // One word that is too wide shrinks instead of breaking.
+  Widget _title() => Semantics(
+    header: true,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(title, style: TypeScale.largeTitle),
     ),
   );
 }

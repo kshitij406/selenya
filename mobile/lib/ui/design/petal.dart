@@ -35,13 +35,13 @@ class DayMark {
       level = 0,
       state = 'no period logged';
 
-  /// A day to come with nothing expected.
+  /// A day to come without an estimate. It says nothing about the day.
   const DayMark.upcoming()
     : tone = null,
       estimate = true,
       level = 0,
       noted = false,
-      state = 'nothing expected, estimate';
+      state = 'no estimate';
 
   final Tone? tone;
   final bool estimate;
@@ -168,8 +168,18 @@ class DayCapsule extends StatelessWidget {
         border: tone == null || solid
             ? null
             : Border.all(color: tone.fill, width: outline),
-        boxShadow: selected ? [BoxShadow(color: p.ink, spreadRadius: 3)] : null,
       ),
+      // A stroke, as a day without a fill would show a shadow through.
+      foregroundDecoration: selected
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(radius ?? width / 2),
+              border: Border.all(
+                color: p.ink,
+                width: 3,
+                strokeAlign: BorderSide.strokeAlignOutside,
+              ),
+            )
+          : null,
       child: label == null
           ? null
           : FittedBox(
@@ -183,6 +193,9 @@ class DayCapsule extends StatelessWidget {
                   children: [
                     Text(
                       label!,
+                      // The petal cannot grow, so all days stop at one size.
+                      textScaler: MediaQuery.textScalerOf(context)
+                          .clamp(maxScaleFactor: 1.3),
                       style: TypeScale.number(19).copyWith(color: ink),
                     ),
                     if (height > width)
@@ -414,6 +427,7 @@ class AmountPetal extends StatelessWidget {
   Widget build(BuildContext context) => Tappable(
     label: label,
     selected: selected,
+    hint: selected ? 'Tap again to clear' : null,
     onTap: onTap,
     child: Column(
       mainAxisSize: MainAxisSize.min,

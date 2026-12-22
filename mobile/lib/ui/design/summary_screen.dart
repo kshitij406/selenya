@@ -9,13 +9,16 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/taxonomy.dart';
+import '../../app/router.dart' show Routes;
 import '../screens/today.dart' show disclaimerText;
 import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
 import 'floating_tab_bar.dart';
 import 'glyphs.dart';
+import 'safety_check.dart';
 import 'summary_model.dart';
+import 'summary_modes.dart';
 import 'tokens.dart';
 import 'week_strip.dart';
 
@@ -27,7 +30,9 @@ class SummaryScreen extends StatefulWidget {
     required this.onLog,
     required this.onSettings,
     required this.onTab,
-    required this.onEstimates,
+    required this.onOpen,
+    required this.onSafetyCheck,
+    this.partnerLabel,
   });
   final SummaryModel model;
 
@@ -37,8 +42,15 @@ class SummaryScreen extends StatefulWidget {
   final VoidCallback onSettings;
   final ValueChanged<MainTab> onTab;
 
-  /// Opens the page that explains the estimates.
-  final VoidCallback onEstimates;
+  /// Opens another page of the app, by its route.
+  final ValueChanged<String> onOpen;
+
+  /// Opens Log with the safety questions open.
+  final VoidCallback onSafetyCheck;
+
+  /// Whose data this phone shows, when it is not the user's own. Nothing can
+  /// be logged then.
+  final String? partnerLabel;
 
   @override
   State<SummaryScreen> createState() => _SummaryScreenState();
@@ -71,6 +83,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
         Positioned.fill(
           child: DesignPage(
             bottomSpace: 112,
+            plain: _model.afterLoss,
             children: [
               PageHeader(
                 above: DateFormat.MMMMEEEEd(_locale)
@@ -83,29 +96,38 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   onTap: widget.onSettings,
                 ),
               ),
+              if (widget.partnerLabel case final label?) partnerNotice(label),
               if (_model.model.safety.urgency != SafetyUrgency.none)
                 SafetyNotice(_model.model.safety),
-              _cycle(),
-              if (_model.cycleStart == null) _start(),
-              if (_model.daysLate > 0) _late(),
-              CardPair(_fertile(), _lastPeriod()),
-              if (_model.highlights.isNotEmpty) ...[
-                const SectionTitle('Highlights'),
-                for (final highlight in _model.highlights)
-                  _HighlightCard(highlight),
-              ],
-              const SectionTitle('Your estimates'),
-              _estimates(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  disclaimerText,
-                  textAlign: TextAlign.center,
-                  style: TypeScale.caption.copyWith(
-                    color: Palette.of(context).soft,
+              if (_model.afterLoss)
+                ...afterLossCards(
+                  onSafetyCheck: widget.onSafetyCheck,
+                  onLog: () => widget.onLog(_model.today),
+                  onSettings: widget.onSettings,
+                )
+              else ...[
+                if (_goal == 'pregnancy')
+                  ...pregnancyCards(
+                    context,
+                    _model,
+                    readOnly: _readOnly,
+                    onOpen: widget.onOpen,
+                    onLog: () => widget.onLog(_model.today),
+                    onSettings: widget.onSettings,
+                  )
+                else
+                  ..._cycleCards(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    disclaimerText,
+                    textAlign: TextAlign.center,
+                    style: TypeScale.caption.copyWith(
+                      color: Palette.of(context).soft,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -113,6 +135,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
           alignment: Alignment.bottomCenter,
           child: FloatingTabBar(
             active: MainTab.summary,
+            plain: _model.afterLoss,
+            logLabel: _readOnly ? 'See today’s log' : 'Log today',
             onSelect: widget.onTab,
             onLog: () => widget.onLog(_model.today),
           ),
@@ -120,6 +144,26 @@ class _SummaryScreenState extends State<SummaryScreen> {
       ],
     ),
   );
+
+  String get _goal => _model.model.goal;
+  bool get _readOnly => widget.partnerLabel != null;
+
+  List<Widget> _cycleCards() => [
+    _cycle(),
+    if (_model.cycleStart == null) _start(),
+    if (_model.daysLate > 0) _late(),
+    if (_goal == 'ttc') tryingCard(widget.onOpen),
+    if (_goal == 'peri') periCard(_model.model.periScore, widget.onOpen),
+    CardPair(_fertile(), _lastPeriod()),
+    if (_model.highlights.isNotEmpty) ...[
+      const SectionTitle('Highlights'),
+      for (final highlight in _model.highlights) _HighlightCard(highlight),
+    ],
+    const SectionTitle('Your estimates'),
+    _estimates(),
+    const SectionTitle('Read more'),
+    readingCard(_model.model, widget.onOpen),
+  ];
 
   Widget _cycle() {
     final known = _model.cycleStart != null;
@@ -156,16 +200,17 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),
             centre: _centre(known),
           ),
-          const SizedBox(height: 14),
-          LiquidButton(
-            filled: _model.loggedToday,
-            label: 'Log period',
-            filledLabel: 'Period logged',
-            onTap: () {
-              setState(() => _day = _model.todayIndex);
-              widget.onTogglePeriod();
-            },
-          ),
+          if (!_readOnly) const SizedBox(height: 14),
+          if (!_readOnly)
+            LiquidButton(
+              filled: _model.loggedToday,
+              label: 'Log period',
+              filledLabel: 'Period logged',
+              onTap: () {
+                setState(() => _day = _model.todayIndex);
+                widget.onTogglePeriod();
+              },
+            ),
         ],
       ),
     );
@@ -229,8 +274,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
   }
 
   Widget _fertile() {
-    final window = _model.model.prediction.fertileWindow;
-    final (value, unit) = window == null ? ('Unknown', null) : _range(window);
+    final window = _model.fertileWindow;
+    final hidden = _model.model.context.reasons.any(
+      (reason) => reason.code == 'hormonal-contraception',
+    );
+    final (value, unit) = window == null
+        ? (hidden ? 'Hidden' : 'Unknown', null)
+        : _range(window);
     return DesignCard(
       title: 'Fertile days',
       glyph: Glyphs.fertile,
@@ -239,7 +289,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
         value,
         unit: unit,
         size: window != null && unit == null ? 22 : 30,
-        note: window == null ? 'No estimate yet' : 'Estimate only',
+        note: window != null
+            ? 'Estimate only'
+            : hidden
+            ? 'Hormonal contraception'
+            : 'No estimate yet',
       ),
     );
   }
@@ -282,29 +336,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
             : 'Period estimate $period',
         text: [_model.model.predictionBasis, ?reason?.message].join('. '),
         glyph: Glyphs.info,
-        onTap: widget.onEstimates,
+        onTap: () =>
+            widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleReport),
       ),
     );
   }
-}
-
-/// The app's safety message in the new look, word for word.
-class SafetyNotice extends StatelessWidget {
-  const SafetyNotice(this.result, {super.key});
-  final SafetyTriageResult result;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    liveRegion: true,
-    child: NoticeCard(
-      title: result.headline,
-      text: result.action,
-      glyph: Glyphs.warning,
-      points: [for (final reason in result.reasons) reason.detail],
-      small: result.caveat,
-    ),
-  );
 }
 
 class _HighlightCard extends StatelessWidget {

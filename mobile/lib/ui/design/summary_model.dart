@@ -35,13 +35,21 @@ enum DayNote {
 typedef Highlight = ({PatternInsight pattern, List<int> perDay});
 
 class SummaryModel {
-  SummaryModel._(this.today, this.model, this._logs, this.cycleStart);
+  SummaryModel._(
+    this.today,
+    this.model,
+    this._logs,
+    this.cycleStart,
+    this.starts,
+    this.afterLoss,
+  );
 
   factory SummaryModel({
     required ISODate today,
     required List<DailyLog> logs,
     required HealthProfile profile,
     Map<String, String> settings = const {},
+    bool afterLoss = false,
   }) {
     final model = TodayModel(
       date: today,
@@ -49,16 +57,32 @@ class SummaryModel {
       profile: profile,
       settings: settings,
     );
-    final starts = periodStartsFromLogs(logs)
-        .where((start) => start.compareTo(today) <= 0);
-    return SummaryModel._(today, model, {
-      for (final log in logs) log.date: log,
-    }, model.diagnostics.stale ? null : starts.lastOrNull);
+    final starts = [
+      for (final start in periodStartsFromLogs(logs))
+        if (start.compareTo(today) <= 0) start,
+    ];
+    // Nothing is counted during a pregnancy, after a loss or across a long gap.
+    final counts =
+        !afterLoss && model.goal != 'pregnancy' && !model.diagnostics.stale;
+    return SummaryModel._(
+      today,
+      model,
+      {for (final log in logs) log.date: log},
+      counts ? starts.lastOrNull : null,
+      starts,
+      afterLoss,
+    );
   }
 
   final ISODate today;
   final TodayModel model;
   final Map<ISODate, DailyLog> _logs;
+
+  /// Every period start up to today, the oldest first.
+  final List<ISODate> starts;
+
+  /// After a pregnancy loss: no counting, no estimates and no countdown.
+  final bool afterLoss;
 
   /// First day of the current cycle. Null without one, or when tracking has
   /// paused for so long that a day count would mean nothing.
@@ -68,10 +92,35 @@ class SummaryModel {
   int get todayIndex =>
       cycleStart == null ? 0 : daysBetween(cycleStart!, today);
 
-  /// When the next period may start, or null without an estimate.
-  DateWindow? get periodWindow => model.prediction.nextPeriodStart == null
-      ? null
-      : model.diagnostics.periodWindow;
+  /// When the next period may start, or null without an estimate. It uses the
+  /// margin that the app widens for irregular cycles, PCOS and perimenopause.
+  DateWindow? get periodWindow {
+    final next = model.prediction.nextPeriodStart;
+    if (cycleStart == null || next == null) return null;
+    final margin = model.prediction.uncertaintyDays;
+    return DateWindow(
+      start: addDays(next, -margin),
+      end: addDays(next, margin),
+    );
+  }
+
+  DateWindow? get fertileWindow =>
+      cycleStart == null ? null : model.prediction.fertileWindow;
+
+  DailyLog? logOf(ISODate date) => _logs[date];
+
+  /// The day of its cycle, or null when that is not known.
+  int? cycleDayOf(ISODate date) {
+    if (afterLoss || model.goal == 'pregnancy') return null;
+    final index = starts.lastIndexWhere((start) => start.compareTo(date) <= 0);
+    if (index < 0) return null;
+    final day = daysBetween(starts[index], date) + 1;
+    if (day > maxPlausibleCycleDay) return null;
+    if (index < starts.length - 1) return day;
+    // A day to come counts only as far as the estimate goes.
+    final known = date.compareTo(today) <= 0 || day <= days.length;
+    return cycleStart != null && known ? day : null;
+  }
 
   bool get loggedToday => _logs[today]?.flow != null;
 
@@ -122,7 +171,7 @@ class SummaryModel {
     // Estimates belong to the current cycle only.
     if (drawsEstimates && date.compareTo(cycleStart!) >= 0) {
       if (inside(periodWindow)) return DayMark.expectedPeriod(noted: noted);
-      if (inside(model.prediction.fertileWindow)) {
+      if (inside(fertileWindow)) {
         return DayMark.fertile(noted: noted);
       }
     }
@@ -149,6 +198,19 @@ class SummaryModel {
         value: 'Day ${index + 1}',
         unit: isToday ? 'logged today' : short(date),
         note: isToday ? DayNote.none : note,
+      );
+    }
+    final fertile = fertileWindow;
+    if (isToday &&
+        drawsEstimates &&
+        model.goal == 'ttc' &&
+        fertile != null &&
+        today.compareTo(fertile.end) <= 0) {
+      return (
+        top: 'Fertile days',
+        value: short(fertile.start),
+        unit: 'to ${short(fertile.end)}',
+        note: DayNote.estimate,
       );
     }
     if (isToday && drawsEstimates) {
@@ -213,7 +275,6 @@ class SummaryModel {
   ];
 
   List<int> _perDay(String signal) {
-    final starts = periodStartsFromLogs(_logs.values).toList()..sort();
     final counts = <int>[];
     for (var i = 0; i + 1 < starts.length; i++) {
       final length = daysBetween(starts[i], starts[i + 1]);

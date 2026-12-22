@@ -31,7 +31,8 @@ One shape carries the app, the **petal**: a rounded capsule for one day or one a
 
 - Each tone has one job. Words and icons use `text` on a card or tint, and `onFill` on a fill, never `fill` as text.
 - Errors use an icon and words. Follow the system's light or dark setting, with a manual choice.
-- Pregnancy loss, safety and self-harm screens: `DesignPage(plain: true)`, plain cards and text, no petals, ring or cherry.
+- After a loss: `DesignPage(plain: true)` and `FloatingTabBar(plain: true)`, plain cards, no petals, ring, countdown or
+  cherry. Safety and self-harm parts: the same, and no motion.
 - The printed doctor summary stays black on white.
 
 ## Type (`TypeScale`)
@@ -57,6 +58,13 @@ Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Andr
   Outlines and hollow petals mean estimates. Never guess a strength. Clots is an `AmountPetal` with an icon and no level.
 - `ChoicePill`: other options, wrapped. `CardRow`: a line that opens something. `NoticeCard`: late, start and safety notes.
 - `PillButton`, `RoundButton`, `LiquidButton` (Log period), `FloatingTabBar` (`blur: false` where blur drops frames).
+- `SafetyCheck`: one row under the date in Log, above Flow. It opens the questions in place, self-harm first, and by itself
+  for heavy flow, clots, a strong pain or a ticked answer. A `SafetyNotice` goes above everything. Never move it lower.
+- `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone and after a loss.
+
+## Later
+Store clots, spotting and "no bleeding" as separate optional fields, so that one never erases another. Today clots is a flow
+level and spotting a kind of discharge, and both replace the answer before them.
 
 ## Icons (`Glyphs`)
 Solid shape, one detail cut out, round corners, 24 grid, cut lines 2 wide, readable at 20 px. Controls are round strokes. The

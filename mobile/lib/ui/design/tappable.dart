@@ -15,6 +15,8 @@ class Tappable extends StatefulWidget {
     this.value,
     this.selected,
     this.toggled,
+    this.expanded,
+    this.hint,
     this.focusRadius = Space.cardRadius,
   });
   final VoidCallback? onTap;
@@ -29,6 +31,12 @@ class Tappable extends StatefulWidget {
   final String? value;
   final bool? selected;
   final bool? toggled;
+
+  /// Whether what this opens is in view.
+  final bool? expanded;
+
+  /// What a tap does, for a screen reader, when it is not obvious.
+  final String? hint;
   final double focusRadius;
 
   @override
@@ -55,6 +63,8 @@ class _TappableState extends State<Tappable> {
       value: widget.value,
       selected: widget.selected,
       toggled: widget.toggled,
+      expanded: widget.expanded,
+      hint: widget.hint,
       onTap: widget.onTap,
       excludeSemantics: widget.label != null,
       child: FocusableActionDetector(

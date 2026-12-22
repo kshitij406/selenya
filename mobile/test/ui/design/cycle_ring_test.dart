@@ -228,7 +228,7 @@ void main() {
         ring,
         isSemantics(
           isSlider: true,
-          value: 'date 23, nothing expected, estimate',
+          value: 'date 23, no estimate',
           increasedValue: 'date 24, period may start, estimate',
         ),
       );

@@ -67,10 +67,14 @@ class ChoicePill extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onTap,
+    this.still = false,
   });
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Does not move when pressed, for the safety questions.
+  final bool still;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class ChoicePill extends StatelessWidget {
     final ink = selected ? p.card : p.ink;
     return Tappable(
       onTap: onTap,
+      scale: still ? 1 : 0.97,
       selected: selected,
       focusRadius: 100,
       child: Container(
