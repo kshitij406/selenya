@@ -83,7 +83,6 @@ class _SummaryScreenState extends State<SummaryScreen> {
         Positioned.fill(
           child: DesignPage(
             bottomSpace: 112,
-            plain: _model.afterLoss,
             children: [
               PageHeader(
                 above: DateFormat.MMMMEEEEd(_locale)
@@ -99,8 +98,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
               if (widget.partnerLabel case final label?) partnerNotice(label),
               if (_model.model.safety.urgency != SafetyUrgency.none)
                 SafetyNotice(_model.model.safety),
-              if (_model.afterLoss)
-                ...afterLossCards(
+              if (_model.ended case final ended?)
+                ...pregnancyEndedCards(
+                  ended,
                   onSafetyCheck: widget.onSafetyCheck,
                   onLog: () => widget.onLog(_model.today),
                   onSettings: widget.onSettings,
@@ -135,7 +135,6 @@ class _SummaryScreenState extends State<SummaryScreen> {
           alignment: Alignment.bottomCenter,
           child: FloatingTabBar(
             active: MainTab.summary,
-            plain: _model.afterLoss,
             logLabel: _readOnly ? 'See today’s log' : 'Log today',
             onSelect: widget.onTab,
             onLog: () => widget.onLog(_model.today),

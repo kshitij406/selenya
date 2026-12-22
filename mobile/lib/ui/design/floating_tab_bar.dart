@@ -27,7 +27,6 @@ class FloatingTabBar extends StatelessWidget {
     required this.onLog,
     this.blur = true,
     this.logLabel = 'Log today',
-    this.plain = false,
   });
   final MainTab active;
 
@@ -35,9 +34,6 @@ class FloatingTabBar extends StatelessWidget {
   final ValueChanged<MainTab> onSelect;
   final VoidCallback onLog;
   final String logLabel;
-
-  /// Leaves out the cherry, for the pages after a loss.
-  final bool plain;
 
   /// Off gives a solid bar, for phones where blur drops frames.
   final bool blur;
@@ -90,7 +86,6 @@ class FloatingTabBar extends StatelessWidget {
                   child: _Tab(
                     tab,
                     active: tab == active,
-                    plain: plain,
                     onTap: () => onSelect(tab),
                   ),
                 ),
@@ -134,8 +129,7 @@ class FloatingTabBar extends StatelessWidget {
               onTap: onLog,
               size: 64,
               iconSize: 28,
-              look: plain ? ButtonLook.plain : ButtonLook.main,
-              color: plain ? p.card : null,
+              look: ButtonLook.main,
             ),
           ),
         ],
@@ -176,21 +170,15 @@ class _Shadow extends CustomPainter {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab(
-    this.tab, {
-    required this.active,
-    required this.plain,
-    required this.onTap,
-  });
+  const _Tab(this.tab, {required this.active, required this.onTap});
   final MainTab tab;
   final bool active;
-  final bool plain;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final color = active && !plain ? p.period.text : p.ink;
+    final color = active ? p.period.text : p.ink;
     return Tappable(
       onTap: onTap,
       label: tab.label,

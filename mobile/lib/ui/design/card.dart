@@ -43,7 +43,7 @@ class DesignPage extends StatelessWidget {
         color: p.page,
         child: Stack(
           children: [
-            if (!plain)
+            if (!plain && !p.plain)
               Positioned(
                 left: 0,
                 right: 0,

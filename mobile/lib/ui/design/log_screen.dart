@@ -89,6 +89,8 @@ class LogScreen extends StatefulWidget {
     this.cycleDay,
     this.profile,
     this.openSafety = false,
+    this.safetyShown = false,
+    this.onSafetyShown,
     this.customization,
   });
   final DailyLog log;
@@ -104,6 +106,11 @@ class LogScreen extends StatefulWidget {
 
   /// Starts with the safety questions open.
   final bool openSafety;
+
+  /// The questions already opened by themselves for this day, or were closed.
+  /// They then open only by a tap. The owner keeps this for each day.
+  final bool safetyShown;
+  final VoidCallback? onSafetyShown;
 
   /// The user's order and hidden trackers. Null is the usual order.
   final TrackerCustomization? customization;
@@ -129,10 +136,31 @@ class _LogScreenState extends State<LogScreen> {
       false;
 
   final _scroll = ScrollController();
-  late bool _safetyOpen =
-      widget.openSafety || safetyTriggers(_draft).isNotEmpty;
+  late bool _safetyShown = widget.safetyShown;
+  bool _safetyOpen = false;
+
+  /// Where to go back to when the questions close: how low their card ended
+  /// on the screen, and how high it was, before they opened by themselves.
+  final _safetyKey = GlobalKey();
+  ({double bottom, double height})? _before;
   bool _safetyLocked = false;
   Timer? _unlock;
+
+  @override
+  void initState() {
+    super.initState();
+    _safetyOpen = widget.openSafety || _opensItself(_draft);
+    if (_opensItself(_draft)) _markShown();
+  }
+
+  bool _opensItself(DailyLog log) =>
+      !_safetyShown && opensSafetyCheck(log, _pregnancyStatus(log));
+
+  void _markShown() {
+    if (_safetyShown) return;
+    _safetyShown = true;
+    widget.onSafetyShown?.call();
+  }
 
   @override
   void dispose() {
@@ -153,19 +181,40 @@ class _LogScreenState extends State<LogScreen> {
   );
 
   void _edit(DailyLog next) {
-    final opens =
-        !_safetyOpen &&
-        safetyTriggers(next).difference(safetyTriggers(_draft)).isNotEmpty;
+    final opens = !_safetyOpen && _opensItself(next);
     final result = _triage(next);
     final newResult =
         result.urgency != SafetyUrgency.none &&
         !setEquals(_reasonIds(result), _reasonIds(_triage(_draft)));
+    if (opens) {
+      final box = _safetyBox;
+      _before = (bottom: _bottomOf(box), height: box.size.height);
+      _markShown();
+    }
     setState(() {
       _draft = next;
       _state = _SaveState.ready;
       if (opens) _safetyOpen = true;
     });
     if (opens || newResult) _showTop();
+  }
+
+  RenderBox get _safetyBox =>
+      _safetyKey.currentContext!.findRenderObject()! as RenderBox;
+
+  static double _bottomOf(RenderBox box) =>
+      box.localToGlobal(Offset(0, box.size.height)).dy;
+
+  void _openSafety(bool open) {
+    setState(() => _safetyOpen = open);
+    if (open) return;
+    _markShown();
+    final before = _before;
+    _before = null;
+    if (before == null) return;
+    // Everything under the card goes back to where it was on the screen.
+    final top = _safetyBox.localToGlobal(Offset.zero).dy;
+    _scroll.jumpTo(_scroll.offset + top + before.height - before.bottom);
   }
 
   static Set<String> _reasonIds(SafetyTriageResult result) => {
@@ -222,11 +271,12 @@ class _LogScreenState extends State<LogScreen> {
               ),
             ),
           SafetyCheck(
+            key: _safetyKey,
             log: _draft,
             pregnancyStatus: _pregnancyStatus(_draft),
             open: _safetyOpen,
             locked: _safetyLocked,
-            onOpen: (open) => setState(() => _safetyOpen = open),
+            onOpen: _openSafety,
             onAnswer: (id) => _edit(toggleSafetyAnswer(_draft, id)),
           ),
           for (final id in ids.take(3)) ?_section(id, ''),
@@ -377,6 +427,9 @@ class _LogScreenState extends State<LogScreen> {
     _ => _events(id, query),
   };
 
+  /// Simple choices in place of petals, after a pregnancy has ended.
+  bool get _plain => Palette.of(context).plain;
+
   Widget? _flow(String query) {
     final options = matchingOptions(
       query,
@@ -392,24 +445,34 @@ class _LogScreenState extends State<LogScreen> {
       tone: Tone.period,
       trailing:
           _imported('flow') ?? (flow == null ? null : 'Tap again to clear'),
-      child: ChoiceGrid(
-        columns: flows.length,
-        minWidth: 60,
-        children: [
-          for (final option in options)
-            AmountPetal(
-              label: option.label,
-              // Clots is a kind of flow and says nothing about the amount.
-              level: option.id == 'clots' ? 0 : flowLevels[option.id]!,
-              glyph: option.id == 'clots' ? Glyphs.clots : null,
-              selected: flow == option.id,
-              onTap: () {
-                flow == option.id ? Haptics.empty() : Haptics.fill1();
-                _edit(toggleValue(_draft, 'flow', option.id));
-              },
+      child: _plain
+          ? _Choices([
+              for (final option in options)
+                ChoicePill(
+                  option.label,
+                  selected: flow == option.id,
+                  hint: flow == option.id ? 'Tap again to clear' : null,
+                  onTap: () => _edit(toggleValue(_draft, 'flow', option.id)),
+                ),
+            ])
+          : ChoiceGrid(
+              columns: flows.length,
+              minWidth: 60,
+              children: [
+                for (final option in options)
+                  AmountPetal(
+                    label: option.label,
+                    // Clots is a kind of flow and says nothing about the amount.
+                    level: option.id == 'clots' ? 0 : flowLevels[option.id]!,
+                    glyph: option.id == 'clots' ? Glyphs.clots : null,
+                    selected: flow == option.id,
+                    onTap: () {
+                      flow == option.id ? Haptics.empty() : Haptics.fill1();
+                      _edit(toggleValue(_draft, 'flow', option.id));
+                    },
+                  ),
+              ],
             ),
-        ],
-      ),
     );
   }
 
@@ -438,26 +501,38 @@ class _LogScreenState extends State<LogScreen> {
       title: 'Body',
       glyph: Glyphs.cramps,
       tone: Tone.body,
-      trailing: 'Tap again for stronger',
+      trailing: _plain ? null : 'Tap again for stronger',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          ChoiceGrid(
-            columns: 4,
-            minWidth: 64,
-            children: [
+          if (_plain) ...[
+            _Choices([
               for (final name in names)
-                StrengthPetal(
+                ChoicePill(
                   key: ValueKey(name),
-                  label: name,
-                  glyph: Glyphs.symptoms[name] ?? Glyphs.info,
-                  strength: strengthOf(_draft, name),
-                  onChanged: (strength) =>
-                      _edit(withStrength(_draft, name, strength)),
+                  name,
+                  selected: logged.contains(name),
+                  onTap: () => _edit(toggleSymptom(_draft, name)),
                 ),
-            ],
-          ),
+            ]),
+            if (shownLogged.isNotEmpty) _strengths(shownLogged),
+          ] else
+            ChoiceGrid(
+              columns: 4,
+              minWidth: 64,
+              children: [
+                for (final name in names)
+                  StrengthPetal(
+                    key: ValueKey(name),
+                    label: name,
+                    glyph: Glyphs.symptoms[name] ?? Glyphs.info,
+                    strength: strengthOf(_draft, name),
+                    onChanged: (strength) =>
+                        _edit(withStrength(_draft, name, strength)),
+                  ),
+              ],
+            ),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 8,
@@ -481,33 +556,60 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  Widget _impact(List<String> names) => Column(
+  /// The strength of each logged symptom, in words.
+  Widget _strengths(List<String> names) => _details(
+    'How strong',
+    names,
+    (name) => [
+      for (final MapEntry(key: strength, value: severity)
+          in _severities.entries)
+        ChoicePill(
+          strength.word,
+          selected: strengthOf(_draft, name) == strength,
+          hint: strengthOf(_draft, name) == strength
+              ? 'Tap again to clear'
+              : null,
+          onTap: () => _edit(rateSymptom(_draft, name, 'severity', severity)),
+        ),
+    ],
+  );
+
+  Widget _impact(List<String> names) => _details(
+    'Effect on your routine',
+    names,
+    (name) => [
+      for (final option in symptomImpairments)
+        ChoicePill(
+          option.label,
+          selected:
+              (_draft.symptomRatings?[name] as Map?)?['impairment'] ==
+              option.id,
+          onTap: () =>
+              _edit(rateSymptom(_draft, name, 'impairment', option.id)),
+        ),
+    ],
+  );
+
+  Widget _details(
+    String title,
+    List<String> names,
+    List<Widget> Function(String name) choices,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 10,
     children: [
-      const _Subtitle('Effect on your routine', note: 'Optional detail'),
+      _Subtitle(title, note: 'Optional detail'),
       for (final name in names)
         Semantics(
           container: true,
           explicitChildNodes: true,
-          label: '$name: effect on your routine',
+          label: '$name: ${title.toLowerCase()}',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6,
             children: [
               ExcludeSemantics(child: Text(name, style: TypeScale.label)),
-              _Choices([
-                for (final option in symptomImpairments)
-                  ChoicePill(
-                    option.label,
-                    selected:
-                        (_draft.symptomRatings?[name] as Map?)?['impairment'] ==
-                        option.id,
-                    onTap: () => _edit(
-                      rateSymptom(_draft, name, 'impairment', option.id),
-                    ),
-                  ),
-              ]),
+              _Choices(choices(name)),
             ],
           ),
         ),
@@ -536,21 +638,34 @@ class _LogScreenState extends State<LogScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          ChoiceGrid(
-            columns: 5,
-            children: [
+          if (_plain)
+            _Choices([
               for (final name in names)
-                FaceChoice(
+                ChoicePill(
                   key: ValueKey(name),
-                  label: name,
-                  glyph: Glyphs.moods[name] ?? Glyphs.good,
+                  name,
                   selected: logged.contains(name),
                   onTap: () => _edit(
                     _draft.copyWith({'moods': toggled(_draft.moods, name)}),
                   ),
                 ),
-            ],
-          ),
+            ])
+          else
+            ChoiceGrid(
+              columns: 5,
+              children: [
+                for (final name in names)
+                  FaceChoice(
+                    key: ValueKey(name),
+                    label: name,
+                    glyph: Glyphs.moods[name] ?? Glyphs.good,
+                    selected: logged.contains(name),
+                    onTap: () => _edit(
+                      _draft.copyWith({'moods': toggled(_draft.moods, name)}),
+                    ),
+                  ),
+              ],
+            ),
           if (!searching)
             Center(
               child: _more(

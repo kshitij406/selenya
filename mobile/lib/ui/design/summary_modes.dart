@@ -216,26 +216,30 @@ class WeekBar extends StatelessWidget {
   }
 }
 
+/// The row that opens Log at the safety questions.
+Widget safetyRow(VoidCallback onTap) => DesignCard(
+  child: CardRow(
+    title: 'Feeling unwell or unsafe?',
+    text: 'Check for signs that need care',
+    glyph: Glyphs.info,
+    onTap: onTap,
+  ),
+);
+
 /// Plain cards only: no ring, petals, countdown, dates or estimates.
-List<Widget> afterLossCards({
+List<Widget> pregnancyEndedCards(
+  PregnancyEnd ended, {
   required VoidCallback onSafetyCheck,
   required VoidCallback onLog,
   required VoidCallback onSettings,
 }) => [
-  const DesignCard(
-    title: 'We’re sorry for your loss',
-    child: Text(
-      'Week-by-week updates, due dates and cycle estimates are turned off. Your earlier entries are still here.',
-    ),
-  ),
   DesignCard(
-    child: CardRow(
-      title: 'Feeling unwell or unsafe?',
-      text: 'Check for signs that need care',
-      glyph: Glyphs.info,
-      onTap: onSafetyCheck,
+    title: ended == PregnancyEnd.loss ? 'We’re sorry for your loss.' : null,
+    child: const Text(
+      'Weekly updates, due dates and predictions are off until you turn them on. Your earlier entries are still saved.',
     ),
   ),
+  safetyRow(onSafetyCheck),
   DesignCard(
     child: Column(
       children: [
@@ -246,8 +250,8 @@ List<Widget> afterLossCards({
           onTap: onLog,
         ),
         CardRow(
-          title: 'Cycle estimates',
-          text: 'You can turn them on again in Settings when you want to',
+          title: 'Predictions',
+          text: 'Turn them on in Settings when you want to',
           glyph: Glyphs.settings,
           onTap: onSettings,
         ),

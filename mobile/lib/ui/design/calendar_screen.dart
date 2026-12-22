@@ -12,6 +12,7 @@ import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
 import 'summary_model.dart';
+import 'summary_modes.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -22,6 +23,7 @@ class NewCalendarScreen extends StatefulWidget {
     required this.onTogglePeriod,
     required this.onLog,
     required this.onTab,
+    required this.onSafetyCheck,
     this.readOnly = false,
   });
   final SummaryModel model;
@@ -30,6 +32,9 @@ class NewCalendarScreen extends StatefulWidget {
   final ValueChanged<ISODate> onTogglePeriod;
   final ValueChanged<ISODate> onLog;
   final ValueChanged<MainTab> onTab;
+
+  /// Opens Log with the safety questions open.
+  final VoidCallback onSafetyCheck;
 
   /// On a phone that shows someone else's data.
   final bool readOnly;
@@ -58,8 +63,8 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
 
   SummaryModel get _model => widget.model;
 
-  /// No estimates at all in a pregnancy and after a loss.
-  bool get _estimates => !_model.afterLoss && _model.model.goal != 'pregnancy';
+  /// No estimates at all in a pregnancy and after one.
+  bool get _estimates => !_model.plain && _model.model.goal != 'pregnancy';
   int get _thisMonth => _monthOf(_model.today);
   int get _first => _thisMonth - _monthsBack;
   int get _last => _thisMonth + _monthsAhead;
@@ -95,7 +100,6 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
           Positioned.fill(
             child: DesignPage(
               bottomSpace: 112,
-              plain: _model.afterLoss,
               children: [
                 PageHeader(
                   above: _picking ? 'Choose a month' : '${start.year}',
@@ -123,6 +127,7 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
                     ],
                   ),
                 ),
+                if (_model.plain) safetyRow(widget.onSafetyCheck),
                 if (_picking) _year(start.year) else _monthCard(start),
                 if (!_picking) _dayCard(),
                 if (_estimates)
@@ -141,7 +146,6 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
             alignment: Alignment.bottomCenter,
             child: FloatingTabBar(
               active: MainTab.calendar,
-              plain: _model.afterLoss,
               logLabel: widget.readOnly ? 'See today’s log' : 'Log today',
               onSelect: widget.onTab,
               onLog: () => widget.onLog(_model.today),
@@ -201,7 +205,7 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
               ),
             ),
           const SizedBox(height: 3),
-          if (_estimates) const _Legend(),
+          _Legend(estimates: _estimates),
           if (_month != _thisMonth)
             PillButton(
               'Today',
@@ -305,7 +309,11 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
                   iconSize: 26,
                   look: logged ? ButtonLook.main : ButtonLook.tinted,
                   onTap: () {
-                    logged ? Haptics.empty() : Haptics.periodLogged();
+                    _model.plain
+                        ? Haptics.tick()
+                        : logged
+                        ? Haptics.empty()
+                        : Haptics.periodLogged();
                     widget.onTogglePeriod(_day);
                   },
                 ),
@@ -357,7 +365,8 @@ class _NewCalendarScreenState extends State<NewCalendarScreen> {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.estimates});
+  final bool estimates;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -366,10 +375,12 @@ class _Legend extends StatelessWidget {
       spacing: 18,
       runSpacing: 6,
       children: [
-        for (final (mark, label) in const [
-          (DayMark.period(), 'Period'),
-          (DayMark.expectedPeriod(), 'Expected'),
-          (DayMark.fertile(), 'May be fertile'),
+        for (final (mark, label) in [
+          (const DayMark.period(), 'Period'),
+          if (estimates) ...const [
+            (DayMark.expectedPeriod(), 'Expected'),
+            (DayMark.fertile(), 'May be fertile'),
+          ],
         ])
           Row(
             mainAxisSize: MainAxisSize.min,

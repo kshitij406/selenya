@@ -31,8 +31,8 @@ One shape carries the app, the **petal**: a rounded capsule for one day or one a
 
 - Each tone has one job. Words and icons use `text` on a card or tint, and `onFill` on a fill, never `fill` as text.
 - Errors use an icon and words. Follow the system's light or dark setting, with a manual choice.
-- After a loss: `DesignPage(plain: true)` and `FloatingTabBar(plain: true)`, plain cards, no petals, ring, countdown or
-  cherry. Safety and self-harm parts: the same, and no motion.
+- After a pregnancy ends, wrap every page and Log in `PlainLook`: neutral tones, simple choices, bleeding stays solid with
+  its word, no ring, liquid, estimates, averages or patterns. Say "loss" only to someone who chose it. Safety: no motion.
 - The printed doctor summary stays black on white.
 
 ## Type (`TypeScale`)
@@ -59,8 +59,9 @@ Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Andr
 - `ChoicePill`: other options, wrapped. `CardRow`: a line that opens something. `NoticeCard`: late, start and safety notes.
 - `PillButton`, `RoundButton`, `LiquidButton` (Log period), `FloatingTabBar` (`blur: false` where blur drops frames).
 - `SafetyCheck`: one row under the date in Log, above Flow. It opens the questions in place, self-harm first, and by itself
-  for heavy flow, clots, a strong pain or a ticked answer. A `SafetyNotice` goes above everything. Never move it lower.
-- `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone and after a loss.
+  for heavy flow, clots, a ticked answer or `strongPains`, once per logged day. The owner of `LogScreen` keeps which days.
+  Closing goes back to the same place. A `SafetyNotice` goes above everything. Never move it lower.
+- `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone, an ended pregnancy.
 
 ## Later
 Store clots, spotting and "no bleeding" as separate optional fields, so that one never erases another. Today clots is a flow

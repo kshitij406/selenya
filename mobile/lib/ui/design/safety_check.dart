@@ -33,31 +33,34 @@ const pregnancySafetyQuestions = [
   ('pregnancyShoulderPain', 'Shoulder pain'),
 ];
 
-/// Symptoms that are a pain, by their stored names.
-const painSymptoms = {
-  'Cramps',
+/// Pains that open the questions when they are strong.
+const strongPains = {'Cramps', 'Abdominal pain', 'Back pain', 'Ovulation pain'};
+
+/// The same when a pregnancy is possible or confirmed.
+const pregnancyStrongPains = {
+  ...strongPains,
   'Headache',
   'Migraine',
   'Tender breasts',
-  'Back pain',
-  'Abdominal pain',
-  'Ovulation pain',
   'Muscle aches',
   'Sore throat',
   'Painful urination',
   'Joint pain',
 };
 
-/// What in [log] opens the questions by itself: heavy flow or clots, a strong
+/// Whether [log] opens the questions by itself: heavy flow or clots, a strong
 /// pain, or an answer that is ticked.
-Set<String> safetyTriggers(DailyLog log) => {
-  if (log.flow == 'heavy' || log.flow == 'clots') 'flow ${log.flow}',
-  for (final symptom in log.symptoms ?? const <String>[])
-    if (painSymptoms.contains(symptom) &&
-        (log.symptomRatings?[symptom] as Map?)?['severity'] == 'severe')
-      'pain $symptom',
-  for (final id in tickedSafetyAnswers(log)) 'answer $id',
-};
+bool opensSafetyCheck(DailyLog log, String pregnancyStatus) {
+  final pains = pregnancyStatus == 'none' ? strongPains : pregnancyStrongPains;
+  return log.flow == 'heavy' ||
+      log.flow == 'clots' ||
+      tickedSafetyAnswers(log).isNotEmpty ||
+      (log.symptoms ?? const <String>[]).any(
+        (symptom) =>
+            pains.contains(symptom) &&
+            (log.symptomRatings?[symptom] as Map?)?['severity'] == 'severe',
+      );
+}
 
 List<String> tickedSafetyAnswers(DailyLog log) => [
   for (final MapEntry(:key, :value)

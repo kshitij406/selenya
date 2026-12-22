@@ -16,6 +16,7 @@ import 'floating_tab_bar.dart';
 import 'glyphs.dart';
 import 'petal.dart';
 import 'summary_model.dart';
+import 'summary_modes.dart';
 import 'tokens.dart';
 
 class CyclesScreen extends StatelessWidget {
@@ -25,12 +26,16 @@ class CyclesScreen extends StatelessWidget {
     required this.onOpen,
     required this.onLog,
     required this.onTab,
+    required this.onSafetyCheck,
     this.readOnly = false,
   });
   final SummaryModel model;
   final ValueChanged<String> onOpen;
   final ValueChanged<ISODate> onLog;
   final ValueChanged<MainTab> onTab;
+
+  /// Opens Log with the safety questions open.
+  final VoidCallback onSafetyCheck;
   final bool readOnly;
 
   static const _window = 6;
@@ -46,44 +51,52 @@ class CyclesScreen extends StatelessWidget {
           Positioned.fill(
             child: DesignPage(
               bottomSpace: 112,
-              plain: model.afterLoss,
               children: [
                 PageHeader(
                   above: switch (cycles.length) {
+                    _ when model.plain => 'Your history',
                     0 => 'Your history',
                     1 => 'Last cycle',
                     final count => 'Last $count cycles',
                   },
                   title: 'Cycles',
                 ),
-                if (cycles.isEmpty)
-                  const NoticeCard(
-                    title: 'No completed cycle yet',
-                    text: 'Two period starts create the first cycle-length observation.',
-                    glyph: Glyphs.cycles,
-                  )
-                else
-                  _LengthCard(
-                    statistics: cycleWindowStatistics(model.starts, _window),
-                    cycles: cycles.reversed.toList(),
-                  ),
-                if (model.starts.isNotEmpty)
-                  _HistoryCard(model: model, cycles: cycles),
-                _repeats(),
+                if (model.plain) ...[
+                  safetyRow(onSafetyCheck),
+                  _BleedingCard(model.bleeding.take(_window).toList()),
+                ] else ...[
+                  if (cycles.isEmpty)
+                    const NoticeCard(
+                      title: 'No completed cycle yet',
+                      text: 'Two period starts create the first cycle-length observation.',
+                      glyph: Glyphs.cycles,
+                    )
+                  else
+                    _LengthCard(
+                      statistics: cycleWindowStatistics(model.starts, _window),
+                      cycles: cycles.reversed.toList(),
+                    ),
+                  if (model.starts.isNotEmpty)
+                    _HistoryCard(model: model, cycles: cycles),
+                  _repeats(),
+                ],
                 DesignCard(
                   title: 'More',
                   child: Column(
                     children: [
-                      CardRow(
-                        title: 'Cycle report',
-                        glyph: Glyphs.report,
-                        onTap: () => onOpen(Routes.cycleReport),
-                      ),
-                      CardRow(
-                        title: 'Graphs',
-                        glyph: Glyphs.graphs,
-                        onTap: () => onOpen(Routes.graphs),
-                      ),
+                      // Both are about averages and patterns.
+                      if (!model.plain) ...[
+                        CardRow(
+                          title: 'Cycle report',
+                          glyph: Glyphs.report,
+                          onTap: () => onOpen(Routes.cycleReport),
+                        ),
+                        CardRow(
+                          title: 'Graphs',
+                          glyph: Glyphs.graphs,
+                          onTap: () => onOpen(Routes.graphs),
+                        ),
+                      ],
                       CardRow(
                         title: 'Doctor summary',
                         glyph: Glyphs.care,
@@ -99,7 +112,6 @@ class CyclesScreen extends StatelessWidget {
             alignment: Alignment.bottomCenter,
             child: FloatingTabBar(
               active: MainTab.cycles,
-              plain: model.afterLoss,
               logLabel: readOnly ? 'See today’s log' : 'Log today',
               onSelect: onTab,
               onLog: () => onLog(model.today),
@@ -234,6 +246,100 @@ class _LengthCard extends StatelessWidget {
   }
 }
 
+/// What was logged, without counting cycles.
+class _BleedingCard extends StatelessWidget {
+  const _BleedingCard(this.episodes);
+
+  /// The latest first.
+  final List<PeriodEpisode> episodes;
+
+  static const _slots = 28;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    return DesignCard(
+      title: 'Past bleeding',
+      child: episodes.isEmpty
+          ? const Text('No bleeding logged.')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 13,
+              children: [
+                for (final episode in episodes)
+                  _HistoryRow(
+                    name: DateFormat.MMMMd(locale)
+                        .format(dateOf(episode.start)),
+                    length:
+                        '${episode.days} ${episode.days == 1 ? 'day' : 'days'}',
+                    days: List.filled(episode.days, const DayMark.period()),
+                    slots: math.max(_slots, episode.days),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({
+    required this.name,
+    required this.length,
+    required this.days,
+    required this.slots,
+  });
+  final String name;
+  final String length;
+  final List<DayMark> days;
+
+  /// Places in the row. Those after [days] stay empty.
+  final int slots;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6,
+    children: [
+      MergeSemantics(
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(
+              name,
+              style: TypeScale.small.copyWith(fontWeight: FontWeight.w600),
+            ),
+            Text(
+              length,
+              style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+            ),
+          ],
+        ),
+      ),
+      ExcludeSemantics(
+        child: Row(
+          spacing: slots > 45 ? 1 : 3,
+          children: [
+            for (var i = 0; i < slots; i++)
+              Expanded(
+                child: i < days.length
+                    ? DayCapsule(
+                        days[i],
+                        width: double.infinity,
+                        height: 24,
+                        radius: slots > 45 ? 2 : 4,
+                        outline: slots > 45 ? 1 : 1.5,
+                        showIdle: true,
+                      )
+                    : const SizedBox(),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.model, required this.cycles});
   final SummaryModel model;
@@ -274,51 +380,11 @@ class _HistoryCard extends StatelessWidget {
         spacing: 13,
         children: [
           for (final row in rows)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
-              children: [
-                MergeSemantics(
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 8,
-                    children: [
-                      Text(
-                        row.name,
-                        style: TypeScale.small.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        row.length,
-                        style: TypeScale.small.copyWith(
-                          color: Palette.of(context).soft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                ExcludeSemantics(
-                  child: Row(
-                    spacing: slots > 45 ? 1 : 3,
-                    children: [
-                      for (var i = 0; i < slots; i++)
-                        Expanded(
-                          child: i < row.days.length
-                              ? DayCapsule(
-                                  row.days[i],
-                                  width: double.infinity,
-                                  height: 24,
-                                  radius: slots > 45 ? 2 : 4,
-                                  outline: slots > 45 ? 1 : 1.5,
-                                  showIdle: true,
-                                )
-                              : const SizedBox(),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+            _HistoryRow(
+              name: row.name,
+              length: row.length,
+              days: row.days,
+              slots: slots,
             ),
         ],
       ),

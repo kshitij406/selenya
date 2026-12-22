@@ -44,9 +44,13 @@ class Palette extends ThemeExtension<Palette> {
     required this.glass,
     required this.glassEdge,
     required this.shadow,
+    this.plain = false,
   });
 
   final Brightness brightness;
+
+  /// After a pregnancy has ended: every tone is a neutral dark one.
+  final bool plain;
   final Color page;
 
   /// Top of the page, fading into [page].
@@ -146,6 +150,43 @@ class Palette extends ThemeExtension<Palette> {
     glassEdge: Color(0x24FFFFFF),
     shadow: Color(0x80000000),
   );
+
+  static const _neutral = ToneColors(
+    fill: Color(0xFF524A4E),
+    text: Color(0xFF453D41),
+    tint: Color(0xFFF3EDF0),
+    onFill: Color(0xFFFFFFFF),
+  );
+  static const _neutralDark = ToneColors(
+    fill: Color(0xFF969093),
+    text: Color(0xFFD3CDD0),
+    tint: Color(0xFF2F252B),
+    onFill: Color(0xFF1A0A10),
+  );
+
+  /// The same page without category colours. Shapes and words stay.
+  Palette toPlain() {
+    final tone = brightness == Brightness.light ? _neutral : _neutralDark;
+    return Palette._(
+      brightness: brightness,
+      page: page,
+      fade: page,
+      card: card,
+      inset: inset,
+      ink: ink,
+      soft: soft,
+      line: line,
+      idle: idle,
+      period: tone,
+      fertile: tone,
+      body: tone,
+      mood: tone,
+      glass: glass,
+      glassEdge: glassEdge,
+      shadow: shadow,
+      plain: true,
+    );
+  }
 
   static Palette of(BuildContext context) =>
       Theme.of(context).extension<Palette>()!;
@@ -251,8 +292,9 @@ abstract final class TypeScale {
       );
 }
 
-ThemeData designTheme(Brightness brightness) {
-  final p = brightness == Brightness.light ? Palette.light : Palette.dark;
+ThemeData designTheme(Brightness brightness, {bool plain = false}) {
+  final colours = brightness == Brightness.light ? Palette.light : Palette.dark;
+  final p = plain ? colours.toPlain() : colours;
   OutlineInputBorder field([Color? line]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
     borderSide: line == null
@@ -300,3 +342,16 @@ void registerDesignFontLicences() => LicenseRegistry.addLicense(() async* {
     ], await rootBundle.loadString('assets/fonts/$font-OFL.txt'));
   }
 });
+
+/// Gives [child] the plain palette. Wrap every page in it, Log too, from the
+/// end of a pregnancy until normal tracking is turned back on.
+class PlainLook extends StatelessWidget {
+  const PlainLook({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: designTheme(Theme.of(context).brightness, plain: true),
+    child: child,
+  );
+}

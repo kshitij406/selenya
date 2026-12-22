@@ -14,6 +14,8 @@ import 'support.dart';
 
 const _tall = Size(390, 2600);
 
+const _ended = [SampleCase.loss, SampleCase.ended, SampleCase.notSaid];
+
 Finder _dayPetal(String day) => find.descendant(
   of: find.byType(NewCalendarScreen),
   matching: find.widgetWithText(DayCapsule, day),
@@ -89,26 +91,137 @@ void main() {
       expect(find.text('Hidden'), findsOneWidget);
     });
 
-    testWidgets('after a loss there are only plain cards', (tester) async {
-      await pumpScreen(tester, const SampleHome(SampleCase.loss), size: _tall);
-      final model = SampleCase.loss.model();
-      expect(model.days, isEmpty);
-      expect(model.periodWindow, isNull);
-      expect(model.fertileWindow, isNull);
-      expect(model.cycleDayOf(sampleToday), isNull);
-      for (final type in [
-        CycleRing,
-        WeekStrip,
-        DayCapsule,
-        FillPetal,
-        LiquidButton,
-        WeekBar,
-      ]) {
-        expect(find.byType(type), findsNothing);
+    for (final sample in _ended) {
+      testWidgets('${sample.label}: only plain cards', (tester) async {
+        await pumpScreen(tester, SampleHome(sample), size: _tall);
+        final model = sample.model();
+        expect(model.days, isEmpty);
+        expect(model.periodWindow, isNull);
+        expect(model.fertileWindow, isNull);
+        expect(model.cycleDayOf(sampleToday), isNull);
+        for (final type in [
+          CycleRing,
+          WeekStrip,
+          DayCapsule,
+          FillPetal,
+          LiquidButton,
+          WeekBar,
+        ]) {
+          expect(find.byType(type), findsNothing);
+        }
+        expect(
+          find.text(
+            'Weekly updates, due dates and predictions are off until you turn them on. Your earlier entries are still saved.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining(RegExp(r'\d+ (days|weeks)')), findsNothing);
+        await tapOn(tester, find.text('Feeling unwell or unsafe?'));
+        expect(find.text('Any of these right now?'), findsOneWidget);
+      });
+
+      testWidgets('${sample.label}: the word loss only if it was chosen', (
+        tester,
+      ) async {
+        await pumpScreen(
+          tester,
+          SampleHome(sample),
+          size: const Size(390, 6000),
+        );
+        final loss = find.textContaining(
+          RegExp(r'\bloss\b', caseSensitive: false),
+        );
+        expect(
+          find.text('We’re sorry for your loss.'),
+          sample == SampleCase.loss ? findsOneWidget : findsNothing,
+        );
+        if (sample == SampleCase.loss) return;
+        expect(loss, findsNothing);
+        for (final tab in ['Calendar', 'Cycles']) {
+          await tapOn(tester, find.text(tab).last);
+          expect(loss, findsNothing);
+        }
+        await tapOn(tester, find.bySemanticsLabel('Log today'));
+        expect(loss, findsNothing);
+      });
+
+      testWidgets('${sample.label}: Calendar and Cycles are neutral', (
+        tester,
+      ) async {
+        await _openTab(tester, sample, 'Calendar');
+        final colours = Palette.of(tester.element(_dayPetal('12')));
+        expect(colours.period.fill, isNot(Palette.light.period.fill));
+        final day = tester.widget<DayCapsule>(_dayPetal('12')).day;
+        expect((day.tone, day.estimate), (Tone.period, false));
+        await tapOn(tester, _dayPetal('12'));
+        expect(find.text('Period logged'), findsOneWidget);
+        expect(find.text('Feeling unwell or unsafe?'), findsOneWidget);
+        expect(find.textContaining('stimate'), findsNothing);
+        expect(find.text('Expected'), findsNothing);
+        await tapOn(tester, find.text('Cycles').last);
+        expect(find.text('Past bleeding'), findsOneWidget);
+        expect(find.text('Feeling unwell or unsafe?'), findsOneWidget);
+        for (final text in [
+          'Cycle length',
+          'History',
+          'What repeats',
+          'Cycle report',
+          'Graphs',
+        ]) {
+          expect(find.text(text), findsNothing);
+        }
+        expect(find.textContaining('average'), findsNothing);
+      });
+
+      testWidgets('${sample.label}: Log has simple choices', (tester) async {
+        await pumpScreen(
+          tester,
+          SampleHome(sample),
+          size: const Size(390, 6000),
+        );
+        await tapOn(tester, find.bySemanticsLabel('Log today'));
+        for (final type in [
+          AmountPetal,
+          StrengthPetal,
+          FillPetal,
+          FaceChoice,
+        ]) {
+          expect(find.byType(type), findsNothing);
+        }
+        await tapOn(tester, find.byKey(const ValueKey('Cramps')));
+        expect(find.text('Any of these right now?'), findsNothing);
+        await tapOn(tester, find.text('Strong'));
+        expect(find.text('Any of these right now?'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tapOn(tester, find.text('Heavy'));
+        await tapOn(tester, find.byKey(const ValueKey('Calm')));
+        await tapOn(tester, find.text('Save'));
+        await tapOn(tester, find.bySemanticsLabel('Close'));
+        await tapOn(tester, find.text('Calendar').last);
+        expect(find.text('Period logged'), findsOneWidget);
+        expect(find.text('Cramps'), findsOneWidget);
+        expect(find.text('Calm'), findsOneWidget);
+      });
+    }
+
+    test('every plain tone is neutral and readable', () {
+      for (final colours in [Palette.light.toPlain(), Palette.dark.toPlain()]) {
+        for (final tone in Tone.values) {
+          final c = colours.tone(tone);
+          for (final colour in [c.fill, c.text, c.tint]) {
+            expect(HSVColor.fromColor(colour).saturation, lessThan(0.25));
+          }
+          double ratio(Color a, Color b) {
+            final (x, y) = (a.computeLuminance(), b.computeLuminance());
+            return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+          }
+
+          expect(ratio(c.text, colours.card), greaterThan(4.5));
+          expect(ratio(c.text, c.tint), greaterThan(4.5));
+          expect(ratio(c.onFill, c.fill), greaterThan(4.5));
+          expect(ratio(c.fill, colours.card), greaterThan(3));
+        }
       }
-      expect(find.textContaining(RegExp(r'\d+ (days|weeks)')), findsNothing);
-      await tapOn(tester, find.text('Feeling unwell or unsafe?'));
-      expect(find.text('Any of these right now?'), findsOneWidget);
     });
 
     testWidgets('a partner can look but not log', (tester) async {
@@ -190,12 +303,15 @@ void main() {
       expect(find.text('December'), findsOneWidget);
     });
 
-    testWidgets('no estimates in a pregnancy or after a loss', (tester) async {
-      for (final sample in [SampleCase.pregnancy, SampleCase.loss]) {
+    testWidgets('no estimates in a pregnancy or after it', (tester) async {
+      for (final sample in [SampleCase.pregnancy, ..._ended]) {
         final model = sample.model();
         for (var day = 1; day <= 31; day++) {
           final mark = model.markOf('2026-12-${'$day'.padLeft(2, '0')}');
-          expect(mark.tone, isNull);
+          expect(
+            mark.tone,
+            mark.estimate ? isNull : anyOf(isNull, Tone.period),
+          );
         }
         await _openTab(tester, sample, 'Calendar');
         expect(find.text('May be fertile'), findsNothing);

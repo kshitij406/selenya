@@ -3,6 +3,7 @@
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/patterns.dart';
+import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
 import '../screens/today_model.dart';
 import 'petal.dart';
@@ -34,6 +35,9 @@ enum DayNote {
 /// day of the cycle.
 typedef Highlight = ({PatternInsight pattern, List<int> perDay});
 
+/// How the user said that a pregnancy ended. Only [loss] may be called a loss.
+enum PregnancyEnd { loss, ended, notSaid }
+
 class SummaryModel {
   SummaryModel._(
     this.today,
@@ -41,7 +45,7 @@ class SummaryModel {
     this._logs,
     this.cycleStart,
     this.starts,
-    this.afterLoss,
+    this.ended,
   );
 
   factory SummaryModel({
@@ -49,7 +53,7 @@ class SummaryModel {
     required List<DailyLog> logs,
     required HealthProfile profile,
     Map<String, String> settings = const {},
-    bool afterLoss = false,
+    PregnancyEnd? ended,
   }) {
     final model = TodayModel(
       date: today,
@@ -61,16 +65,16 @@ class SummaryModel {
       for (final start in periodStartsFromLogs(logs))
         if (start.compareTo(today) <= 0) start,
     ];
-    // Nothing is counted during a pregnancy, after a loss or across a long gap.
+    // Nothing is counted during or after a pregnancy, or across a long gap.
     final counts =
-        !afterLoss && model.goal != 'pregnancy' && !model.diagnostics.stale;
+        ended == null && model.goal != 'pregnancy' && !model.diagnostics.stale;
     return SummaryModel._(
       today,
       model,
       {for (final log in logs) log.date: log},
       counts ? starts.lastOrNull : null,
       starts,
-      afterLoss,
+      ended,
     );
   }
 
@@ -81,8 +85,11 @@ class SummaryModel {
   /// Every period start up to today, the oldest first.
   final List<ISODate> starts;
 
-  /// After a pregnancy loss: no counting, no estimates and no countdown.
-  final bool afterLoss;
+  /// Set from the end of a pregnancy until normal tracking is turned back on.
+  /// Nothing is counted or estimated then.
+  final PregnancyEnd? ended;
+
+  bool get plain => ended != null;
 
   /// First day of the current cycle. Null without one, or when tracking has
   /// paused for so long that a day count would mean nothing.
@@ -111,7 +118,7 @@ class SummaryModel {
 
   /// The day of its cycle, or null when that is not known.
   int? cycleDayOf(ISODate date) {
-    if (afterLoss || model.goal == 'pregnancy') return null;
+    if (plain || model.goal == 'pregnancy') return null;
     final index = starts.lastIndexWhere((start) => start.compareTo(date) <= 0);
     if (index < 0) return null;
     final day = daysBetween(starts[index], date) + 1;
@@ -175,7 +182,7 @@ class SummaryModel {
         return DayMark.fertile(noted: noted);
       }
     }
-    return date.compareTo(today) > 0
+    return date.compareTo(today) > 0 && !plain
         ? const DayMark.upcoming()
         : DayMark.ordinary(noted: noted);
   }
@@ -249,6 +256,12 @@ class SummaryModel {
       note: note,
     );
   }
+
+  /// Bleeding up to today, one entry for days in a row, the latest first.
+  List<PeriodEpisode> get bleeding => periodEpisodes([
+    for (final log in _logs.values)
+      if (log.flow != null && log.date.compareTo(today) <= 0) log.date,
+  ]).reversed.toList();
 
   /// First and last day of the most recent period.
   late final DateWindow? lastPeriod = () {

@@ -12,6 +12,7 @@ import 'floating_tab_bar.dart';
 import 'log_screen.dart';
 import 'summary_model.dart';
 import 'summary_screen.dart';
+import 'tokens.dart';
 
 const ISODate sampleToday = '2026-12-22';
 
@@ -28,6 +29,8 @@ enum SampleCase {
   conceive('Trying to conceive'),
   perimenopause('Perimenopause'),
   loss('After a loss'),
+  ended('Pregnancy ended'),
+  notSaid('Ended, not said how'),
   partner('Partner’s phone');
 
   const SampleCase(this.label);
@@ -53,7 +56,10 @@ enum SampleCase {
       }),
     ],
     perimenopause => _perimenopause(),
-    loss => _periods(_startsBefore('2026-07-20', const [29, 29])),
+    loss || ended || notSaid => [
+      ..._periods(_startsBefore('2026-07-20', const [29, 29])),
+      ..._periods(const ['2026-12-12']),
+    ],
   };
 
   HealthProfile get profile => mergeHealthProfile(null, switch (this) {
@@ -86,7 +92,12 @@ enum SampleCase {
     today: sampleToday,
     logs: [...changed ?? logs],
     profile: profile,
-    afterLoss: this == loss,
+    ended: switch (this) {
+      loss => PregnancyEnd.loss,
+      SampleCase.ended => PregnancyEnd.ended,
+      notSaid => PregnancyEnd.notSaid,
+      _ => null,
+    },
   );
 }
 
@@ -237,7 +248,13 @@ class _SampleHomeState extends State<SampleHome> {
   void _put(ISODate date, DailyLog? log) =>
       log == null ? _logs.remove(date) : _logs[date] = log;
 
-  Widget _scaled(Widget child) => widget.textScale == null
+  /// Days whose safety questions do not open by themselves again.
+  final Set<ISODate> _safetyShown = {};
+
+  Widget _scaled(Widget child) =>
+      _model.plain ? PlainLook(child: _resized(child)) : _resized(child);
+
+  Widget _resized(Widget child) => widget.textScale == null
       ? child
       : Builder(
           builder: (context) => MediaQuery(
@@ -265,6 +282,8 @@ class _SampleHomeState extends State<SampleHome> {
                   today: sampleToday,
                   profile: widget.sample.profile,
                   openSafety: safety,
+                  safetyShown: _safetyShown.contains(date),
+                  onSafetyShown: () => _safetyShown.add(date),
                   cycleDay: _model.cycleDayOf(date),
                   onSave: (log) async => setState(
                     () => _put(date, dailyLogHasEntry(log) ? log : null),
@@ -305,6 +324,7 @@ class _SampleHomeState extends State<SampleHome> {
             onTogglePeriod: _togglePeriod,
             onLog: _openLog,
             onTab: select,
+            onSafetyCheck: () => _openLog(sampleToday, safety: true),
           ),
           CyclesScreen(
             model: model,
@@ -312,6 +332,7 @@ class _SampleHomeState extends State<SampleHome> {
             onOpen: _open,
             onLog: _openLog,
             onTab: select,
+            onSafetyCheck: () => _openLog(sampleToday, safety: true),
           ),
         ],
       ),

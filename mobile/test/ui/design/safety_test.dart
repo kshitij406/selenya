@@ -53,11 +53,13 @@ HealthProfile _profile(String goal) => mergeHealthProfile(null, {
 
 void main() {
   test('every pain is a symptom the app knows', () {
-    expect(painSymptoms.difference(symptoms.toSet()), isEmpty);
-    expect(
-      symptoms.where((name) => name.contains('pain')),
-      everyElement(isIn(painSymptoms)),
-    );
+    expect(pregnancyStrongPains.difference(symptoms.toSet()), isEmpty);
+    expect(strongPains, {
+      'Cramps',
+      'Abdominal pain',
+      'Back pain',
+      'Ovulation pain',
+    });
   });
 
   testWidgets('the row is under the date, above Flow and on the first screen', (
@@ -139,25 +141,33 @@ void main() {
     expect(_list, findsNothing);
   });
 
-  for (final pain in painSymptoms) {
-    testWidgets('$pain opens the list only when Strong', (tester) async {
-      await _open(
-        tester,
-        size: const Size(390, 6000),
-        log: {
-          'symptoms': [pain],
-        },
-      );
-      final petal = find.byKey(ValueKey(pain));
-      for (final strength in [Strength.mild, Strength.medium]) {
+  for (final pain in pregnancyStrongPains) {
+    for (final (who, profile, test, opens) in [
+      ('usually', null, null, strongPains.contains(pain)),
+      ('in a pregnancy', _profile('pregnancy'), null, true),
+      ('when it is possible', _profile('cycle'), 'positive', true),
+    ]) {
+      testWidgets('Strong $pain $who opens the list: $opens', (tester) async {
+        await _open(
+          tester,
+          size: const Size(390, 6000),
+          profile: profile,
+          log: {
+            'symptoms': [pain],
+            'pregnancyTest': ?test,
+          },
+        );
+        final petal = find.byKey(ValueKey(pain));
+        for (final strength in [Strength.mild, Strength.medium]) {
+          await tapOn(tester, petal);
+          expect(tester.widget<StrengthPetal>(petal).strength, strength);
+          expect(_list, findsNothing);
+        }
         await tapOn(tester, petal);
-        expect(tester.widget<StrengthPetal>(petal).strength, strength);
-        expect(_list, findsNothing);
-      }
-      await tapOn(tester, petal);
-      expect(_list, findsOneWidget);
-      await _settle(tester);
-    });
+        expect(_list, opens ? findsOneWidget : findsNothing);
+        await _settle(tester);
+      });
+    }
   }
 
   testWidgets('a strong symptom that is not a pain leaves it closed', (
@@ -203,18 +213,84 @@ void main() {
     });
   }
 
-  testWidgets('it can be closed, and only a new reason opens it again', (
+  testWidgets('it opens by itself once a day, then only by a tap', (
     tester,
   ) async {
-    await _open(tester, log: {'flow': 'heavy'});
+    await pumpScreen(
+      tester,
+      const SampleHome(SampleCase.empty),
+      size: const Size(390, 1600),
+    );
+    await tapOn(tester, find.bySemanticsLabel('Log today'));
+    await tapOn(tester, find.text('Heavy'));
+    expect(_list, findsOneWidget);
+    await _settle(tester);
     await tapOn(tester, _row);
     expect(_list, findsNothing);
-    await tapOn(tester, find.byKey(const ValueKey('Bloating')));
-    expect(_list, findsNothing);
     await tapOn(tester, find.text('Clots'));
+    expect(_list, findsNothing);
+    await tapOn(tester, find.text('Save'));
+    await tapOn(tester, find.bySemanticsLabel('Close'));
+    await tapOn(tester, find.bySemanticsLabel('Log today'));
+    expect(_list, findsNothing);
+    await tapOn(tester, _row);
+    expect(_list, findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Close'));
+    // Another day opens it again.
+    await tapOn(tester, find.text('Calendar').last);
+    await tapOn(tester, find.text('21').last);
+    await tapOn(tester, find.text('Log this day'));
+    await tapOn(tester, find.text('Heavy'));
     expect(_list, findsOneWidget);
     await _settle(tester);
   });
+
+  testWidgets('closing it after a tap also counts for the day', (tester) async {
+    await _open(tester);
+    await tapOn(tester, _row);
+    await tapOn(tester, _row);
+    await tapOn(tester, find.text('Heavy'));
+    expect(_list, findsNothing);
+  });
+
+  for (final answered in [false, true]) {
+    testWidgets('closing goes back to the same place, answered: $answered', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        log: {
+          'symptoms': ['Cramps'],
+          'symptomRatings': {
+            'Cramps': {'severity': 'moderate'},
+          },
+        },
+      );
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -260),
+      );
+      await tester.pumpAndSettle();
+      final cramps = find.byKey(const ValueKey('Cramps'));
+      final before = tester.getTopLeft(cramps).dy;
+      await tester.tap(cramps);
+      await tester.pump();
+      expect(_list, findsOneWidget);
+      expect(tester.getTopLeft(_row).dy, inInclusiveRange(0, 300));
+      await _settle(tester);
+      if (answered) {
+        await tester.tap(_selfHarm);
+        await _settle(tester);
+        expect(tester.getTopLeft(_notice).dy, inInclusiveRange(0, 200));
+      }
+      await tester.tap(_row);
+      await tester.pump();
+      expect(_list, findsNothing);
+      expect(tester.getTopLeft(cramps).dy, closeTo(before, 1));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(cramps).dy, closeTo(before, 1));
+    });
+  }
 
   testWidgets('a result is at the top at once, above everything else', (
     tester,
