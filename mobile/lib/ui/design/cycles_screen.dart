@@ -1,5 +1,5 @@
-// The new Cycles screen: length, history and what repeats. Only used by the
-// gallery until it replaces the current reports.
+// The new Cycles screen: length, history and what repeats.
+// ui/screens/cycles.dart gives it the stored data.
 import 'dart:math' as math;
 
 import 'package:intl/intl.dart';

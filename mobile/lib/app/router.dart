@@ -15,6 +15,7 @@ import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
 import '../ui/screens/contraception.dart';
 import '../ui/screens/cycle_report.dart';
+import '../ui/screens/cycles.dart';
 import '../ui/screens/doctor_report.dart';
 import '../ui/screens/graphs.dart';
 import '../ui/screens/insights.dart';
@@ -38,6 +39,7 @@ abstract final class Routes {
   static const graphs = '/graphs';
   static const settings = '/settings';
   static const calendar = '/calendar';
+  static const cycles = '/cycles';
   static const cycleReport = '/cycle-report';
   static const ttc = '/ttc';
   static const pregnancy = '/pregnancy';
@@ -49,7 +51,7 @@ abstract final class Routes {
   static String article(String slug) => '/article/$slug';
 
   /// In the order of [MainTab].
-  static const _tabs = [today, calendar, graphs];
+  static const _tabs = [today, calendar, cycles];
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -85,11 +87,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           tab(Routes.today, (scroll) => SummaryPage(scroll: scroll)),
           tab(Routes.calendar, (scroll) => CalendarPage(scroll: scroll)),
-          tab(Routes.graphs, (scroll) => GraphsScreen(scroll: scroll)),
+          tab(Routes.cycles, (scroll) => CyclesPage(scroll: scroll)),
         ],
       ),
       page(Routes.settings, (_) => const SubPage(child: SettingsScreen())),
       page(Routes.insights, (_) => const SubPage(child: InsightsScreen())),
+      page(Routes.graphs, (_) => const SubPage(child: GraphsScreen())),
       page(Routes.cycleReport, (_) => const CycleReportScreen()),
       page(Routes.ttc, (_) => const TtcScreen()),
       page(Routes.pregnancy, (_) => const PregnancyScreen()),

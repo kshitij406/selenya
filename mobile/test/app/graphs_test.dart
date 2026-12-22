@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/ui/screens/doctor_report.dart';
@@ -28,8 +29,7 @@ List<JsonMap> _history() {
   return logs.values.toList();
 }
 
-Future<void> _openTrends(TestApp app) =>
-    app.tap(find.bySemanticsLabel('Cycles'));
+Future<void> _openTrends(TestApp app) => app.open(Routes.graphs);
 
 void main() {
   testApp('with nothing logged every chart explains itself', (app) async {
