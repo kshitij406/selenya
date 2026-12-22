@@ -26,18 +26,23 @@ class RelayClient {
 
   Future<http.Response> _send(String method, String endpoint, String id) async {
     final base = Uri.tryParse(endpoint.trim().replaceFirst(RegExp(r'/$'), ''));
-    if (base == null || !base.isScheme('https') && !base.isScheme('http')) {
+    // Plain http only reaches this computer, for tests.
+    final local = base?.host == 'localhost' && base!.isScheme('http');
+    if (base == null ||
+        base.host.isEmpty ||
+        !base.isScheme('https') && !local) {
       throw const RelayException(
-        'That backup address is not a valid web address.',
+        'That backup address must start with https://.',
       );
     }
     try {
-      final request = http.Request(method, Uri.parse('$base/v1/blob/$id'));
+      final request = http.Request(method, Uri.parse('$base/v1/blob/$id'))
+        ..followRedirects = false; // It could lead away from https.
       return await _http
           .send(request)
           .then(http.Response.fromStream)
           .timeout(timeout);
-    } on Exception {
+    } on Object {
       throw const RelayException(
         'Could not reach the backup server. Check your network connection.',
       );
@@ -85,6 +90,18 @@ class RelayClient {
     throw const RelayException(
       'Could not decrypt — is the recovery code correct?',
     );
+  }
+
+  /// Deletes the copy made for a partner and forgets its code.
+  Future<void> stopSharing(HealthStore store) async {
+    final settings = await store.settings();
+    final code = settings[SK.partnerShareCode] ?? '';
+    if (code.isEmpty) return;
+    await _deleteBlob(
+      settings[SK.backupEndpoint] ?? '',
+      await partnerBlobId(code),
+    );
+    await store.removeSetting(SK.partnerShareCode);
   }
 
   Future<void> _deleteBlob(String endpoint, String id) async {

@@ -189,6 +189,7 @@ final movingDataProvider = NotifierProvider<MovingData, bool>(MovingData.new);
 /// or opened, so the app never looks empty when it is not.
 final startupProvider = FutureProvider<void>((ref) async {
   final store = ref.watch(storeProvider);
+  await ref.watch(deviceProvider).clearTemporaryFiles();
   await migrateLegacyData(
     store,
     ref.watch(vaultProvider),

@@ -11,6 +11,7 @@ import '../../domain/dates.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/safety.dart';
 import '../components/basics.dart';
+import '../components/dialogs.dart';
 import '../components/health.dart';
 import '../components/safety_banner.dart';
 import '../theme.dart';
@@ -59,11 +60,14 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
   /// Reads the saved list again before changing it, so nothing saved is lost.
   Future<void> _toggle(String id) {
     final store = ref.read(storeProvider);
-    return store.transaction(() async {
-      final ticks = _savedTicks(await store.setting(_checklistKey));
-      if (!ticks.remove(id)) ticks.add(id);
-      await store.setSetting(_checklistKey, jsonEncode(ticks.toList()));
-    });
+    return trySave(
+      context,
+      () => store.transaction(() async {
+        final ticks = _savedTicks(await store.setting(_checklistKey));
+        if (!ticks.remove(id)) ticks.add(id);
+        await store.setSetting(_checklistKey, jsonEncode(ticks.toList()));
+      }),
+    );
   }
 
   @override

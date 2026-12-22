@@ -46,6 +46,10 @@ class HealthStore {
   final SecureVault _vault;
   Future<AesGcmSecretKey>? _pendingKey;
 
+  /// Goes up when everything is deleted. A record sealed before that must not
+  /// be written after it, because its key is gone.
+  int _erasures = 0;
+
   static String _now() => jsIsoString(DateTime.now());
 
   Future<AesGcmSecretKey> _key() =>
@@ -128,7 +132,9 @@ class HealthStore {
 
   /// Writes every record or none of them.
   Future<void> putAll(Map<RecordKind, List<JsonMap>> records) async {
+    final erasures = _erasures;
     final rows = await _sealAll(records);
+    if (erasures != _erasures) throw StateError('Deleted while saving');
     await _db.batch(
       (batch) => batch.insertAllOnConflictUpdate(_db.encryptedRecords, rows),
     );
@@ -158,13 +164,17 @@ class HealthStore {
         Milestone(name: _legacyMilestone, outcome: outcome),
       );
 
-  /// Makes [records] the only content of the database, or changes nothing.
-  Future<void> replaceAll(Map<RecordKind, List<JsonMap>> records) async {
+  /// Makes [records] the only content of the database, or changes nothing. Does
+  /// nothing if another start of the app has finished the move, because the
+  /// user may have added to it since. Returns whether it wrote.
+  Future<bool> replaceAll(Map<RecordKind, List<JsonMap>> records) async {
     // Sealed first: the transaction then only writes.
     final rows = await _sealAll(records);
-    await _db.transaction(() async {
+    return _db.transaction(() async {
+      if (await legacyOutcome() != null) return false;
       await _db.delete(_db.encryptedRecords).go();
       await _db.batch((batch) => batch.insertAll(_db.encryptedRecords, rows));
+      return true;
     });
   }
 
@@ -177,7 +187,10 @@ class HealthStore {
   Future<void> eraseEverything() async {
     await _db.delete(_db.encryptedRecords).go();
     await _vault.clear();
+    _erasures++;
     _pendingKey = null;
+    // Anything saved in the meantime, which nothing can open any more.
+    await _db.delete(_db.encryptedRecords).go();
   }
 
   Future<void> close() => _db.close();

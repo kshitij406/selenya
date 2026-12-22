@@ -191,6 +191,14 @@ void main() {
     await expectMoved(truth);
   });
 
+  test('a second start cannot replace what was added since', () async {
+    await migrate(FakeLegacyData(database()));
+    await store.putDailyLog(DailyLog({'date': '2031-01-01'}));
+    // It checked whether the move was done before the first one finished.
+    expect(await store.replaceAll({}), isFalse);
+    expect(await store.dailyLog('2031-01-01'), isNotNull);
+  });
+
   group('a failure changes nothing and can be retried:', () {
     Future<void> check(
       String cause,

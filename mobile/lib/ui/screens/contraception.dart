@@ -8,6 +8,7 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/taxonomy.dart';
 import '../components/basics.dart';
+import '../components/dialogs.dart';
 import '../components/health.dart';
 import '../theme.dart';
 import 'onboarding.dart' show DateRow;
@@ -67,17 +68,21 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
     final days = int.tryParse(_renewal.text);
     final product = _product.text.trim();
     final notes = _notes.text.trim();
-    await ref.read(storeProvider).addContraceptionRegimen({
-      'method': _method,
-      'productName': product.isEmpty ? null : product,
-      'startDate': _startDate,
-      'renewalIntervalDays': days,
-      'nextRenewalDate': days != null && days > 0
-          ? addDays(_startDate, days)
-          : null,
-      'notes': notes.isEmpty ? null : notes,
-    });
-    if (!mounted) return;
+    final store = ref.read(storeProvider);
+    final saved = await trySave(
+      context,
+      () => store.addContraceptionRegimen({
+        'method': _method,
+        'productName': product.isEmpty ? null : product,
+        'startDate': _startDate,
+        'renewalIntervalDays': days,
+        'nextRenewalDate': days != null && days > 0
+            ? addDays(_startDate, days)
+            : null,
+        'notes': notes.isEmpty ? null : notes,
+      }),
+    );
+    if (!saved || !mounted) return;
     _product.clear();
     _notes.clear();
   }
@@ -96,7 +101,8 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
     Widget delete(ContraceptionRegimen entry) => _ChipButton(
       'Delete',
       label: 'Delete entry',
-      onTap: () => store.deleteContraceptionRegimen(entry.id),
+      onTap: () =>
+          trySave(context, () => store.deleteContraceptionRegimen(entry.id)),
     );
 
     return HealthPage(
@@ -135,9 +141,12 @@ class _ContraceptionScreenState extends ConsumerState<ContraceptionScreen> {
                 actions: [
                   _ChipButton(
                     'End',
-                    onTap: () => store.updateContraceptionRegimen(entry.id, {
-                      'endDate': today,
-                    }),
+                    onTap: () => trySave(
+                      context,
+                      () => store.updateContraceptionRegimen(entry.id, {
+                        'endDate': today,
+                      }),
+                    ),
                   ),
                   delete(entry),
                 ],

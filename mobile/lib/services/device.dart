@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,6 +35,28 @@ class DeviceServices {
   Future<String> timeZone() async =>
       await _channel.invokeMethod<String>('timeZone') ?? 'UTC';
 
+  /// Sharing and picking leave readable copies in the app's temporary folder.
+  /// Runs at every start and after "Delete all data", never right after sharing,
+  /// because the other app may still be reading its copy.
+  Future<void> clearTemporaryFiles() async {
+    try {
+      for (final folder in await _temporaryFolders()) {
+        await for (final item in folder.list()) {
+          await item.delete(recursive: true);
+        }
+      }
+    } on Exception {
+      // Must not keep the app from opening. Tried again at the next start.
+    }
+  }
+
+  /// Empty on a computer, where every program shares the temporary folder.
+  Future<List<Directory>> _temporaryFolders() async => [
+    if (Platform.isAndroid || Platform.isIOS) await getTemporaryDirectory(),
+    // On an iPhone the call above gives the cache, and picked files go here.
+    if (Platform.isIOS) Directory.systemTemp,
+  ];
+
   /// Hands a file to the system share sheet, where it can be saved.
   Future<void> shareFile(String name, String text, String mimeType) =>
       SharePlus.instance.share(
@@ -61,7 +85,16 @@ class DeviceServices {
         ),
       ],
     );
-    return file?.readAsString();
+    if (file == null) return null;
+    final text = await file.readAsString();
+    // On a phone this is a copy, so it goes. A file elsewhere is the user's own.
+    for (final folder in await _temporaryFolders()) {
+      if (file.path.startsWith(folder.path)) {
+        await File(file.path).delete();
+        break;
+      }
+    }
+    return text;
   }
 
   Future<bool> openLink(Uri uri) =>

@@ -251,6 +251,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }, failure: 'Restore failed.');
 
+  Future<void> _stopSharing() => _run(() async {
+    await ref.read(relayProvider).stopSharing(ref.read(storeProvider));
+    return 'The shared copy was deleted.';
+  }, failure: 'The shared copy could not be deleted.');
+
   Future<void> _erase() async {
     final sure = await confirmDialog(
       context,
@@ -372,6 +377,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final facts = ref.watch(deviceFactsProvider).value;
     final hasPin = settings[SK.pinHash] != null;
+    final sharing = (settings[SK.partnerShareCode] ?? '').isNotEmpty;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return AppPage(
       controller: widget.scroll,
@@ -446,10 +452,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: 'Partner sharing',
           text:
               'Partner sharing is not available in this version. '
-              '${(settings[SK.partnerShareCode] ?? '').isEmpty ? '' : 'Your existing sharing code is kept, but nothing new is sent. '}'
+              '${sharing ? 'Nothing new is sent, but the copy you shared earlier may still be on the backup server. ' : ''}'
               'To share your history, export an encrypted file instead.',
-          rows: const [
-            (title: 'Partner sharing', detail: 'Unavailable', onTap: null),
+          rows: [
+            const (
+              title: 'Partner sharing',
+              detail: 'Unavailable',
+              onTap: null,
+            ),
+            if (sharing)
+              (
+                title: 'Delete the shared copy',
+                detail: '›',
+                onTap: _stopSharing,
+              ),
           ],
         ),
         ReminderSettings(onMessage: _say),

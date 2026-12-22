@@ -37,7 +37,7 @@ Future<void> migrateLegacyData(
     final old = await source.read();
     if (old == null) return await store.setLegacyOutcome('no-data');
     final records = await _decryptAll(old, vault);
-    await store.replaceAll(records);
+    if (!await store.replaceAll(records)) return;
     _compare(records, await store.everything());
     await store.setLegacyOutcome('moved');
   } on LegacyMigrationFailed {

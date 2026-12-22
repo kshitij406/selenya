@@ -425,10 +425,14 @@ void main() {
         code,
         'Could not reach the backup server. Check your network connection.',
       );
-      await expectLater(
-        relay(200).restoreBackup(store, 'not a url', code),
-        throwsA(isA<RelayException>()),
-      );
+      for (final address in ['not a url', 'http://relay.example']) {
+        requests.clear();
+        await expectLater(
+          relay(200).restoreBackup(store, address, code),
+          throwsA(isA<RelayException>()),
+        );
+        expect(requests, isEmpty);
+      }
       expect(await store.settings(), isEmpty);
     });
 
@@ -554,6 +558,50 @@ void main() {
         );
         expect(await eraseAllData(store, stuck), RemoteCopy.values);
         await expectErased();
+      });
+
+      test('still erases when the saved address is mistyped', () async {
+        for (final address in ['https:/relay.example', 'https:x', 'x', '::']) {
+          await store.putDailyLog(DailyLog({'date': '2026-01-01'}));
+          await addCodes();
+          await store.setSetting(SK.backupEndpoint, address);
+          final client = RelayClient(http.Client());
+          expect(await eraseAllData(store, client), RemoteCopy.values);
+          await expectErased();
+          await store.eraseEverything();
+        }
+      });
+
+      test('a save during it leaves nothing unreadable behind', () async {
+        final erasing = store.eraseEverything();
+        final saves = [
+          for (var day = 10; day < 30; day++)
+            store
+                .putDailyLog(DailyLog({'date': '2026-01-$day'}))
+                .then((_) {}, onError: (_) {}),
+        ];
+        await erasing;
+        await Future.wait(saves);
+        await store.dailyLogs(); // throws if a record's key is gone
+        await expectLater(store.setSetting('goal', 'cycle'), completes);
+      });
+
+      test('the shared copy can be deleted on its own', () async {
+        await addCodes();
+        await expectLater(
+          relay(500).stopSharing(store),
+          throwsA(isA<RelayException>()),
+        );
+        expect(await store.setting(SK.partnerShareCode), 'SHAR-ECOD');
+        requests.clear();
+        await relay(200).stopSharing(store);
+        expect(requests, [
+          'DELETE https://relay.example/v1/blob/'
+              '${await partnerBlobId('SHAR-ECOD')}',
+        ]);
+        expect(await store.setting(SK.partnerShareCode), isNull);
+        expect(await store.setting(SK.recoveryCode), code);
+        expect(await store.dailyLogs(), hasLength(1));
       });
 
       test('reports a copy whose address is unknown', () async {

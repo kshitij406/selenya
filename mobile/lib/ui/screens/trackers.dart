@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../domain/content/tracker_catalog.dart';
 import '../components/basics.dart';
+import '../components/dialogs.dart';
 import '../components/health.dart';
 import '../theme.dart';
 
@@ -57,13 +58,15 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
   }
 
   Future<void> _save() async {
-    await ref
-        .read(storeProvider)
-        .setSetting(
-          trackerCustomizationKey,
-          jsonEncode(_customization.toJson()),
-        );
-    if (mounted) Navigator.of(context).pop();
+    final store = ref.read(storeProvider);
+    final saved = await trySave(
+      context,
+      () => store.setSetting(
+        trackerCustomizationKey,
+        jsonEncode(_customization.toJson()),
+      ),
+    );
+    if (saved && mounted) Navigator.of(context).pop();
   }
 
   @override
