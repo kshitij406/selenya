@@ -59,3 +59,32 @@ jobs:
           path: mobile/build/ipa/Selenya-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+  # Runs on a simulator what compiling cannot show: the Keychain, the database
+  # file, setup and logging, and the app icon.
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Start a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+      - run: flutter test integration_test/storage_test.dart -d "$SIMULATOR"
+      - run: flutter test integration_test/app_test.dart -d "$SIMULATOR" --dart-define=ERASE_DEVICE_DATA=true
+        if: success() || failure()
+      - run: flutter test integration_test/ios_icon_test.dart -d "$SIMULATOR"
+        if: success() || failure()
