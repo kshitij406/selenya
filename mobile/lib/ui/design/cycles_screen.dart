@@ -9,8 +9,10 @@ import '../../app/router.dart' show Routes;
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/patterns.dart';
+import '../../domain/engine/safety.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/taxonomy.dart';
+import '../components/safety_banner.dart';
 import 'card.dart';
 import 'glyphs.dart';
 import 'history_row.dart';
@@ -28,6 +30,8 @@ class CyclesScreen extends StatelessWidget {
     required this.onLog,
     this.scroll,
     required this.onSafetyCheck,
+    this.onPattern,
+    this.contraception,
     this.readOnly = false,
   });
   final SummaryModel model;
@@ -38,6 +42,12 @@ class CyclesScreen extends StatelessWidget {
   /// Opens Log with the safety questions open.
   final VoidCallback onSafetyCheck;
   final bool readOnly;
+
+  /// Opens the page that says why a pattern appeared.
+  final ValueChanged<PatternInsight>? onPattern;
+
+  /// The methods used lately, in words.
+  final String? contraception;
 
   static const _window = 6;
 
@@ -56,6 +66,7 @@ class CyclesScreen extends StatelessWidget {
           },
           title: 'Cycles',
         ),
+        ?_safetyNotice(context),
         if (model.plain) ...[
           safetyRow(onSafetyCheck),
           _BleedingCard(model.bleeding.take(_window).toList()),
@@ -74,6 +85,12 @@ class CyclesScreen extends StatelessWidget {
               cycles: cycles.reversed.toList(),
               onMore: () => onOpen(Routes.cycleLength),
             ),
+          if (contraception != null)
+            NoticeCard(
+              title: 'Contraception',
+              text: contraception!,
+              glyph: Glyphs.contraception,
+            ),
           if (model.starts.isNotEmpty)
             _HistoryCard(model: model, cycles: cycles),
           _repeats(),
@@ -82,27 +99,89 @@ class CyclesScreen extends StatelessWidget {
           title: 'More',
           child: Column(
             children: [
-              // Both are about averages and patterns.
+              // All but the last are about averages and patterns.
               if (!model.plain) ...[
-                CardRow(
-                  title: 'Cycle report',
-                  glyph: Glyphs.report,
-                  onTap: () => onOpen(Routes.cycleReport),
+                if (cycles.isEmpty)
+                  _row(
+                    'Cycle length',
+                    Glyphs.cycles,
+                    Routes.cycleLength,
+                    Tone.period,
+                  ),
+                _row('Bleeding', Glyphs.drop, Routes.bleeding, Tone.period),
+                _row('Symptoms', Glyphs.cramps, Routes.symptoms, Tone.body),
+                _row(
+                  'Symptoms by phase',
+                  Glyphs.graphs,
+                  Routes.symptomsByPhase,
+                  Tone.body,
                 ),
-                CardRow(
-                  title: 'Graphs',
-                  glyph: Glyphs.graphs,
-                  onTap: () => onOpen(Routes.graphs),
+                _row(
+                  'Temperature',
+                  Glyphs.temperature,
+                  Routes.temperature,
+                  Tone.fertile,
                 ),
+                _row(
+                  'Ovulation tests',
+                  Glyphs.test,
+                  Routes.ovulationTests,
+                  Tone.fertile,
+                ),
+                _row('Data completeness', Glyphs.done, Routes.completeness),
               ],
-              CardRow(
-                title: 'Doctor summary',
-                glyph: Glyphs.care,
-                onTap: () => onOpen(Routes.doctorReport),
-              ),
+              _row('Doctor summary', Glyphs.care, Routes.doctorReport),
             ],
           ),
         ),
+        if (!model.plain)
+          const DesignCard(
+            padding: EdgeInsets.fromLTRB(14, 2, 14, 4),
+            child: TextRow(
+              title: 'How this is counted',
+              text:
+                  'Cycle statistics use completed cycles. Symptom-phase '
+                  'comparisons use only check-ins explicitly marked complete. '
+                  'Missing days are never filled in or treated as '
+                  'symptom-free. Associations describe your logs; they do not '
+                  'establish a cause or diagnose a condition. Bring the '
+                  'original dates and details, not only this summary, to a '
+                  'healthcare appointment.',
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _row(String title, Glyph glyph, String route, [Tone? tone]) => CardRow(
+    title: title,
+    glyph: glyph,
+    tone: tone,
+    onTap: () => onOpen(route),
+  );
+
+  /// The days in the last 90 whose safety answers asked for care.
+  Widget? _safetyNotice(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    final flagged = <(ISODate, SafetyTriageResult)>[];
+    for (var back = 0; back < 90; back++) {
+      final date = addDays(model.today, -back);
+      final answers = model.logOf(date)?.safetyCheckIn;
+      if (answers == null) continue;
+      final result = evaluateSafetyTriage(buildSafetyTriageInput(answers));
+      if (result.urgency != SafetyUrgency.none) flagged.add((date, result));
+    }
+    if (flagged.isEmpty) return null;
+    var highest = flagged.first.$2;
+    for (final (_, result) in flagged) {
+      if (result.urgency.index > highest.urgency.index) highest = result;
+    }
+    return SafetyBanner(
+      highest,
+      detailLines: [
+        for (final (date, result) in flagged)
+          '${DateFormat.MMMd(locale).format(dateOf(date))}: '
+              '${result.headline}',
       ],
     );
   }
@@ -117,33 +196,35 @@ class CyclesScreen extends StatelessWidget {
     }
     return DesignCard(
       title: 'What repeats',
-      child: patterns.isEmpty
-          ? const Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (patterns.isEmpty)
+            const Text(
               'Patterns need at least three entries across two completed cycles. Selenya does not turn one unusual day into a conclusion.',
-            )
-          : Column(
-              children: [
-                for (final (index, pattern)
-                    in patterns.values.take(4).indexed) ...[
-                  if (index > 0) const _Line(),
-                  CardRow(
-                    title: pattern.title,
-                    text:
-                        '${pattern.evidence.occurrences} complete check-ins in '
-                        '${pattern.evidence.cyclesObserved} cycles. '
-                        'Association only.',
-                    glyph:
-                        Glyphs.moods[pattern.signal] ??
-                        Glyphs.symptoms[pattern.signal] ??
-                        Glyphs.info,
-                    tone: moods.contains(pattern.signal)
-                        ? Tone.mood
-                        : Tone.body,
-                    onTap: () => onOpen(Routes.cycleReport),
-                  ),
-                ],
-              ],
             ),
+          for (final (index, pattern) in patterns.values.take(4).indexed) ...[
+            if (index > 0) const _Line(),
+            CardRow(
+              title: pattern.title,
+              text:
+                  '${pattern.evidence.occurrences} complete check-ins in '
+                  '${pattern.evidence.cyclesObserved} cycles. '
+                  'Association only.',
+              glyph:
+                  Glyphs.moods[pattern.signal] ??
+                  Glyphs.symptoms[pattern.signal] ??
+                  Glyphs.info,
+              tone: moods.contains(pattern.signal) ? Tone.mood : Tone.body,
+              onTap: () => onPattern == null
+                  ? onOpen(Routes.repeats)
+                  : onPattern!(pattern),
+            ),
+          ],
+          const _Line(),
+          _row('All patterns', Glyphs.cycles, Routes.repeats),
+        ],
+      ),
     );
   }
 }

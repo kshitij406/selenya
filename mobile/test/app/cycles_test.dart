@@ -3,9 +3,9 @@ import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/screens/cycle_length.dart';
-import 'package:selenya/ui/screens/cycle_report.dart';
+import 'package:selenya/ui/screens/bleeding.dart';
+import 'package:selenya/ui/screens/completeness.dart';
 import 'package:selenya/ui/screens/doctor_report.dart';
-import 'package:selenya/ui/screens/graphs.dart';
 
 import '../support/app.dart';
 
@@ -94,8 +94,8 @@ void main() {
   });
 
   for (final (row, page) in [
-    ('Graphs', GraphsScreen),
-    ('Cycle report', CycleReportScreen),
+    ('Bleeding', BleedingScreen),
+    ('Data completeness', CompletenessScreen),
     ('Doctor summary', DoctorReportScreen),
   ]) {
     testApp('$row opens from Cycles and goes back', (app) async {

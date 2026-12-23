@@ -349,7 +349,7 @@ void main() {
         await _openTab(tester, sample, 'Cycles');
         expect(find.text('No completed cycle yet'), findsOneWidget);
         expect(find.textContaining('at least three entries'), findsOneWidget);
-        expect(find.text('Cycle length'), findsNothing);
+        expect(find.text('More about cycle length'), findsNothing);
       }
     });
 

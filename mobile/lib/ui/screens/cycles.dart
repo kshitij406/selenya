@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../design/cycles_screen.dart';
+import 'cycle_details.dart';
 import 'log.dart';
+import 'repeats.dart';
 import 'summary.dart';
 
 class CyclesPage extends ConsumerWidget {
@@ -19,6 +21,14 @@ class CyclesPage extends ConsumerWidget {
     if (summary == null) return const LoadingPage(label: 'Loading cycles');
     return CyclesScreen(
       model: summary,
+      contraception: summary.plain
+          ? null
+          : contraceptionContext(
+              ref.watch(regimensProvider).value ?? const [],
+              summary.today,
+              Localizations.localeOf(context).toString(),
+            ),
+      onPattern: (pattern) => openPattern(context, pattern),
       scroll: scroll,
       readOnly: ref.watch(partnerViewProvider).active,
       onOpen: context.push,

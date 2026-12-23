@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,51 +7,66 @@ import 'package:material_ui/material_ui.dart';
 import '../data/assistant_client.dart';
 import '../domain/setting_keys.dart';
 import '../services/secure_vault.dart';
-import '../ui/components/basics.dart';
 import '../ui/design/floating_tab_bar.dart';
 import '../ui/screens/app_icon.dart';
+import '../ui/screens/about.dart';
 import '../ui/screens/appearance.dart';
+import '../ui/screens/apple_health.dart';
 import '../ui/screens/article.dart';
 import '../ui/screens/assistant.dart';
+import '../ui/screens/backup.dart';
 import '../ui/screens/calendar.dart';
 import '../ui/screens/medicine.dart';
+import '../ui/screens/bleeding.dart';
+import '../ui/screens/completeness.dart';
 import '../ui/screens/cycle_length.dart';
-import '../ui/screens/cycle_report.dart';
 import '../ui/screens/cycles.dart';
 import '../ui/screens/doctor_report.dart';
-import '../ui/screens/graphs.dart';
 import '../ui/screens/learn.dart';
 import '../ui/screens/log.dart';
 import '../ui/screens/onboarding.dart';
+import '../ui/screens/partner_sharing.dart';
 import '../ui/screens/perimenopause.dart';
 import '../ui/screens/pregnancy.dart';
 import '../ui/screens/privacy.dart';
-import '../ui/screens/settings.dart';
-import '../ui/screens/summary.dart';
+import '../ui/screens/repeats.dart';
+import '../ui/screens/reminders.dart';
 import '../ui/screens/support_prompt.dart';
+import '../ui/screens/summary.dart';
+import '../ui/screens/symptoms.dart';
+import '../ui/screens/temperature.dart';
 import '../ui/screens/trackers.dart';
 import '../ui/screens/ttc.dart';
 import '../ui/screens/update_notice.dart';
 import '../ui/screens/you.dart';
-import '../ui/theme.dart';
+import '../ui/design/card.dart';
+import '../ui/design/tokens.dart';
 import 'providers.dart';
+
+/// The groups of settings, each with its own page.
+enum SettingsPart { reminders, backup, partner, health, about }
 
 abstract final class Routes {
   static const onboarding = '/welcome';
   static const today = '/today';
   static const insights = '/insights';
-  static const graphs = '/graphs';
   static const you = '/you';
   static const appearance = '/appearance';
   static const appIcon = '/app-icon';
 
-  /// The settings that do not have a page of their own yet.
+  static const unreadable = '/unreadable-records';
   static String settings(SettingsPart part) => '/settings/${part.name}';
   static const calendar = '/calendar';
   static const cycles = '/cycles';
   static const cycleLength = '/cycle-length';
   static const privacy = '/privacy';
-  static const cycleReport = '/cycle-report';
+  static const bleeding = '/bleeding';
+  static const symptoms = '/symptoms';
+  static const symptomsByPhase = '/symptoms-by-phase';
+  static const temperature = '/temperature';
+  static const ovulationTests = '/ovulation-tests';
+  static const completeness = '/completeness';
+  static const repeats = '/repeats';
   static const ttc = '/ttc';
   static const pregnancy = '/pregnancy';
   static const perimenopause = '/perimenopause';
@@ -107,17 +121,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.appIcon, (_) => const AppIconScreen()),
       page(
         '/settings/:part',
-        (state) => SubPage(
-          child: SettingsScreen(
-            part: SettingsPart.values.byName(state.pathParameters['part']!),
-          ),
-        ),
+        (state) =>
+            switch (SettingsPart.values.byName(state.pathParameters['part']!)) {
+              SettingsPart.reminders => const RemindersScreen(),
+              SettingsPart.backup => const BackupScreen(),
+              SettingsPart.partner => const PartnerSharingScreen(),
+              SettingsPart.health => const AppleHealthScreen(),
+              SettingsPart.about => const AboutScreen(),
+            },
       ),
+      page(Routes.unreadable, (_) => const UnreadableScreen()),
       page(Routes.insights, (_) => const LearnScreen()),
-      page(Routes.graphs, (_) => const SubPage(child: GraphsScreen())),
       page(Routes.cycleLength, (_) => const CycleLengthScreen()),
       page(Routes.privacy, (_) => const PrivacyScreen()),
-      page(Routes.cycleReport, (_) => const CycleReportScreen()),
+      page(Routes.bleeding, (_) => const BleedingScreen()),
+      page(Routes.symptoms, (_) => const SymptomsScreen()),
+      page(Routes.symptomsByPhase, (_) => const SymptomsByPhaseScreen()),
+      page(Routes.temperature, (_) => const TemperatureScreen()),
+      page(Routes.ovulationTests, (_) => const OvulationTestsScreen()),
+      page(Routes.completeness, (_) => const CompletenessScreen()),
+      page(Routes.repeats, (_) => const RepeatsScreen()),
       page(Routes.ttc, (_) => const TtcScreen()),
       page(Routes.pregnancy, (_) => const PregnancyScreen()),
       page(Routes.perimenopause, (_) => const PerimenopauseScreen()),
@@ -157,7 +180,7 @@ class _TabsState extends ConsumerState<_Tabs> {
         : scroll.animateTo(
             0,
             duration: const Duration(milliseconds: 420),
-            curve: AppMotion.easeOut,
+            curve: Motion.easeOut,
           );
   }
 
@@ -202,17 +225,14 @@ class _TabsState extends ConsumerState<_Tabs> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_askForSupport());
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: appSystemUi,
-        child: TabFrame(
-          active: MainTab.values[widget.shell.currentIndex],
-          onSelect: _select,
-          onLog: () => openLog(context, ref.read(todayProvider)),
-          logLabel: ref.watch(partnerViewProvider).active
-              ? 'See today’s log'
-              : 'Log today',
-          child: PaperBackground(child: widget.shell),
-        ),
+      child: TabFrame(
+        active: MainTab.values[widget.shell.currentIndex],
+        onSelect: _select,
+        onLog: () => openLog(context, ref.read(todayProvider)),
+        logLabel: ref.watch(partnerViewProvider).active
+            ? 'See today’s log'
+            : 'Log today',
+        child: PageBackground(child: widget.shell),
       ),
     );
   }

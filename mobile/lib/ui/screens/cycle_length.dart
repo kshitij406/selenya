@@ -10,7 +10,7 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/js_math.dart';
 import '../../domain/taxonomy.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/petal_chart.dart';
