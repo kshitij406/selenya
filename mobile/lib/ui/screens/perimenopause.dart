@@ -1,7 +1,10 @@
+// Perimenopause: what was felt most, the symptom score, cycle changes and
+// reading.
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -10,10 +13,63 @@ import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/perimenopause.dart';
+import '../../domain/engine/stats.dart';
+import '../../domain/js_math.dart';
 import '../../domain/taxonomy.dart';
-import '../components/health.dart';
-import '../theme.dart';
-import 'log.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/fields.dart';
+import '../design/glyphs.dart';
+import '../design/history_row.dart';
+import '../design/loading.dart';
+import '../design/petal.dart';
+import '../design/petal_chart.dart';
+import '../design/rows.dart';
+import '../design/tokens.dart';
+import 'log.dart' show openLog;
+
+typedef _Symptom = ({String name, int activeDays, ISODate latestDate});
+
+/// Observations that are about cycle lengths, so the cycles are drawn.
+const _lengthObservations = {'cycle-variation', 'cycle-lengths', 'long-gap'};
+
+void _push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+String _short(BuildContext context, ISODate date) =>
+    formatShort(date, Localizations.localeOf(context).toString());
+
+String _count(int number, String one) =>
+    '$number ${number == 1 ? one : '${one}s'}';
+
+TextStyle _soft(BuildContext context) =>
+    TypeScale.small.copyWith(color: Palette.of(context).soft);
+
+List<_Symptom> _recentSymptoms(List<DailyLog> logs, ISODate today) {
+  final windowStart = addDays(today, -27);
+  final dates = <String, Set<ISODate>>{};
+  for (final log in logs) {
+    if (log.date.compareTo(windowStart) < 0 || log.date.compareTo(today) > 0) {
+      continue;
+    }
+    for (final signal in [...?log.symptoms, ...?log.moods]) {
+      if (periSymptoms.contains(signal)) {
+        (dates[signal] ??= {}).add(log.date);
+      }
+    }
+  }
+  final symptoms = [
+    for (final MapEntry(:key, :value) in dates.entries)
+      (name: key, activeDays: value.length, latestDate: value.max),
+  ];
+  mergeSort(
+    symptoms,
+    compare: (a, b) => a.activeDays != b.activeDays
+        ? b.activeDays - a.activeDays
+        : b.latestDate.compareTo(a.latestDate),
+  );
+  return symptoms;
+}
 
 class PerimenopauseScreen extends ConsumerWidget {
   const PerimenopauseScreen({super.key});
@@ -22,647 +78,476 @@ class PerimenopauseScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
-    return HealthPage(
-      title: 'Midlife changes',
-      backLabel: 'Close perimenopause view',
-      children: logs == null
-          ? const [
-              HealthEmpty(
-                'Reading your private log',
-                'The summary is calculated on this device.',
-              ),
-            ]
-          : _body(context, _Model(logs, today), today),
-    );
-  }
-
-  List<Widget> _body(BuildContext context, _Model model, ISODate today) {
-    final locale = Localizations.localeOf(context).toString();
-    String short(ISODate date) => formatShort(date, locale);
-    final summary = model.summary;
+    if (logs == null) {
+      return const LoadingPage(label: 'Reading your private log');
+    }
+    final starts = periodStartsFromLogs(logs);
+    final summary = buildPerimenopauseSummary(logs, starts, today);
     final current = summary.current;
 
-    return [
-      const _Hero(),
-      _Snapshot(summary: summary, today: today),
-      HealthPanel(
-        title: 'Your recent symptoms',
-        aside: 'past 28 days',
-        children: [
-          if (model.symptoms.isEmpty) ...[
-            const SizedBox(height: 14),
-            const HealthEmpty(
-              'No tracked midlife symptoms in this window',
-              'This means none were logged; it does not mean none occurred.',
+    return SubScreen(
+      title: 'Perimenopause',
+      note: 'Last 28 days',
+      children: [
+        _FeltCard(_recentSymptoms(logs, today), current.loggedDays),
+        PillButton(
+          current.loggedDays > 0
+              ? 'Update today’s check-in'
+              : 'Start a check-in',
+          glyph: Glyphs.edit,
+          onTap: () {
+            // Log opens over the page underneath, once this one has closed.
+            final navigator = Navigator.of(context)..pop();
+            openLog(navigator.context, today);
+          },
+        ),
+        _ScoreCard(summary, periMonthlyTimeline(logs, today)),
+        _CyclesCard(summary.observations, logs, starts),
+        RowsCard(
+          rows: [
+            CardRow(
+              title: 'To ask your doctor',
+              text: 'Questions for a clinician',
+              glyph: Glyphs.help,
+              onTap: () => _push(context, const _QuestionsPage()),
             ),
-          ] else ...[
-            const SizedBox(height: 9),
-            for (final (index, symptom) in model.symptoms.indexed)
-              _SymptomRow(
-                name: symptom.name,
-                detail:
-                    '${symptom.activeDays} logged '
-                    '${symptom.activeDays == 1 ? 'day' : 'days'} · '
-                    'latest ${short(symptom.latestDate)}',
-                last: index == model.symptoms.length - 1,
-              ),
-          ],
-        ],
-      ),
-      HealthPanel(
-        title: 'Symptom domains',
-        aside: 'share of logged days',
-        children: [
-          const SizedBox(height: 17),
-          Column(
-            spacing: 13,
-            children: [
-              for (final domain in current.domains)
-                _DomainRow(domain.label, domain.score),
-            ],
-          ),
-        ],
-      ),
-      HealthPanel(
-        title: 'Six-window view',
-        aside: '28 days each',
-        children: [
-          HealthSpark(label: 'Symptom burden by 28-day window', [
-            for (final window in model.timeline)
-              (
-                text: short(window.end),
-                share: window.score / 100,
-                spoken: '${short(window.end)} ${window.score} burden score',
-              ),
-          ]),
-        ],
-      ),
-      HealthPanel(
-        title: 'Cycle observations',
-        aside: 'descriptive only',
-        children: [
-          if (summary.observations.isEmpty) ...[
-            const SizedBox(height: 14),
-            const HealthEmpty(
-              'No strong cycle marker yet',
-              'Continue logging dates and flow. A quiet summary is not proof '
-                  'that a transition is or is not happening.',
+            CardRow(
+              title: 'What can help',
+              text: 'Advice by topic, with sources',
+              glyph: Glyphs.article,
+              onTap: () => _push(context, const _HelpPage()),
             ),
-          ] else ...[
-            const SizedBox(height: 5),
-            for (final (index, observation) in summary.observations.indexed)
-              _Observation(
-                observation,
-                last: index == summary.observations.length - 1,
-              ),
+            CardRow(
+              title: 'Symptom groups',
+              text: 'Share of logged days',
+              glyph: Glyphs.trackers,
+              onTap: () => _push(context, _GroupsPage(current.domains)),
+            ),
+            CardRow(
+              title: 'Sources',
+              glyph: Glyphs.info,
+              onTap: () => _push(context, const _SourcesPage()),
+            ),
           ],
-        ],
-      ),
-      const _ReliefNotebook(),
-      HealthPanel(
-        children: [
-          Semantics(header: true, child: const HealthKicker('Sources')),
-          const SizedBox(height: 8),
-          Text(
-            'Educational content is grounded in current public-health '
-            'guidance.',
-            style: healthLede,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final source in perimenopauseSources)
-                SourceLink(source.label, source.url),
-            ],
-          ),
-        ],
-      ),
-      HealthNote(summary.methodology),
-    ];
-  }
-}
-
-typedef _Symptom = ({String name, int activeDays, ISODate latestDate});
-
-class _Model {
-  _Model(List<DailyLog> logs, ISODate today)
-    : summary = buildPerimenopauseSummary(
-        logs,
-        periodStartsFromLogs(logs),
-        today,
-      ),
-      timeline = periMonthlyTimeline(logs, today),
-      symptoms = _recentSymptoms(logs, today);
-
-  final PerimenopauseSummary summary;
-  final List<PeriWindowSummary> timeline;
-  final List<_Symptom> symptoms;
-
-  static List<_Symptom> _recentSymptoms(List<DailyLog> logs, ISODate today) {
-    final windowStart = addDays(today, -27);
-    final dates = <String, Set<ISODate>>{};
-    for (final log in logs) {
-      if (log.date.compareTo(windowStart) < 0 ||
-          log.date.compareTo(today) > 0) {
-        continue;
-      }
-      for (final signal in [...?log.symptoms, ...?log.moods]) {
-        if (periSymptoms.contains(signal)) {
-          (dates[signal] ??= {}).add(log.date);
-        }
-      }
-    }
-    final symptoms = [
-      for (final MapEntry(:key, :value) in dates.entries)
-        (name: key, activeDays: value.length, latestDate: value.max),
-    ];
-    mergeSort(
-      symptoms,
-      compare: (a, b) => a.activeDays != b.activeDays
-          ? b.activeDays - a.activeDays
-          : b.latestDate.compareTo(a.latestDate),
+        ),
+        Text(
+          'Private on-device summary. Not a diagnosis.\n'
+          '${summary.methodology}',
+          textAlign: TextAlign.center,
+          style: _soft(context),
+        ),
+      ],
     );
-    return symptoms;
   }
 }
 
-String _trendLabel(PeriTrend trend) => switch (trend) {
-  PeriTrend.increasing => 'more symptom burden than the prior 28 days',
-  PeriTrend.easing => 'less symptom burden than the prior 28 days',
-  PeriTrend.steady => 'similar to the prior 28 days',
-  PeriTrend.notEnoughData => 'log 5+ days in each window to compare',
-};
-
-class _Hero extends StatelessWidget {
-  const _Hero();
-
-  static const _radius = BorderRadius.only(
-    topLeft: Radius.circular(29),
-    topRight: Radius.circular(29),
-    bottomRight: Radius.circular(29),
-    bottomLeft: Radius.circular(9),
-  );
+/// A petal per tracked symptom, filled by the share of logged days it was on.
+class _FeltCard extends StatelessWidget {
+  const _FeltCard(this.symptoms, this.loggedDays);
+  final List<_Symptom> symptoms;
+  final int loggedDays;
 
   @override
   Widget build(BuildContext context) {
-    Widget badge(String text) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.card.withValues(alpha: 0.09),
-        border: Border.all(color: AppColors.card.withValues(alpha: 0.12)),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: AppText.sans(9, weight: 750, color: AppColors.card),
-      ),
-    );
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 238),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: AppColors.ink, borderRadius: _radius),
-      child: CustomPaint(
-        painter: const _Orbit(),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              HealthKicker('Past 28 days', color: AppColors.period.tint),
-              const SizedBox(height: 7),
-              HealthDisplay(
-                'Your monthly symptom snapshot',
-                color: AppColors.card,
-              ),
-              const SizedBox(height: 14),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.textScalerOf(context).scale(270),
+    final soft = _soft(context);
+    return DesignCard(
+      title: 'What you felt most',
+      glyph: Glyphs.perimenopause,
+      tone: Tone.body,
+      child: symptoms.isEmpty
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                const Text(
+                  'No tracked midlife symptoms in this window',
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-                child: Text(
+                Text(
+                  'This means none were logged; it does not mean none occurred.',
+                  style: soft,
+                ),
+                Text(
                   'Check in over time to see how often temperature, sleep, '
                   'focus, mood, and body changes appear in your own log.',
-                  style: AppText.sans(12, color: AppColors.card, height: 1.48),
+                  style: soft,
                 ),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  badge('Private on-device summary'),
-                  badge('Not a diagnosis'),
-                ],
-              ),
-            ],
+              ],
+            )
+          : LayoutBuilder(
+              builder: (context, box) {
+                // Three in a row once a fourth would leave one or two alone below.
+                final columns = TypeScale.isLarge(context)
+                    ? 2
+                    : symptoms.length > 4
+                    ? 3
+                    : 4;
+                final width = (box.maxWidth - (columns - 1) * 8) / columns;
+                return Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 16,
+                  children: [
+                    for (final symptom in symptoms)
+                      SizedBox(width: width, child: _petal(context, symptom)),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _petal(BuildContext context, _Symptom symptom) {
+    final tone = Glyphs.moods.containsKey(symptom.name) ? Tone.mood : Tone.body;
+    final soft = Palette.of(context).soft;
+    return MergeSemantics(
+      child: Column(
+        children: [
+          FillPetal(
+            level: math.min(1, symptom.activeDays / math.max(1, loggedDays)),
+            tone: tone,
+            tinted: true,
+            glyph:
+                Glyphs.symptoms[symptom.name] ??
+                Glyphs.moods[symptom.name] ??
+                Glyphs.perimenopause,
+            width: 66,
+            height: 110,
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            symptom.name,
+            textAlign: TextAlign.center,
+            style: TypeScale.label,
+          ),
+          Text(
+            _count(symptom.activeDays, 'day'),
+            textAlign: TextAlign.center,
+            style: TypeScale.label.copyWith(
+              color: Palette.of(context).tone(tone).text,
+            ),
+          ),
+          Text(
+            'Latest ${_short(context, symptom.latestDate)}',
+            textAlign: TextAlign.center,
+            style: TypeScale.caption.copyWith(color: soft),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Two rings and a leaf in the hero's top corner.
-class _Orbit extends CustomPainter {
-  const _Orbit();
+/// The score of the last six windows of 28 days. A tap reads one.
+class _ScoreCard extends StatefulWidget {
+  const _ScoreCard(this.summary, this.windows);
+  final PerimenopauseSummary summary;
+
+  /// The oldest first.
+  final List<PeriWindowSummary> windows;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = AppColors.card.withValues(alpha: 0.13);
-    canvas.drawCircle(Offset(size.width - 51, 48), 92.5, ring);
-    final dashed = Rect.fromCircle(
-      center: Offset(size.width - 44, 50),
-      radius: 55.5,
-    );
-    const dashes = 60;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(
-        dashed,
-        i * 2 * math.pi / dashes,
-        math.pi / dashes,
-        false,
-        ring,
-      );
-    }
-    canvas
-      ..translate(size.width - 42.5, 62)
-      ..rotate(31 * math.pi / 180)
-      ..drawRRect(
-        RRect.fromRectAndCorners(
-          const Rect.fromLTWH(-17.5, -27, 35, 54),
-          topLeft: const Radius.elliptical(35, 54),
-          bottomRight: const Radius.elliptical(35, 54),
-        ),
-        Paint()..color = AppColors.period.tint,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_Orbit oldDelegate) => false;
+  State<_ScoreCard> createState() => _ScoreCardState();
 }
 
-class _Snapshot extends StatelessWidget {
-  const _Snapshot({required this.summary, required this.today});
-  final PerimenopauseSummary summary;
-  final ISODate today;
-
-  void _checkIn(BuildContext context) {
-    // Log opens over the page underneath, once this one has closed.
-    final navigator = Navigator.of(context)..pop();
-    openLog(navigator.context, today);
-  }
+class _ScoreCardState extends State<_ScoreCard> {
+  int? _tapped;
 
   @override
   Widget build(BuildContext context) {
-    final current = summary.current;
+    final soft = _soft(context);
+    final current = widget.summary.current;
     final logged = current.loggedDays;
-    return HealthPanel(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 15,
-          children: [
-            Expanded(
+    final last = widget.windows.length - 1;
+    final selected = _tapped ?? last;
+    final window = widget.windows[selected];
+    return DesignCard(
+      title: 'Symptom score',
+      glyph: Glyphs.graphs,
+      tone: Tone.body,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Semantics(
+            label: '${current.score} out of 100',
+            excludeSemantics: true,
+            child: BigNumber('${current.score}', size: 40, unit: 'of 100'),
+          ),
+          Text(
+            logged == 0
+                ? 'Ready for your first check-in'
+                : current.score == 0
+                ? 'No tracked symptoms on logged days'
+                : 'Your logged pattern is ready',
+            style: TypeScale.heading,
+          ),
+          Text(
+            logged > 0
+                ? 'Calculated across ${_count(logged, 'logged day')} with '
+                      '${current.trackingCoverage}% calendar coverage.'
+                : 'Add symptoms on a few days to create a personal, '
+                      'descriptive baseline.',
+            style: soft,
+          ),
+          Text(switch (widget.summary.trend) {
+            PeriTrend.increasing =>
+              'More symptom burden than the prior 28 days',
+            PeriTrend.easing => 'Less symptom burden than the prior 28 days',
+            PeriTrend.steady => 'Similar to the prior 28 days',
+            PeriTrend.notEnoughData => 'Log 5+ days in each window to compare',
+          }, style: TypeScale.small),
+          const SizedBox(height: 4),
+          PetalChart(
+            tone: Tone.body,
+            fromZero: true,
+            height: 100,
+            selected: selected,
+            onSelect: (index) => setState(() => _tapped = index),
+            petals: [
+              for (final window in widget.windows)
+                ChartPetal(
+                  value: window.score,
+                  // Only the month where large text leaves no room for the day.
+                  label: TypeScale.isLarge(context)
+                      ? DateFormat.MMM(
+                          Localizations.localeOf(context).toString(),
+                        ).format(dateOf(window.end))
+                      : _short(context, window.end),
+                  description:
+                      '28-day window: ${_short(context, window.start)} to '
+                      '${_short(context, window.end)}, ${window.score} burden '
+                      'score',
+                ),
+            ],
+          ),
+          Text(
+            '${_short(context, window.start)} to '
+            '${_short(context, window.end)}: '
+            '${window.loggedDays == 0 ? 'nothing logged' : '${window.score} of 100'}',
+            style: soft,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CyclesCard extends StatelessWidget {
+  const _CyclesCard(this.observations, this.logs, this.starts);
+  final List<PeriObservation> observations;
+  final List<DailyLog> logs;
+  final List<ISODate> starts;
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = _soft(context);
+    final p = Palette.of(context);
+    final draw = observations.any(
+      (item) => _lengthObservations.contains(item.id),
+    );
+    // The same six cycles the engine looks at.
+    final cycles = takeLast(completedCycles(starts.toSet().sorted()), 6);
+    final flow = {
+      for (final log in logs)
+        if (log.flow?.isNotEmpty ?? false) log.date,
+    };
+    final slots = cycles.isEmpty ? 0 : cycles.map((cycle) => cycle.length).max;
+    return DesignCard(
+      title: 'Cycle observations',
+      glyph: Glyphs.drop,
+      tone: Tone.period,
+      trailing: 'Descriptive only',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          if (observations.isEmpty) ...[
+            const Text(
+              'No strong cycle marker yet',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Continue logging dates and flow. A quiet summary is not proof '
+              'that a transition is or is not happening.',
+              style: soft,
+            ),
+          ],
+          for (final observation in observations)
+            MergeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const HealthKicker('Current snapshot'),
-                  const SizedBox(height: 6),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      logged == 0
-                          ? 'Ready for your first check-in'
-                          : current.score == 0
-                          ? 'No tracked symptoms on logged days'
-                          : 'Your logged pattern is ready',
-                      style: healthTitle(25),
+                  Text(observation.title, style: TypeScale.heading),
+                  Text(observation.detail, style: soft),
+                  if (observation.worthDiscussing)
+                    Row(
+                      spacing: 6,
+                      children: [
+                        GlyphIcon(Glyphs.info, size: 16, color: p.ink),
+                        const Flexible(
+                          child: Text(
+                            'Worth discussing',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
                 ],
               ),
             ),
-            Semantics(
-              label: '${current.score} out of 100',
-              excludeSemantics: true,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 72, minHeight: 72),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.line),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${current.score}',
-                      style: healthTitle(29, color: AppColors.ink),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'OF 100',
-                      style: AppText.sans(
-                        8,
-                        weight: 800,
-                        color: AppColors.ink,
-                        tracking: 0.08,
-                      ),
-                    ),
-                  ],
-                ),
+          if (draw)
+            for (final cycle in cycles)
+              HistoryRow(
+                name: _short(context, cycle.start),
+                length: _count(cycle.length, 'day'),
+                slots: slots,
+                days: [
+                  for (var day = 0; day < cycle.length; day++)
+                    flow.contains(addDays(cycle.start, day))
+                        ? const DayMark.period()
+                        : const DayMark.ordinary(),
+                ],
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 13),
-        Text(
-          logged > 0
-              ? 'Calculated across $logged logged ${logged == 1 ? 'day' : 'days'} '
-                    'with ${current.trackingCoverage}% calendar coverage.'
-              : 'Add symptoms on a few days to create a personal, descriptive '
-                    'baseline.',
-          style: healthLede,
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Row(
-            spacing: 7,
-            children: [
-              ExcludeSemantics(
-                child: Text(
-                  '↗',
-                  style: AppText.sans(11, weight: 800, color: AppColors.ink),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _trendLabel(summary.trend),
-                  style: AppText.sans(11, color: AppColors.ink, height: 1.4),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        HealthAction(
-          logged > 0 ? 'Update today’s check-in' : 'Start a check-in',
-          onTap: () => _checkIn(context),
-        ),
-      ],
-    );
-  }
-}
-
-class _SymptomRow extends StatelessWidget {
-  const _SymptomRow({
-    required this.name,
-    required this.detail,
-    required this.last,
-  });
-  final String name;
-  final String detail;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 62),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: HealthColors.line)),
-      ),
-      child: Row(
-        spacing: 10,
-        children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 19,
-              height: 19,
-              margin: const EdgeInsets.only(right: 5),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.mood.fill,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '✓',
-                textScaler: TextScaler.noScaling,
-                style: AppText.sans(
-                  10,
-                  weight: 800,
-                  color: AppColors.mood.onFill,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: AppText.sans(13, weight: 700, color: HealthColors.ink),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  detail,
-                  style: AppText.sans(
-                    10,
-                    color: HealthColors.softInk,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ExcludeSemantics(
-            child: Text('›', style: AppText.sans(19, color: AppColors.soft)),
-          ),
         ],
       ),
-    ),
+    );
+  }
+}
+
+/// A short list, one point per line.
+class _Points extends StatelessWidget {
+  const _Points(this.points);
+  final List<String> points;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 8,
+    children: [
+      for (final point in points)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            const ExcludeSemantics(child: Text('•')),
+            Expanded(child: Text(point)),
+          ],
+        ),
+    ],
   );
 }
 
-class _DomainRow extends StatelessWidget {
-  const _DomainRow(this.label, this.score);
-  final String label;
-  final int score;
+class _QuestionsPage extends StatelessWidget {
+  const _QuestionsPage();
 
   @override
-  Widget build(BuildContext context) {
-    final name = Text(
-      label,
-      style: AppText.sans(11, weight: 700, color: HealthColors.ink),
-    );
-    final percent = Text(
-      '$score%',
-      textAlign: TextAlign.right,
-      style: AppText.sans(10, color: HealthColors.softInk),
-    );
-    final meter = HealthMeter(score / 100);
-    return MergeSemantics(
-      child: hasLargeText(context)
-          ? Column(
-              spacing: 6,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: name),
-                    percent,
-                  ],
-                ),
-                meter,
-              ],
-            )
-          : Row(
-              spacing: 9,
-              children: [
-                Expanded(child: name),
-                Expanded(flex: 2, child: meter),
-                SizedBox(
-                  width: MediaQuery.textScalerOf(context).scale(34),
-                  child: percent,
-                ),
-              ],
+  Widget build(BuildContext context) => SubScreen(
+    title: 'To ask your doctor',
+    wraps: true,
+    children: [
+      for (final relief in perimenopauseRelief)
+        DesignCard(title: relief.title, child: _Points(relief.askAbout)),
+    ],
+  );
+}
+
+class _HelpPage extends StatelessWidget {
+  const _HelpPage();
+
+  @override
+  Widget build(BuildContext context) => SubScreen(
+    title: 'What can help',
+    children: [
+      RowsCard(
+        rows: [
+          for (final relief in perimenopauseRelief)
+            CardRow(
+              key: ValueKey(relief.id),
+              title: relief.title,
+              glyph: Glyphs.article,
+              onTap: () => _push(context, _TopicPage(relief)),
             ),
-    );
-  }
-}
-
-class _Observation extends StatelessWidget {
-  const _Observation(this.observation, {required this.last});
-  final PeriObservation observation;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: BoxDecoration(
-      border: last
-          ? null
-          : Border(bottom: BorderSide(color: HealthColors.line)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              if (observation.worthDiscussing)
-                TextSpan(
-                  text: '•  ',
-                  semanticsLabel: '',
-                  style: TextStyle(color: HealthColors.coral),
-                ),
-              TextSpan(text: observation.title),
-            ],
-          ),
-          style: AppText.sans(13, weight: 700, color: HealthColors.ink),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          observation.detail,
-          style: AppText.sans(11, color: HealthColors.softInk, height: 1.45),
-        ),
-      ],
-    ),
+        ],
+      ),
+    ],
   );
 }
 
-class _ReliefNotebook extends ConsumerStatefulWidget {
-  const _ReliefNotebook();
+class _TopicPage extends ConsumerWidget {
+  const _TopicPage(this.relief);
+  final ReliefOption relief;
 
   @override
-  ConsumerState<_ReliefNotebook> createState() => _ReliefNotebookState();
+  Widget build(BuildContext context, WidgetRef ref) => SubScreen(
+    title: relief.title,
+    wraps: true,
+    children: [
+      DesignCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [Text(relief.intro), _Points(relief.tryNow)],
+        ),
+      ),
+      DesignCard(
+        title: 'Questions for a clinician',
+        child: _Points(relief.askAbout),
+      ),
+      DesignCard(
+        child: LinkRow(
+          'Read public-health guidance',
+          onTap: () =>
+              ref.read(deviceProvider).openLink(Uri.parse(relief.sourceUrl)),
+        ),
+      ),
+    ],
+  );
 }
 
-class _ReliefNotebookState extends ConsumerState<_ReliefNotebook> {
-  String _domain = 'temperature';
+class _GroupsPage extends StatelessWidget {
+  const _GroupsPage(this.domains);
+  final List<PeriDomainScore> domains;
 
   @override
-  Widget build(BuildContext context) {
-    final relief = perimenopauseRelief.firstWhereOrNull(
-      (item) => item.domain == _domain,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const HealthSectionHead('Relief notebook', 'choose a topic', top: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(1, 11, 1, 18),
-          child: Row(
-            spacing: 14,
-            children: [
-              for (final option in perimenopauseRelief)
-                HealthPill(
-                  option.title.split(' & ').first,
-                  selected: _domain == option.domain,
-                  onTap: () => setState(() => _domain = option.domain),
-                ),
-            ],
-          ),
-        ),
-        if (relief != null) _card(relief),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => SubScreen(
+    title: 'Symptom groups',
+    note: 'Share of logged days, last 28 days',
+    wraps: true,
+    children: [
+      RowsCard(
+        rows: [
+          for (final domain in domains)
+            TextRow(title: domain.label, text: '${domain.score}%'),
+        ],
+      ),
+    ],
+  );
+}
 
-  Widget _card(ReliefOption relief) {
-    final body = HealthReliefCard.text;
-    Widget bullets(List<String> items) => Column(
-      spacing: 6,
-      children: [
-        for (final item in items)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: SizedBox(width: 17, child: Text('  •', style: body)),
-              ),
-              Expanded(child: Text(item, style: body)),
-            ],
-          ),
-      ],
-    );
+class _SourcesPage extends ConsumerWidget {
+  const _SourcesPage();
 
-    return HealthReliefCard(
-      children: [
-        Semantics(
-          header: true,
-          child: Text(relief.title, style: HealthReliefCard.heading),
-        ),
-        const SizedBox(height: 6),
-        Text(relief.intro, style: body),
-        const SizedBox(height: 12),
-        bullets(relief.tryNow),
-        const SizedBox(height: 10),
-        HealthDetails(
-          title: 'Questions for a clinician',
-          child: bullets(relief.askAbout),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SourceLink('Read public-health guidance', relief.sourceUrl),
-        ),
-      ],
-    );
-  }
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SubScreen(
+    title: 'Sources',
+    children: [
+      RowsCard(
+        rows: [
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              'Educational content is grounded in current public-health '
+              'guidance.',
+            ),
+          ),
+          for (final source in perimenopauseSources)
+            LinkRow(
+              source.label,
+              onTap: () =>
+                  ref.read(deviceProvider).openLink(Uri.parse(source.url)),
+            ),
+        ],
+      ),
+    ],
+  );
 }
