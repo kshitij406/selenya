@@ -80,7 +80,7 @@ void main() {
       '12',
       'weeks, 2 days',
       'Estimated due date\nJanuary 25',
-      '194 days left',
+      '194 days to your estimated due date',
       'Last-period start: Apr 20 · Provisional until reviewed by your '
           'prenatal-care team',
       week.development,
@@ -119,18 +119,21 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     expect(find.text('weeks, 1 day'), findsOneWidget);
     expect(find.text('First trimester'), findsOneWidget);
-    expect(find.text('279 days left'), findsOneWidget);
+    expect(find.text('279 days to your estimated due date'), findsOneWidget);
   });
 
-  for (final (lmp, weeks, shown) in [
-    ('2025-10-01', '41', 41),
-    ('2025-09-17', '43', 42),
+  for (final (lmp, weeks, shown, past) in [
+    ('2025-10-01', '41', 41, 7),
+    ('2025-09-17', '43', 42, 21),
   ]) {
     testApp('past 40 weeks, at week $weeks', (app) async {
       await _open(app, settings: {..._settings, SK.pregnancyLMP: lmp});
       expect(find.text(weeks), findsOneWidget);
       expect(find.text('Third trimester'), findsOneWidget);
-      expect(find.text('0 days left'), findsOneWidget);
+      expect(
+        find.text('$past days past your estimated due date'),
+        findsOneWidget,
+      );
       expect(find.text('Week $shown'), findsWidgets);
       expect(find.text(pregnancyWeekDetail(shown).focus), findsOneWidget);
       expect(find.text('Return to your current week'), findsNothing);
@@ -154,7 +157,7 @@ void main() {
     await app.start();
     await app.open(Routes.pregnancy);
     expect(find.text('Due January 20'), findsOneWidget);
-    expect(find.text('189 days left'), findsOneWidget);
+    expect(find.text('189 days to your due date'), findsOneWidget);
     expect(
       find.text('Clinician-assigned due date: Jan 20 · Clinician assigned'),
       findsOneWidget,

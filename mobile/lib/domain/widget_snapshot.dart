@@ -87,15 +87,22 @@ CycleWidgetSnapshot pregnancyWidgetSnapshot(
   );
 }
 
+/// [left] and [past] count to and from the due date. One of them is 0 or less.
+String dueDistance(int left, int past, String due) => switch (left) {
+  > 1 => '$left days to $due',
+  1 => '1 day to $due',
+  _ when past <= 0 => 'Today is $due',
+  _ => '$past ${past == 1 ? 'day' : 'days'} past $due',
+};
+
 (String, String) _pregnancyText(PregnancyTimeline pregnancy, int ahead) {
   final day = pregnancy.week * 7 + pregnancy.dayOfWeek + ahead;
-  final left = pregnancy.daysRemaining - ahead;
   final due = pregnancy.dating.provisional
       ? 'your estimated due date'
       : 'your due date';
   return (
     '${day ~/ 7} weeks, ${day % 7} days',
-    '${left < 0 ? 0 : left} days to $due'
+    '${dueDistance(pregnancy.daysRemaining - ahead, day - gestationDays, due)}'
         ' · ${pregnancyDatingStatus(pregnancy.dating)}',
   );
 }

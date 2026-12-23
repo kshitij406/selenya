@@ -38,6 +38,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 18. Reminder time inside quiet hours | The Reminders page says beside it when the reminder really arrives, for every reminder. |
 | 19. Import replaced newer days | Every import and restore first says how many days it adds and replaces, and offers to stop. Nothing is written before the yes. How a day is merged is unchanged and is a question. |
 | 20. Damaged date broke Summary | Import refuses days that do not exist and unusable pregnancy dates. One that is already stored reads as no date and stays stored. |
+| 22. "0 days left" after the due date | Summary, Pregnancy and the widget count the days past it. The pages say when the weeks stop. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the

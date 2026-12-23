@@ -3,9 +3,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart' show Routes;
+import '../../domain/engine/pregnancy.dart';
 import '../../domain/content/pregnancy_guide.dart';
 import '../../domain/dates.dart';
-import '../../domain/widget_snapshot.dart' show pregnancyDatingStatus;
+import '../../domain/widget_snapshot.dart'
+    show dueDistance, pregnancyDatingStatus;
 import '../screens/today_model.dart';
 import 'buttons.dart';
 import 'card.dart';
@@ -122,7 +124,9 @@ List<Widget> pregnancyCards(
       DesignCard(
         child: CardRow(
           title: 'Your pregnancy',
-          text: 'Add or check your pregnancy dating source in You to see pregnancy progress.',
+          text:
+              'Add or check your pregnancy date in You to see your progress. '
+              'Weeks are shown until 21 days after the due date.',
           glyph: Glyphs.pregnancy,
           onTap: onSettings,
         ),
@@ -154,6 +158,7 @@ List<Widget> pregnancyCards(
           ),
           WeekBar(week: pregnancy.week),
           Text(basis, style: soft),
+          if (pregnancy.daysPast > 0) const Text(pastDueDateText),
           ?log,
         ],
       ),
@@ -165,9 +170,7 @@ List<Widget> pregnancyCards(
         child: BigNumber(
           formatShort(pregnancy.estimatedDueDate, locale),
           size: 26,
-          note:
-              '${pregnancy.daysRemaining} days to '
-              '${pregnancy.dating.provisional ? 'your estimated due date' : 'your due date'}',
+          note: dueDateDistance(pregnancy),
         ),
       ),
       today,
@@ -185,6 +188,18 @@ List<Widget> pregnancyCards(
     ),
   ];
 }
+
+/// "12 days to your due date", or "5 days past it".
+String dueDateDistance(PregnancyTimeline pregnancy) {
+  final due = pregnancy.dating.provisional
+      ? 'your estimated due date'
+      : 'your due date';
+  return dueDistance(pregnancy.daysRemaining, pregnancy.daysPast, due);
+}
+
+const pastDueDateText =
+    'Your due date has passed. Ask your midwife or clinic what happens next, '
+    'and contact them about anything that worries you.';
 
 /// Forty weeks as small bars, with a gap between the trimesters.
 class WeekBar extends StatelessWidget {
