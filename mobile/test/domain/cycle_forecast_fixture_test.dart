@@ -4,6 +4,26 @@ import 'package:selenya/domain/engine/cycle_forecast.dart';
 
 import 'fixture_support.dart';
 
+/// Approved difference from the original, which cut a usual cycle to 60 days:
+/// the recorded answer with the real [length], so every coming date moves.
+Object? _notCutTo60(Object? recorded, int length, String today) =>
+    switch (recorded) {
+      final Map map => {
+        for (final MapEntry(:key, :value) in map.entries)
+          key: key == 'averageCycleLength' || key == 'robustCycleLengthDays'
+              ? length
+              : _notCutTo60(value, length, today),
+      },
+      final List list => [
+        for (final item in list) _notCutTo60(item, length, today),
+      ],
+      final String text
+          when RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(text) &&
+              text.compareTo(today) > 0 =>
+        addDays(text, length - 60),
+      _ => recorded,
+    };
+
 void main() {
   for (final c in loadFixtureCases('cycleForecast')) {
     test('${c['name']} seed=${c['seed']}', () {
@@ -24,7 +44,14 @@ void main() {
             bbtShiftDates: (o['bbtShiftDates'] as List?)?.cast<String>(),
           ),
         ).toJson();
-        expectJsonMatches(got, v['out'], path: v['label'] as String);
+        final usual = o['baselineCycleLength'] as num? ?? 0;
+        expectJsonMatches(
+          got,
+          usual > 60 && usual <= 90
+              ? _notCutTo60(v['out'], usual.toInt(), input.today)
+              : v['out'],
+          path: v['label'] as String,
+        );
       }
     });
   }

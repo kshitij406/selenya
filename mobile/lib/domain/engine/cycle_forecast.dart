@@ -273,8 +273,11 @@ CycleForecast buildCycleForecast(
   final baseline = options.baselineCycleLength;
   final num? robustLength = includedCycleLengths.isNotEmpty
       ? _median(includedCycleLengths)
-      : (baseline != null && baseline.isFinite)
-      ? math.min(60, math.max(15, baseline))
+      // A longer gap does not count as one cycle anywhere in the app.
+      : (baseline != null &&
+            baseline.isFinite &&
+            baseline <= maxPlausibleCycleDay)
+      ? math.max(15, baseline)
       : null;
   final num? mad = includedCycleLengths.isNotEmpty && robustLength != null
       ? _median(
