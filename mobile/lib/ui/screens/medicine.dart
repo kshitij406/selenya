@@ -17,6 +17,7 @@ import '../../domain/limits.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../components/dialogs.dart';
+import '../design/grow_route.dart';
 import '../design/info.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
@@ -56,7 +57,7 @@ String _dateText(BuildContext context, ISODate date) =>
 bool _ended(ContraceptionRegimen entry) => entry.endDate?.isNotEmpty ?? false;
 
 void _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(GrowRoute<void>(builder: (_) => page));
 
 /// The Medicine page. The name is the one the router knows.
 class ContraceptionScreen extends ConsumerWidget {
@@ -237,9 +238,7 @@ Future<void> chooseMethod(
 ) async {
   final store = ref.read(storeProvider);
   final method = await Navigator.of(context).push(
-    MaterialPageRoute<String>(
-      builder: (_) => _MethodPage(answer, methods: _answers),
-    ),
+    GrowRoute<String>(builder: (_) => _MethodPage(answer, methods: _answers)),
   );
   if (method == null || !context.mounted) return;
   await trySave(
@@ -517,7 +516,7 @@ class _AddPageState extends ConsumerState<_AddPage> {
 
   Future<void> _pickMethod() async {
     final method = await Navigator.of(context)
-        .push(MaterialPageRoute<String>(builder: (_) => _MethodPage(_method)));
+        .push(GrowRoute<String>(builder: (_) => _MethodPage(_method)));
     if (method == null || method == _method || !mounted) return;
     setState(() => _method = method);
     _renewal.text = '${contraceptionRenewalDays[method] ?? ''}';

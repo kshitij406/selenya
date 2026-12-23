@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../app/reminders.dart';
 import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/engine/reminders.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
@@ -164,11 +165,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
                   ? '${_clock(context, quiet.start)} to ${_clock(context, quiet.end)}'
                   : 'Off',
               glyph: Glyphs.sleep,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const QuietHoursScreen(),
-                ),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(GrowRoute<void>(builder: (_) => const QuietHoursScreen())),
             ),
           ],
         ),

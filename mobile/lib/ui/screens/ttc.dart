@@ -12,6 +12,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/ttc.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/day_strip.dart';
@@ -29,7 +30,7 @@ import 'summary.dart' show summaryProvider;
 const _prenatal = 'Prenatal vitamin';
 
 void _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(GrowRoute<void>(builder: (_) => page));
 
 String _short(BuildContext context, ISODate date) =>
     formatShort(date, Localizations.localeOf(context).toString());

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'grow_route.dart';
 import 'tokens.dart';
 
 /// Makes [child] a button: it shrinks under the finger, shows keyboard focus
@@ -52,6 +53,12 @@ class _TappableState extends State<Tappable> {
     setState(() => _down = down);
   }
 
+  /// What this opens can grow out of it.
+  void _tap() {
+    TapSource.remember(context);
+    widget.onTap?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
@@ -65,14 +72,14 @@ class _TappableState extends State<Tappable> {
       toggled: widget.toggled,
       expanded: widget.expanded,
       hint: widget.hint,
-      onTap: widget.onTap,
+      onTap: widget.onTap == null ? null : _tap,
       excludeSemantics: widget.label != null,
       child: FocusableActionDetector(
         enabled: enabled,
         onShowFocusHighlight: (value) => setState(() => _focused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onTap?.call(),
+            onInvoke: (_) => _tap(),
           ),
         },
         child: GestureDetector(
@@ -81,7 +88,7 @@ class _TappableState extends State<Tappable> {
           onTapDown: enabled ? (_) => _press(true) : null,
           onTapUp: enabled ? (_) => _press(false) : null,
           onTapCancel: enabled ? () => _press(false) : null,
-          onTap: widget.onTap,
+          onTap: widget.onTap == null ? null : _tap,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minWidth: Space.target,

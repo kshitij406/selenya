@@ -45,7 +45,10 @@ void main() {
       // From left to right. The circle of the chosen day lies over the week.
       final numbers = {
         for (var i = 0; i < strip.evaluate().length; i++)
-          ?int.tryParse(app.tester.widget<Text>(strip.at(i)).data ?? ''): app.tester.getCenter(strip.at(i)).dx,
+          ?int.tryParse(app.tester.widget<Text>(strip.at(i)).data ?? ''): app
+              .tester
+              .getCenter(strip.at(i))
+              .dx,
       };
       expect(
         [...numbers.keys]..sort((a, b) => numbers[a]!.compareTo(numbers[b]!)),

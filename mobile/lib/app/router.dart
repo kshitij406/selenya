@@ -42,6 +42,7 @@ import '../ui/screens/ttc.dart';
 import '../ui/screens/update_notice.dart';
 import '../ui/screens/you.dart';
 import '../ui/design/card.dart';
+import '../ui/design/grow_route.dart';
 import '../ui/design/motion.dart';
 import '../ui/design/tokens.dart';
 import 'providers.dart';
@@ -95,7 +96,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(onboarded.dispose);
 
   GoRoute page(String path, Widget Function(GoRouterState state) build) =>
-      GoRoute(path: path, builder: (_, state) => build(state));
+      GoRoute(
+        path: path,
+        pageBuilder: (_, state) => GrowPage(
+          key: state.pageKey,
+          name: state.name ?? state.path,
+          arguments: state.extra,
+          child: build(state),
+        ),
+      );
   StatefulShellBranch tab(
     String path,
     Widget Function(ScrollController) build,
@@ -179,7 +188,7 @@ class _TabsPage extends Page<void> {
 }
 
 class _TabsRoute extends PageRoute<void>
-    with MaterialRouteTransitionMixin<void> {
+    with MaterialRouteTransitionMixin<void>, Grows<void> {
   _TabsRoute(_TabsPage page) : super(settings: page);
 
   @override

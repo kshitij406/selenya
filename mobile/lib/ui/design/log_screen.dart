@@ -169,6 +169,12 @@ class _LogScreenState extends State<LogScreen> {
     super.initState();
     _safetyOpen = widget.openSafety || _opensItself(_draft);
     if (_opensItself(_draft)) _markShown();
+    // Warnings and open questions are never cut off by the lower height.
+    if (_safetyOpen || _triage(_draft).urgency != SafetyUrgency.none) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) SheetRoute.raise(context);
+      });
+    }
   }
 
   bool _opensItself(DailyLog log) =>
@@ -240,6 +246,7 @@ class _LogScreenState extends State<LogScreen> {
   /// Brings a result or the questions into view at once, without motion.
   void _showTop() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    SheetRoute.raise(context);
     _unlock?.cancel();
     setState(() => _safetyLocked = true);
     _unlock = Timer(const Duration(milliseconds: 600), () {
@@ -314,6 +321,7 @@ class _LogScreenState extends State<LogScreen> {
             asks: _unsaved,
             child: _header(),
           ),
+          headerTop: Space.s16 - SheetHandle.barHeight(context),
           scroll: _scroll,
           children: [
             // An answer without a rule still gets a reply, so that silence

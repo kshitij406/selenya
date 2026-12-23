@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/ui/screens/log.dart';
 import 'package:selenya/app/providers.dart';
 import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/content/tracker_catalog.dart';
@@ -450,7 +451,14 @@ void main() {
     expect(find.textContaining('Viewing Alex cycle'), findsOneWidget);
     expect(find.text('Log period'), findsNothing);
     await app.tap(find.bySemanticsLabel('See today’s log'));
-    expect(find.textContaining('read-only'), findsOneWidget);
+    // Summary, which says so too, is still behind it.
+    expect(
+      find.descendant(
+        of: find.byType(LogPage),
+        matching: find.textContaining('read-only'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Heavy'), findsNothing);
     expect(find.text('Save'), findsNothing);
   });

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_facts.dart';
 import '../../app/providers.dart';
+import '../design/grow_route.dart';
 import '../design/info.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
@@ -37,9 +38,8 @@ class AboutScreen extends ConsumerWidget {
               title: 'Contact',
               text: 'Report a problem or get in touch',
               glyph: Glyphs.help,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ContactScreen()),
-              ),
+              onTap: () => Navigator.of(context)
+                  .push(GrowRoute<void>(builder: (_) => const ContactScreen())),
             ),
             CardRow(
               title: 'Home-screen widget',

@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/engine/patterns.dart';
+import '../design/grow_route.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
@@ -15,7 +16,7 @@ String confidenceText(PatternConfidence confidence) => switch (confidence) {
 
 void openPattern(BuildContext context, PatternInsight pattern) =>
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => PatternScreen(pattern)));
+        .push(GrowRoute<void>(builder: (_) => PatternScreen(pattern)));
 
 class PatternRow extends StatelessWidget {
   const PatternRow(this.pattern, {super.key});

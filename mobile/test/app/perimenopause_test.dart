@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show Brightness, Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:selenya/ui/screens/log.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/content/perimenopause_relief.dart';
 import 'package:selenya/domain/daily_log.dart';
@@ -119,7 +120,7 @@ void main() {
     await app.open(Routes.perimenopause);
     await app.tap(find.text('Start a check-in'));
     expect(find.byType(PerimenopauseScreen), findsNothing);
-    expect(find.textContaining('July 15'), findsOneWidget);
+    expect(find.textContaining('July 15').hitTestable(), findsOneWidget);
 
     await app.tap(find.text('All symptoms'));
     await app.tap(find.text('Insomnia').first);
@@ -135,7 +136,8 @@ void main() {
     await app.start();
     await app.open(Routes.perimenopause);
     await app.tap(find.text('Start a check-in'));
-    expect(find.text('Wednesday, July 15'), findsOneWidget);
+    expect(find.text('Wednesday, July 15').last, findsOneWidget);
+    expect(find.byType(LogPage), findsOneWidget);
     expect(find.text('Save'), findsNothing);
   });
 

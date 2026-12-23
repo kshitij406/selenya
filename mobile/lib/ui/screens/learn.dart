@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../domain/content/articles.dart';
 import '../../domain/setting_keys.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
@@ -178,9 +179,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     onTap: () => _openList(category),
   );
 
-  void _openList(String? category) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => _ArticleList(category: category)),
-  );
+  void _openList(String? category) => Navigator.of(context)
+      .push(GrowRoute<void>(builder: (_) => _ArticleList(category: category)));
 }
 
 /// The articles of one topic, or the saved ones when [category] is null.

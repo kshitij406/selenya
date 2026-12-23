@@ -16,6 +16,7 @@ import '../../domain/engine/perimenopause.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/js_math.dart';
 import '../../domain/taxonomy.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
@@ -34,7 +35,7 @@ typedef _Symptom = ({String name, int activeDays, ISODate latestDate});
 const _lengthObservations = {'cycle-variation', 'cycle-lengths', 'long-gap'};
 
 void _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(GrowRoute<void>(builder: (_) => page));
 
 String _short(BuildContext context, ISODate date) =>
     formatShort(date, Localizations.localeOf(context).toString());

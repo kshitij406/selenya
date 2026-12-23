@@ -61,4 +61,42 @@ void main() {
       await app.settle();
     });
   }
+
+  testApp('growing', (app) async {
+    if (_folder.isEmpty) return;
+    recordHaptics(app.tester);
+    await app.seed(settings: onboarded, logs: periodLogs);
+    await app.start();
+    Future<void> frames(String name) async {
+      for (var i = 0; i < 9; i++) {
+        final view = app.tester.binding.renderViews.first;
+        final image = await (view.debugLayer! as OffsetLayer).toImage(
+          view.paintBounds,
+          pixelRatio: 0.7,
+        );
+        await expectLater(image, matchesGoldenFile('$_folder/$name-$i.png'));
+        image.dispose();
+        await app.tester.pump(const Duration(milliseconds: 45));
+      }
+      await app.settle();
+    }
+
+    await app.tester.tap(find.bySemanticsLabel('Log today'));
+    await app.tester.pump();
+    await app.tester.pump(const Duration(milliseconds: 10));
+    await frames('a-sheet');
+    await app.tester.tap(find.bySemanticsLabel('Close').last);
+    await app.tester.pump();
+    await frames('b-sheet-close');
+    final row = find.textContaining('Period estimate');
+    await app.tester.ensureVisible(row);
+    await app.tester.pump();
+    await app.tester.tap(row);
+    await app.tester.pump();
+    await app.tester.pump(const Duration(milliseconds: 10));
+    await frames('c-card');
+    await app.tester.tap(find.bySemanticsLabel('Back'));
+    await app.tester.pump();
+    await frames('d-card-back');
+  });
 }

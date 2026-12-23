@@ -14,6 +14,7 @@ import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/safety.dart';
 import '../components/dialogs.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
@@ -54,7 +55,7 @@ String _count(int number, String one) =>
     '$number ${number == 1 ? one : '${one}s'}';
 
 void _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(GrowRoute<void>(builder: (_) => page));
 
 enum _View { week, checklist, questions }
 

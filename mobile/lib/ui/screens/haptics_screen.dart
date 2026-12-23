@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../domain/setting_keys.dart';
 import '../components/dialogs.dart';
+import '../design/grow_route.dart';
 import '../design/glyphs.dart';
 import '../design/card.dart';
 import '../design/haptics.dart';
@@ -55,9 +56,9 @@ class HapticsScreen extends ConsumerWidget {
                 title: 'Feel lab',
                 text: 'Only in test builds',
                 glyph: Glyphs.edit,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const FeelLab()),
-                ),
+                onTap: () =>
+                    Navigator.of(context)
+                        .push(GrowRoute<void>(builder: (_) => const FeelLab())),
               ),
             ],
           ),

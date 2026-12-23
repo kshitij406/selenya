@@ -27,6 +27,7 @@ Future<void> openLog(
   bool safety = false,
 }) => Navigator.of(context, rootNavigator: true).push(
   SheetRoute<void>(
+    full: safety,
     builder: (_) => LogPage(date: date, openSafety: safety),
   ),
 );

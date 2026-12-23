@@ -17,6 +17,7 @@ class DesignPage extends StatelessWidget {
     required this.children,
     this.plain = false,
     this.header,
+    this.headerTop = Space.s16,
     this.scroll,
     this.bottom,
     this.smallTitle,
@@ -26,6 +27,9 @@ class DesignPage extends StatelessWidget {
 
   /// Stays at the top while the cards scroll under it.
   final Widget? header;
+
+  /// The space above [header].
+  final double headerTop;
   final ScrollController? scroll;
 
   /// Stays below the cards, such as the main button of a step.
@@ -48,7 +52,7 @@ class DesignPage extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 Space.side + insets.left,
-                Space.s16 + insets.top,
+                headerTop + insets.top,
                 Space.side + insets.right,
                 0,
               ),

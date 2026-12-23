@@ -18,6 +18,7 @@ import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../../services/report_document.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
@@ -173,7 +174,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       onTap: _full
           ? null
           : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              GrowRoute<void>(
                 builder: (_) => _DatesPage(
                   today: today,
                   preset: _preset,

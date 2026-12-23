@@ -16,6 +16,7 @@ import '../../domain/engine/forecast.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/secure_vault.dart';
 import '../components/dialogs.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
@@ -162,7 +163,7 @@ String _sharedSummary(AssistantConsent consent) {
 
 /// Gives back what the page has to say once it is closed.
 Future<String?> _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(MaterialPageRoute<String>(builder: (_) => page));
+    Navigator.of(context).push(GrowRoute<String>(builder: (_) => page));
 
 /// The chat, or what the assistant is until there is a key to chat with.
 class AssistantScreen extends ConsumerStatefulWidget {

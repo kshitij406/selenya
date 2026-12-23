@@ -10,6 +10,7 @@ import '../../domain/engine/cycle.dart' show addDays;
 import '../../domain/health_profile.dart';
 import '../../domain/limits.dart';
 import '../../domain/setting_keys.dart';
+import '../design/grow_route.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/chip_flow.dart';
@@ -395,7 +396,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
   Future<void> _ask(
     Widget Function(HealthProfile profile, ValueChanged<JsonMap> save) build,
   ) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    GrowRoute<void>(
       builder: (_) => Consumer(
         builder: (context, ref, _) {
           final profile = ref.watch(profileProvider).value;
@@ -488,7 +489,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
     String? note,
     String? unit,
   }) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    GrowRoute<void>(
       builder: (_) => _WheelPage(
         title: title,
         note: note,

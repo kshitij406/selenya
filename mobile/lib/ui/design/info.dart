@@ -1,8 +1,12 @@
 // The small info button, and the sheet that grows from it.
+import 'dart:math' as math;
+
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'buttons.dart';
 import 'glyphs.dart';
+import 'haptics.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -89,45 +93,48 @@ class _InfoRoute extends PopupRoute<void> {
           Space.s8,
           insets.bottom + Space.s8,
         ),
-        child: Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          label: info.title,
-          child: Material(
-            color: p.card,
-            borderRadius: BorderRadius.circular(Corner.card),
-            clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(Space.s24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Space.s12,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(info.title, style: TypeScale.section),
-                  ),
-                  for (final part in info.text.split('\n\n'))
-                    Text(part, style: TypeScale.body),
-                  for (final point in info.points)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Space.s8,
-                      children: [
-                        const ExcludeSemantics(child: Text('•')),
-                        Expanded(child: Text(point)),
-                      ],
+        child: PullDown(
+          onClose: () => Navigator.of(context).maybePop(),
+          child: Semantics(
+            scopesRoute: true,
+            explicitChildNodes: true,
+            label: info.title,
+            child: Material(
+              color: p.card,
+              borderRadius: BorderRadius.circular(Corner.card),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(Space.s24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.s12,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(info.title, style: TypeScale.section),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s4),
-                    child: PillButton(
-                      'Close',
-                      look: ButtonLook.plain,
-                      onTap: () => Navigator.of(context).pop(),
+                    for (final part in info.text.split('\n\n'))
+                      Text(part, style: TypeScale.body),
+                    for (final point in info.points)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.s8,
+                        children: [
+                          const ExcludeSemantics(child: Text('•')),
+                          Expanded(child: Text(point)),
+                        ],
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s4),
+                      child: PillButton(
+                        'Close',
+                        look: ButtonLook.plain,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -164,4 +171,62 @@ class _InfoRoute extends PopupRoute<void> {
       child: fade,
     );
   }
+}
+
+/// Follows a finger down and closes with a flick or halfway. Otherwise it goes
+/// back up. Every sheet also has a button that closes it.
+class PullDown extends StatefulWidget {
+  const PullDown({super.key, required this.onClose, required this.child});
+  final VoidCallback onClose;
+  final Widget child;
+  @override
+  State<PullDown> createState() => _PullDownState();
+}
+
+class _PullDownState extends State<PullDown>
+    with SingleTickerProviderStateMixin {
+  /// How far down it is, in points.
+  late final _down = AnimationController.unbounded(vsync: this);
+
+  void _end(double speed) {
+    final height = context.size!.height;
+    if (speed > 600 || (speed > -200 && _down.value > height / 2)) {
+      return widget.onClose();
+    }
+    _down
+        .animateWith(
+          SpringSimulation(
+            Motion.standard.description,
+            _down.value,
+            0,
+            speed,
+            snapToEnd: true,
+          ),
+        )
+        .whenComplete(() {
+          if (mounted) Haptics.soft(context);
+        });
+  }
+
+  @override
+  void dispose() {
+    _down.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    excludeFromSemantics: true,
+    onVerticalDragStart: (_) => _down.stop(),
+    onVerticalDragUpdate: (details) =>
+        _down.value = math.max(0, _down.value + details.primaryDelta!),
+    onVerticalDragEnd: (details) => _end(details.primaryVelocity ?? 0),
+    onVerticalDragCancel: () => _end(0),
+    child: AnimatedBuilder(
+      animation: _down,
+      builder: (context, child) =>
+          Transform.translate(offset: Offset(0, _down.value), child: child),
+      child: widget.child,
+    ),
+  );
 }

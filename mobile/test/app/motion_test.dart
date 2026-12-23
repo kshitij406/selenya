@@ -24,6 +24,7 @@ void main() {
     await app.openLog();
     await app.tap(find.text('Medium').first);
     const question = 'Close without saving?';
+    final top = app.tester.getTopLeft(find.byType(LogScreen)).dy;
 
     await app.tap(find.bySemanticsLabel('Close'));
     expect(find.text(question), findsOneWidget);
@@ -40,7 +41,7 @@ void main() {
     await app.settle();
     expect(find.text(question), findsOneWidget);
     // The page is back in its place behind the question.
-    expect(app.tester.getTopLeft(find.byType(LogScreen)).dy, 0);
+    expect(app.tester.getTopLeft(find.byType(LogScreen)).dy, closeTo(top, 1));
     await app.tap(find.text('Close without saving'));
     await app.settle();
     expect(find.byType(LogScreen), findsNothing);
@@ -52,11 +53,12 @@ void main() {
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
     await app.openLog();
+    final top = app.tester.getTopLeft(find.byType(LogScreen)).dy;
     // A little is not enough.
     await app.tester.drag(find.text('Today'), const Offset(0, 90));
     await app.settle();
     await app.settle();
-    expect(app.tester.getTopLeft(find.byType(LogScreen)).dy, 0);
+    expect(app.tester.getTopLeft(find.byType(LogScreen)).dy, closeTo(top, 1));
     await app.tester.drag(find.text('Today'), const Offset(0, 500));
     await app.settle();
     await app.settle();
