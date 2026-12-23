@@ -6,6 +6,7 @@ import 'package:collection/collection.dart';
 
 import 'daily_log.dart';
 import 'engine/cycle.dart';
+import 'taxonomy.dart';
 import 'js_math.dart';
 
 class AssistantConsent {
@@ -124,12 +125,15 @@ JsonMap buildApprovedAssistantContext(
       'symptoms': _recent(
         logs,
         30,
-        (log) => any(log.symptoms) || any(log.moods) || any(log.events),
+        (log) =>
+            any(log.symptoms) ||
+            any(log.moods) ||
+            _events(log, _careEvents) != null,
         (log) => {
           'date': log.date,
           'symptoms': log.symptoms,
           'moods': log.moods,
-          'events': log.events,
+          'events': _events(log, _careEvents),
         },
       ),
     if (consent.fertility)
@@ -148,6 +152,7 @@ JsonMap buildApprovedAssistantContext(
               log.bbt != null ||
               log.opk != null ||
               log.discharge != null ||
+              _events(log, _contraceptionEvents) != null ||
               _sex(log).isNotEmpty,
           (log) => {
             'date': log.date,
@@ -155,6 +160,7 @@ JsonMap buildApprovedAssistantContext(
             'ovulationTest': log.opk,
             'discharge': log.discharge,
             'intimacy': _sex(log).isEmpty ? null : _sex(log),
+            'contraception': _events(log, _contraceptionEvents),
           },
         ),
       },
@@ -172,6 +178,20 @@ JsonMap buildApprovedAssistantContext(
         },
       ),
   };
+}
+
+/// What the tick for symptoms says it sends besides them. Appointments and the
+/// prenatal vitamin are in no category, so they are never sent.
+final _careEvents = {..._itemsOf('sleep'), ..._itemsOf('care')}
+  ..removeAll(const {'Medical appointment', 'Prenatal vitamin'});
+final _contraceptionEvents = _itemsOf('contraception');
+
+Set<String> _itemsOf(String group) =>
+    trackerGroups.firstWhere((item) => item.id == group).items.toSet();
+
+List<String>? _events(DailyLog log, Set<String> allowed) {
+  final events = [...?log.events?.where(allowed.contains)];
+  return events.isEmpty ? null : events;
 }
 
 /// Only what says something about fertility. Never drive or other choices.

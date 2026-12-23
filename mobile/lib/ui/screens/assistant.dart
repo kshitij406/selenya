@@ -88,14 +88,13 @@ const _categories = [
   (
     key: 'symptoms',
     title: 'Symptoms and mood',
-    detail: 'Up to 30 recent logged days',
+    detail: 'Also sleep, medicine and other relief, from up to 30 recent days',
     glyph: Glyphs.cramps,
   ),
   (
     key: 'fertility',
     title: 'Fertility and intimacy',
-    detail:
-        'Temperature, tests, discharge, sex and pregnancy timing · Sensitive',
+    detail: 'Temperature, tests, discharge, sex, contraception and pregnancy timing · Sensitive',
     glyph: Glyphs.fertile,
   ),
   (

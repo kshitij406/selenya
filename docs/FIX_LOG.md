@@ -31,6 +31,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 15. Recent birth or positive test | All estimates pause, with the reason on Summary and Trying. A negative test or three later periods end it. |
 | 5. A day apart starts a "new period" | One or two days without an entry no longer split a period. Light bleeding within 14 days after a period start does not begin a new cycle. Heavier bleeding does, and so does a start marked by Apple Health. |
 | 6. A pregnancy or a break counted as one long cycle | Averages, range, regularity and trends leave out gaps under 15 and over 90 days, on every page and in the reports. The reports say how many were left out and how long the longest was. |
+| 16. Assistant got data without a tick | Symptoms take only sleep, medicine and relief along. Contraception goes with the fertility tick. Appointments and the prenatal vitamin are never sent. Hidden estimates are not sent (since the shared forecast). The page says what each tick sends. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the

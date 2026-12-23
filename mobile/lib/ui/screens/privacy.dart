@@ -287,8 +287,8 @@ String _whatIsSent(String provider, AssistantConsent consent) {
   };
   final ticked = [
     if (consent.cycle) 'cycle dates and estimates',
-    if (consent.symptoms) 'symptoms and moods',
-    if (consent.fertility) 'fertility and pregnancy records',
+    if (consent.symptoms) 'symptoms, moods, sleep and medicine',
+    if (consent.fertility) 'fertility, contraception and pregnancy records',
     if (consent.notes) 'notes',
   ];
   return 'Each question you send goes to $to. Your key and the recent chat go with it. '
