@@ -1,97 +1,90 @@
-# Selenya
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/selenya-wordmark-dark.svg">
+    <img src="docs/logo/selenya-wordmark-light.svg" alt="Selenya" width="294">
+  </picture>
+</h1>
 
 > A fork of [Blueturboguy07/lunara](https://github.com/Blueturboguy07/lunara),
 > published under the same AGPL-3.0 licence. See the commit history and
 > [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 **An open-source, local-first cycle, fertility, pregnancy and perimenopause
-companion.** Core tracking works without an account or a Selenya-hosted user
-database. Backup, reminders by email and the AI assistant send data only after
-you turn them on.
+companion.** No account and no server that collects your data. What you log stays
+encrypted on your device unless you share it or use the optional AI assistant.
 
-> **Work in progress.** Selenya is not on the App Store, and there is no
-> installer. You build it from this repository. Do not rely on it as your only
-> record of your health data.
+> **Work in progress.** Selenya is not on the App Store, and on Google Play only
+> in closed testing. Do not rely on it as your only record of your health data.
+
+> **Moving to Flutter.** The app in `mobile/` replaces the React and Capacitor app
+> in `app/`, which stays as the reference until the move is finished.
 
 Selenya is an open-source alternative to Flo®. It is not affiliated with,
 endorsed by, or connected to Flo Health Inc.
 
 ## Setup
 
-You need [Git](https://git-scm.com/downloads), [Node.js LTS](https://nodejs.org/en/download)
-and pnpm (`npm install -g pnpm`).
+You need [Git](https://git-scm.com/downloads) and
+[Flutter](https://docs.flutter.dev/get-started/install) 3.50. Android also needs
+Android Studio for its SDK.
 
 ```sh
 git clone https://github.com/kshitij406/selenya.git
-cd selenya
-pnpm install
-pnpm dev        # run the app in a browser
+cd selenya/mobile
+flutter pub get
+flutter run        # on a connected phone or an emulator
 ```
 
-The browser build keeps your data on the device but has no widgets,
-notifications or Health import.
-
-To run on a phone, build the native bundle and open the platform project. Re-run
-`native:sync` after every code change, because the native shells load a copied
-bundle.
-
-```sh
-pnpm --filter @selenya/app native:sync     # type-check, build, copy into iOS and Android
-pnpm --filter @selenya/app native:ios      # opens Xcode (macOS only)
-pnpm --filter @selenya/app native:android  # opens Android Studio
-```
-
-| Phone | Computer | Tool |
+| Phone | Computer | How |
 |---|---|---|
-| iPhone | Mac | Xcode (a free Apple ID works, the app expires after 7 days) |
-| Android | Mac or Windows | Android Studio, with USB debugging on |
-| iPhone | Windows | not possible, Apple only allows iOS builds on macOS |
+| Android | Windows, Mac or Linux | `flutter run`, with USB debugging on |
+| iPhone | Mac | `flutter run`, after picking your Apple ID in Xcode |
+| iPhone | Windows | Install the unsigned app from the *iPhone build* workflow with Sideloadly. A free Apple ID works, but the app expires after 7 days |
 
-In Xcode, pick your Apple ID under *Signing & Capabilities*. If the bundle
-identifier is unavailable, change it to one unique to you.
+The unsigned iPhone app has no widget and no Apple Health import.
+
+### Release build for Google Play
+
+Put `key.properties` and the upload keystore it names in `mobile/android/`. Git
+ignores both. Then run `flutter build appbundle` in `mobile/`. Without the key the
+build stops, so a bundle can never carry the wrong signature.
 
 ## Tests
 
 ```sh
-pnpm test    # unit tests
-pnpm build   # type-check and web build
+bash mobile/tool/check.sh    # format, analysis and all tests
 ```
 
-The cycle engine has a seeded fuzz audit (`app/src/engine/estimateAudit.test.ts`)
-that must stay at zero violations. Run `pnpm test` before touching any
-prediction math.
+GitHub runs the same checks on every push. The prediction engine is compared with
+recorded results of the original, including its seeded fuzz audit. The original
+app and the Workers use pnpm: `pnpm install`, then `pnpm test`.
 
 ## Structure
 
-- `app/`: React/Vite app plus the Capacitor iOS and Android projects
-- `workers/backup/`: zero-knowledge backup relay (Cloudflare Worker + R2)
-- `workers/reminders/`: opt-in generic email reminders (no health terms, ever)
-- `workers/oauth-callback/`: OAuth redirect and app-link association files
+- `mobile/`: the Flutter app for Android and iPhone
+- `app/`: the original React and Capacitor app, for reference
+- `workers/`: Cloudflare Workers of the original app. `backup` still serves
+  restoring and deleting cloud backups
 - `docs/ARCHITECTURE.md`: how it fits together
 - `docs/HEALTH_SOURCES.md`: medical sources and prediction reasoning
 - `TODO.md`: known gaps
 
 ## Privacy and security
 
-- **Encrypted at rest.** Every record is AES-256-GCM encrypted before it is
-  written to the local database, so a raw database dump or device backup shows
-  ciphertext.
-- **Where the key lives.** On iOS and Android it is in the Keychain or Keystore,
-  never in the database or an export. The browser build keeps it in local
-  storage, which only defends against casual inspection.
-- **PIN lock** has brute-force backoff: 30 seconds after 5 failures, doubling up
-  to 5 minutes.
-- **Your data, your copy.** Settings can export a plain or passphrase-encrypted
-  JSON file and import either. No account or network needed.
-- **Backup** stores only a client-encrypted blob. Lose the recovery code and the
-  backup is unrecoverable.
-- **The AI assistant is optional and bring-your-own-key** (Anthropic, OpenAI or
-  OpenRouter free-tier models only). Selenya ships no shared key. Keys live in
-  the Keychain or Keystore, never in the database or a backup. Only the
-  categories you tick for a message are sent. For a personal build you can copy
-  `app/.env.example` to `app/.env.local` (gitignored) to prefill an OpenRouter
-  key. Never do that for a build you give to anyone else.
-- Health import is iOS only (Apple Health). Android has no Health Connect.
+- **Encrypted at rest.** Every record is encrypted with AES-256-GCM. The key is
+  protected by the Android Keystore or the iOS Keychain and is never in an export.
+- **Outside the encrypted database:** the short summary on the Android widget and
+  the neutral text of reminders.
+- **PIN lock** with waiting times: 30 seconds after 5 wrong PINs, doubling up to 5
+  minutes. A fingerprint or face can unlock the app too.
+- **Your data, your copy.** Settings exports a plain or passphrase-protected file
+  and imports either.
+- **Cloud backups** from the original app can be restored or deleted. This app does
+  not make new ones.
+- **The AI assistant is optional** and needs your own key for Anthropic, OpenAI or
+  OpenRouter (free models only). Only the categories you tick for a message are
+  sent.
+- **No health import on Android.** Selenya does not use Health Connect.
 
 See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 

@@ -1,0 +1,890 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/device_facts.dart';
+import '../../app/providers.dart';
+import '../../data/assistant_client.dart';
+import '../../domain/assistant_context.dart';
+import '../../domain/assistant_models.dart';
+import '../../domain/assistant_safety.dart';
+import '../../domain/daily_log.dart';
+import '../../domain/setting_keys.dart';
+import '../../services/secure_vault.dart';
+import '../components/dialogs.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/fields.dart';
+import '../design/glyphs.dart';
+import '../design/loading.dart';
+import '../design/rows.dart';
+import '../design/tokens.dart';
+import 'page_actions.dart';
+
+typedef _Provider = ({
+  String name,
+  String detail,
+  String keyName,
+  String keyPrefix,
+  String keyLabel,
+  String keyHint,
+  String? keyHelp,
+  String wrongKey,
+  String missingKey,
+  String removed,
+});
+
+const Map<String, _Provider> _providers = {
+  'anthropic': (
+    name: 'Anthropic',
+    detail: 'Cloud · your key',
+    keyName: SecureSecretKeys.anthropicApiKey,
+    keyPrefix: 'sk-ant-',
+    keyLabel: 'Anthropic API key',
+    keyHint: 'sk-ant-api…',
+    keyHelp: 'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.',
+    wrongKey: 'Anthropic API keys start with sk-ant-.',
+    missingKey: 'Add an Anthropic API key, or choose another provider.',
+    removed: 'Anthropic credential removed from this device. Revoke it in the Anthropic console to invalidate it everywhere.',
+  ),
+  'openai': (
+    name: 'OpenAI',
+    detail: 'Cloud · your key',
+    keyName: SecureSecretKeys.openAiApiKey,
+    keyPrefix: 'sk-',
+    keyLabel: 'OpenAI project API key',
+    keyHint: 'sk-proj-…',
+    keyHelp: null,
+    wrongKey: 'That does not look like an OpenAI API key.',
+    missingKey: 'Add an OpenAI project key, or choose another provider.',
+    removed: 'OpenAI key removed from secure storage.',
+  ),
+  'openrouter': (
+    name: 'OpenRouter',
+    detail: 'Many models · your key',
+    keyName: SecureSecretKeys.openRouterApiKey,
+    keyPrefix: 'sk-or-',
+    keyLabel: 'OpenRouter API key',
+    keyHint: 'sk-or-v1-…',
+    keyHelp: 'Get a key at openrouter.ai/keys. Only free-tier models are offered here, so this never bills your OpenRouter account.',
+    wrongKey:
+        'That does not look like an OpenRouter API key (expected sk-or-…).',
+    missingKey: 'Add an OpenRouter API key, or choose another provider.',
+    removed: 'OpenRouter key removed from secure storage.',
+  ),
+};
+
+const _categories = [
+  (
+    key: 'cycle',
+    title: 'Cycle summary',
+    detail: 'Period start dates and the current estimate',
+    glyph: Glyphs.cycles,
+  ),
+  (
+    key: 'symptoms',
+    title: 'Symptoms and mood',
+    detail: 'Up to 30 recent logged days',
+    glyph: Glyphs.cramps,
+  ),
+  (
+    key: 'fertility',
+    title: 'Fertility and intimacy',
+    detail:
+        'Temperature, tests, discharge, sex and pregnancy timing · Sensitive',
+    glyph: Glyphs.fertile,
+  ),
+  (
+    key: 'notes',
+    title: 'Private notes',
+    detail: 'Up to 12 recent notes · Sensitive',
+    glyph: Glyphs.edit,
+  ),
+];
+
+const _starters = [
+  'What can change cycle length?',
+  'Help me prepare questions for my doctor.',
+  'Explain my fertile-window estimate.',
+];
+
+const _disclaimer =
+    'Educational support only · not diagnosis or emergency care';
+const _loadFailure = 'Could not load AI settings.';
+
+typedef _Connection = ({String provider, String model, String? key});
+
+/// A saved model that is no longer offered falls back to the default.
+String _offeredModel(String provider, String model) {
+  final offered = switch (provider) {
+    'anthropic' => anthropicModels,
+    'openrouter' => openRouterFreeModels,
+    _ => null,
+  };
+  if (model.isEmpty) return defaultModelFor(provider);
+  return offered == null || offered.any((item) => item.id == model)
+      ? model
+      : defaultModelFor(provider);
+}
+
+Future<String?> _savedKey(SecureVault vault, String provider) async {
+  final key = await vault.read(_providers[provider]!.keyName);
+  return key == null || key.isEmpty ? null : key;
+}
+
+Future<_Connection> _readConnection(WidgetRef ref) async {
+  final store = ref.read(storeProvider);
+  final vault = ref.read(vaultProvider);
+  final settings = await store.settings();
+  final saved = settings[SK.aiProvider];
+  final provider = _providers.containsKey(saved) ? saved! : 'anthropic';
+  // Early versions kept the OpenAI key in the database.
+  if (settings[SK.aiKey] case final legacy? when legacy.isNotEmpty) {
+    await vault.write(SecureSecretKeys.openAiApiKey, legacy);
+    await store.removeSetting(SK.aiKey);
+  }
+  return (
+    provider: provider,
+    model: _offeredModel(provider, settings[SK.aiModel] ?? ''),
+    key: await _savedKey(vault, provider),
+  );
+}
+
+String _sharedSummary(AssistantConsent consent) {
+  final shared = consent.toJson().values.where((on) => on).length;
+  return shared == 0
+      ? 'Nothing shared'
+      : '$shared categor${shared == 1 ? 'y' : 'ies'} selected';
+}
+
+/// Gives back what the page has to say once it is closed.
+Future<String?> _push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<String>(builder: (_) => page));
+
+/// The chat, or what the assistant is until there is a key to chat with.
+class AssistantScreen extends ConsumerStatefulWidget {
+  const AssistantScreen({super.key});
+  @override
+  ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
+}
+
+class _AssistantScreenState extends ConsumerState<AssistantScreen> {
+  final _message = TextEditingController();
+  final _scroll = ScrollController();
+
+  _Connection? _connection;
+  AssistantConsent _consent = AssistantConsent.none;
+  List<ChatMessage> _messages = const [];
+  bool _loading = true;
+
+  /// A question is on its way.
+  bool _busy = false;
+
+  /// Another page may have changed the connection, so nothing is sent yet.
+  bool _away = false;
+
+  /// A safety message is on the page, which then stays plain.
+  bool _urgent = false;
+  String? _error;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _message.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final connection = await _readConnection(ref);
+      final settings = await ref.read(storeProvider).settings();
+      if (!mounted) return;
+      setState(() {
+        _connection = connection;
+        _consent = parseAssistantConsent(settings[SK.aiConsent]);
+        _loading = false;
+        _away = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _connection = null;
+        _error = _loadFailure;
+        _loading = false;
+        _away = false;
+      });
+    }
+  }
+
+  Future<void> _open(Widget page) async {
+    setState(() => _away = true);
+    final said = await _push(context, page);
+    if (!mounted) return;
+    setState(() {
+      _error = null;
+      _notice = said;
+    });
+    await _load();
+  }
+
+  /// Only the ticked categories. Read from the store at the moment of sending.
+  Future<JsonMap> _approvedContext() async {
+    final store = ref.read(storeProvider);
+    final settings = await store.settings();
+    final consent = parseAssistantConsent(settings[SK.aiConsent]);
+    if (!consent.any) return const {};
+    final logs = await store.dailyLogs();
+    final length = num.tryParse(settings[SK.cycleLength] ?? '');
+    return buildApprovedAssistantContext(
+      AssistantContextSource(
+        logs: logs,
+        periodStarts: periodStartsFromLogs(logs),
+        ovulations: ovulationsFromLogs(logs),
+        goal: settings[SK.goal] ?? 'cycle',
+        today: ref.read(todayProvider),
+        pregnancyLMP: settings[SK.pregnancyLMP],
+        baselineCycleLength: length == 0 ? null : length,
+      ),
+      consent,
+    );
+  }
+
+  Future<void> _send([String? starter]) async {
+    final text = (starter ?? _message.text).trim();
+    final connection = _connection;
+    final key = connection?.key;
+    if (text.isEmpty || _busy || _away || connection == null || key == null) {
+      return;
+    }
+    final urgent = screenAssistantUrgency(text);
+    setState(() {
+      _messages = [
+        ..._messages,
+        (fromUser: true, content: text),
+        if (urgent != null) (fromUser: false, content: urgent.response),
+      ];
+      _message.clear();
+      _error = null;
+      _notice = urgent == null ? null : 'This safety message was generated on device; no provider request was made.';
+      _busy = urgent == null;
+      _urgent = _urgent || urgent != null;
+    });
+    _scrollToEnd();
+    if (urgent != null) return;
+
+    String? reply;
+    var error = 'Something went wrong.';
+    try {
+      reply = await ref
+          .read(assistantProvider)
+          .ask(
+            provider: connection.provider,
+            key: key,
+            model: connection.model,
+            history: _messages,
+            context: await _approvedContext(),
+          );
+    } on AssistantException catch (reason) {
+      error = reason.message;
+    } on Object {
+      // Shown as the general message above.
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (reply == null) {
+        _error = error;
+      } else {
+        _messages = [..._messages, (fromUser: false, content: reply)];
+      }
+    });
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_scroll.hasClients) return;
+    final end = _scroll.position.maxScrollExtent;
+    Motion.reduced(context)
+        ? _scroll.jumpTo(end)
+        : _scroll.animateTo(end, duration: Motion.level, curve: Motion.easeOut);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    final connection = _connection;
+    final key = connection?.key;
+    // The original app saved subscription tokens, which no longer work.
+    final token = key != null && isSubscriptionToken(key);
+    return connection == null || key == null || token
+        ? _introduction(token: token)
+        : _chat(connection);
+  }
+
+  Widget _introduction({required bool token}) => SubScreen(
+    title: 'Assistant',
+    close: true,
+    note: 'Ask questions about cycles and health.',
+    bottom: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        PillButton(
+          'Set up the assistant',
+          look: ButtonLook.dark,
+          onTap: () => _open(const _SettingsPage()),
+        ),
+        const _Disclaimer(),
+      ],
+    ),
+    children: [
+      if (token)
+        const NoticeCard(
+          title: 'Add a new key',
+          text: subscriptionTokenMessage,
+          glyph: Glyphs.warning,
+        ),
+      if (_error case final error?)
+        NoticeCard(title: 'Not loaded', text: error, glyph: Glyphs.warning),
+      const RowsCard(
+        rows: [
+          TextRow(
+            title: 'What it is',
+            text: 'An AI model that answers your questions. It is not part of Selenya: a company you choose runs it, and you use your own key from that company.',
+          ),
+          TextRow(
+            title: 'What leaves this phone',
+            text: 'Nothing until you send a question. Then the question, the recent chat and your key are sent. Your tracker data is added only if you turn it on.',
+          ),
+          TextRow(
+            title: 'Who gets it',
+            text: 'Anthropic, OpenAI or OpenRouter, whichever you choose. OpenRouter passes your question to the model you pick.',
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _chat(_Connection connection) {
+    final soft = Palette.of(context).soft;
+    return SubScreen(
+      title: 'Assistant',
+      close: true,
+      plain: _urgent,
+      scroll: _scroll,
+      note: 'Answers come from ${_providers[connection.provider]!.name}',
+      trailing: RoundButton(
+        color: Palette.of(context).card,
+        glyph: Glyphs.settings,
+        label: 'Open AI settings',
+        onTap: () => _open(const _SettingsPage()),
+      ),
+      bottom: _Composer(
+        controller: _message,
+        busy: _busy,
+        onSend: () => unawaited(_send()),
+      ),
+      children: [
+        RowsCard(
+          rows: [
+            CardRow(
+              title: 'What to share',
+              text: _sharedSummary(_consent),
+              glyph: Glyphs.share,
+              onTap: () => _open(const _SharingPage()),
+            ),
+          ],
+        ),
+        if (_messages.isEmpty) ...[
+          const SectionTitle('What would you like to understand?'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              'Ask a general question, or share some tracker data for a more personal answer.',
+              style: TypeScale.small.copyWith(color: soft),
+            ),
+          ),
+          RowsCard(
+            rows: [
+              for (final starter in _starters)
+                CardRow(
+                  title: starter,
+                  glyph: Glyphs.help,
+                  onTap: () => unawaited(_send(starter)),
+                ),
+            ],
+          ),
+        ],
+        for (final (index, message) in _messages.indexed)
+          Semantics(
+            liveRegion: index == _messages.length - 1,
+            child: _Bubble(message),
+          ),
+        if (_busy)
+          Semantics(
+            label: 'Selenya is thinking',
+            liveRegion: true,
+            excludeSemantics: true,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _BubbleBox(
+                mine: false,
+                child: Text(
+                  'Thinking…',
+                  style: TypeScale.body.copyWith(color: soft),
+                ),
+              ),
+            ),
+          ),
+        if (_notice case final notice?)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
+            ),
+          ),
+        if (_error case final error?)
+          Semantics(
+            liveRegion: true,
+            child: NoticeCard(
+              title: 'No answer',
+              text: error,
+              glyph: Glyphs.warning,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Disclaimer extends StatelessWidget {
+  const _Disclaimer();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    _disclaimer,
+    textAlign: TextAlign.center,
+    style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
+  );
+}
+
+class _BubbleBox extends StatelessWidget {
+  const _BubbleBox({required this.mine, required this.child});
+  final bool mine;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: mine ? p.ink : p.card,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.message);
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final mine = message.fromUser;
+    return Padding(
+      padding: EdgeInsets.only(left: mine ? 40 : 0, right: mine ? 0 : 24),
+      child: Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: _BubbleBox(
+          mine: mine,
+          child: SelectableText(
+            message.content,
+            style: TypeScale.body.copyWith(color: mine ? p.card : p.ink),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.busy,
+    required this.onSend,
+  });
+  final TextEditingController controller;
+  final bool busy;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Palette.of(context).card,
+          borderRadius: BorderRadius.circular(Space.cardRadius),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 6,
+          children: [
+            Expanded(
+              child: Semantics(
+                label: 'Message Selenya',
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: TypeScale.isLarge(context) ? 2 : 4,
+                  textInputAction: TextInputAction.send,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: (_) => onSend(),
+                  decoration: const InputDecoration(
+                    hintText: 'Message Selenya…',
+                    hintMaxLines: 1,
+                  ),
+                ),
+              ),
+            ),
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) {
+                final ready = !busy && value.text.trim().isNotEmpty;
+                return RoundButton(
+                  glyph: Glyphs.next,
+                  label: 'Send message',
+                  size: 48,
+                  look: ready ? ButtonLook.dark : ButtonLook.plain,
+                  onTap: ready ? onSend : null,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      const _Disclaimer(),
+    ],
+  );
+}
+
+/// Provider, key, model, what is shared and removing the saved key.
+class _SettingsPage extends ConsumerStatefulWidget {
+  const _SettingsPage();
+  @override
+  ConsumerState<_SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
+  final _keyInput = TextEditingController();
+  final _modelInput = TextEditingController();
+  String _provider = 'anthropic';
+  String _model = defaultAnthropicModel;
+  String? _key;
+  SecureVaultStatus? _status;
+  bool _loading = true;
+  String? _error;
+  String? _notice;
+
+  _Provider get _info => _providers[_provider]!;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _keyInput.dispose();
+    _modelInput.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final connection = await _readConnection(ref);
+      final status = await ref.read(vaultProvider).status();
+      if (!mounted) return;
+      setState(() {
+        _provider = connection.provider;
+        _model = _modelInput.text = connection.model;
+        _key = connection.key;
+        _status = status;
+        if (isSubscriptionToken(_key ?? '')) _error = subscriptionTokenMessage;
+        _loading = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _modelInput.text = _model;
+        _error = _loadFailure;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _choose(String provider) async {
+    final key = await _savedKey(ref.read(vaultProvider), provider);
+    if (!mounted) return;
+    setState(() {
+      _provider = provider;
+      _model = _modelInput.text = defaultModelFor(provider);
+      _error = null;
+      _notice = null;
+      _key = key;
+      _keyInput.clear();
+    });
+  }
+
+  Future<void> _save() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      _error = null;
+      _notice = null;
+    });
+    String? error;
+    try {
+      final supplied = _keyInput.text.trim();
+      if (supplied.isNotEmpty) {
+        if (!supplied.startsWith(_info.keyPrefix)) {
+          error = _info.wrongKey;
+        } else if (isSubscriptionToken(supplied)) {
+          error = subscriptionTokenMessage;
+        } else {
+          await ref.read(vaultProvider).write(_info.keyName, supplied);
+        }
+      }
+      if (error == null) {
+        final typed = _provider == 'openai' ? _modelInput.text.trim() : _model;
+        final store = ref.read(storeProvider);
+        await store.setSetting(SK.aiProvider, _provider);
+        await store.setSetting(
+          SK.aiModel,
+          typed.isEmpty ? defaultModelFor(_provider) : typed,
+        );
+        if (supplied.isNotEmpty) _key = supplied;
+        if (_key == null) error = _info.missingKey;
+        ref.invalidate(deviceFactsProvider);
+      }
+    } on Object {
+      error = 'Could not save AI settings.';
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      _error = error;
+    });
+    if (error != null) return;
+    Navigator.of(context).pop('AI connection settings saved.');
+  }
+
+  Future<void> _removeKey() => run(() async {
+    final info = _info;
+    await ref.read(vaultProvider).delete(info.keyName);
+    await ref.read(storeProvider).removeSetting(SK.aiKey);
+    ref.invalidate(deviceFactsProvider);
+    if (mounted) {
+      setState(() {
+        _key = null;
+        _keyInput.clear();
+        _error = null;
+        _notice = info.removed;
+      });
+    }
+    return null;
+  }, failure: 'The credential could not be removed.');
+
+  String get _storage {
+    final status = _status;
+    final kept = status?.persistence == 'memory'
+        ? 'Secure storage is not working on this phone, so your key is kept only until the app closes.'
+        : 'Your key is kept in this phone’s secure storage${status?.hardwareBacked ?? false ? ', protected by its hardware' : ''}.';
+    return '$kept It is never saved in your cycle records or a backup.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    final soft = Palette.of(context).soft;
+    final models = switch (_provider) {
+      'anthropic' => anthropicModels,
+      'openrouter' => openRouterFreeModels,
+      _ => null,
+    };
+    final consent = parseAssistantConsent(
+      ref.watch(settingsProvider).value?[SK.aiConsent],
+    );
+    return SubScreen(
+      title: 'Assistant settings',
+      bottom: PillButton(
+        'Save connection',
+        look: ButtonLook.dark,
+        onTap: _save,
+      ),
+      children: [
+        const SectionTitle('Choose where answers come from'),
+        RowsCard(
+          rows: [
+            for (final MapEntry(key: id, value: info) in _providers.entries)
+              CheckRow(
+                title: info.name,
+                text: info.detail,
+                selected: id == _provider,
+                onTap: () => unawaited(_choose(id)),
+              ),
+          ],
+        ),
+        DesignCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              LabelField(
+                label: _info.keyLabel,
+                controller: _keyInput,
+                secret: true,
+                hint: _key == null ? _info.keyHint : 'Saved, type to replace',
+                help: _info.keyHelp,
+              ),
+              Text(_storage, style: TypeScale.small.copyWith(color: soft)),
+              if (_key != null)
+                PillButton(
+                  'Remove saved credential',
+                  look: ButtonLook.plain,
+                  small: true,
+                  onTap: _removeKey,
+                ),
+            ],
+          ),
+        ),
+        if (_notice case final notice?)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
+            ),
+          ),
+        if (_error case final error?)
+          Semantics(
+            liveRegion: true,
+            child: NoticeCard(
+              title: 'Check this',
+              text: error,
+              glyph: Glyphs.warning,
+            ),
+          ),
+        if (models == null)
+          DesignCard(
+            child: LabelField(label: 'Model', controller: _modelInput),
+          )
+        else
+          RowsCard(
+            title: 'Model',
+            rows: [
+              for (final model in models)
+                CheckRow(
+                  title: model.label,
+                  selected: model.id == _model,
+                  onTap: () => setState(() => _model = model.id),
+                ),
+            ],
+          ),
+        RowsCard(
+          rows: [
+            CardRow(
+              title: 'What to share',
+              text: _sharedSummary(consent),
+              glyph: Glyphs.share,
+              onTap: () => _push(context, const _SharingPage()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Which tracker data goes with a question. A tick is saved at once.
+class _SharingPage extends ConsumerStatefulWidget {
+  const _SharingPage();
+  @override
+  ConsumerState<_SharingPage> createState() => _SharingPageState();
+}
+
+class _SharingPageState extends ConsumerState<_SharingPage> {
+  /// What was last ticked here, ahead of the stored copy.
+  AssistantConsent? _ticked;
+
+  Future<void> _toggle(AssistantConsent consent, String category) async {
+    final next = consent.toJson();
+    next[category] = !next[category]!;
+    setState(() => _ticked = AssistantConsent.fromJson(next));
+    final saved = await trySave(
+      context,
+      () => ref.read(storeProvider).setSetting(SK.aiConsent, jsonEncode(next)),
+    );
+    if (!saved && mounted) setState(() => _ticked = consent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider).value;
+    if (settings == null) return const LoadingPage(label: 'Loading settings');
+    final consent = _ticked ?? parseAssistantConsent(settings[SK.aiConsent]);
+    final values = consent.toJson();
+    // Someone else's data is never newly shared, but sharing can be stopped.
+    final readOnly = ref.watch(partnerViewProvider).active;
+    return SubScreen(
+      title: 'What to share',
+      note: _sharedSummary(consent),
+      children: [
+        if (readOnly)
+          const NoticeCard(
+            title: 'Partner view',
+            text: 'This phone shows someone else’s data, so sharing can only be turned off here.',
+            glyph: Glyphs.lock,
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Choose what goes with your next message. Nothing is added unless you turn it on here.',
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+        ),
+        RowsCard(
+          rows: [
+            for (final category in _categories)
+              SwitchRow(
+                title: category.title,
+                text: category.detail,
+                glyph: category.glyph,
+                on: values[category.key]!,
+                onChanged: readOnly && !values[category.key]!
+                    ? null
+                    : (_) => _toggle(consent, category.key),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

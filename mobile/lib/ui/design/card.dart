@@ -1,0 +1,551 @@
+// Page, cards and the small pieces inside them.
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'glyphs.dart';
+import 'tappable.dart';
+import 'tokens.dart';
+
+/// A scrolling page of cards with the colour fade behind its top.
+class DesignPage extends StatelessWidget {
+  const DesignPage({
+    super.key,
+    required this.children,
+    this.plain = false,
+    this.header,
+    this.scroll,
+    this.top = 28,
+    this.bottom,
+  });
+
+  /// Above the first child, below the status bar.
+  final double top;
+  final List<Widget> children;
+
+  /// Stays at the top while the cards scroll under it.
+  final Widget? header;
+  final ScrollController? scroll;
+
+  /// Stays below the cards, such as the main button of a step.
+  final Widget? bottom;
+
+  /// Leaves the fade out: pregnancy loss, safety and self-harm pages.
+  final bool plain;
+
+  @override
+  Widget build(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
+    return PageBackground(
+      plain: plain,
+      child: Column(
+        children: [
+          if (header != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                22 + insets.top,
+                Space.side + insets.right,
+                0,
+              ),
+              child: header,
+            ),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: scroll,
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                header == null ? top + insets.top : Space.gap,
+                Space.side + insets.right,
+                24 + (bottom == null ? insets.bottom : 0),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.gap,
+                children: children,
+              ),
+            ),
+          ),
+          if (bottom != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                8,
+                Space.side + insets.right,
+                16 + insets.bottom,
+              ),
+              child: bottom,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The page's colour, with the fade behind its top.
+class PageBackground extends StatelessWidget {
+  const PageBackground({super.key, required this.child, this.plain = false});
+  final Widget child;
+
+  /// Leaves the fade out.
+  final bool plain;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final light = p.brightness == Brightness.light;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+          ),
+      child: ColoredBox(
+        color: p.page,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!plain && !p.plain)
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  height: 300,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [p.fade, p.page],
+                    ),
+                  ),
+                ),
+              ),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PageHeader extends StatelessWidget {
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.above,
+    this.trailing,
+    this.onTitle,
+    this.titleHint,
+    this.note,
+    this.aboveTone,
+    this.wraps = false,
+  });
+  final String title;
+
+  /// Makes the title a button, with [titleHint] for a screen reader.
+  final VoidCallback? onTitle;
+  final String? titleHint;
+  final String? above;
+
+  /// The colour of [above], for a page about one category.
+  final Tone? aboveTone;
+
+  /// One quiet line under the title.
+  final String? note;
+
+  /// For a sentence: it goes over several lines instead of shrinking.
+  final bool wraps;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 8,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (above != null)
+                Text(
+                  above!,
+                  style: TypeScale.small.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: aboveTone == null
+                        ? Palette.of(context).soft
+                        : Palette.of(context).tone(aboveTone!).text,
+                  ),
+                ),
+              if (onTitle == null)
+                _title()
+              else
+                Tappable(
+                  onTap: onTitle,
+                  hint: titleHint,
+                  focusRadius: 12,
+                  child: _title(),
+                ),
+              if (note != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    note!,
+                    style: TypeScale.body.copyWith(
+                      color: Palette.of(context).soft,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+
+  // One word that is too wide shrinks instead of breaking.
+  Widget _title() => Semantics(
+    header: true,
+    child: wraps
+        ? Text(
+            title,
+            style: TypeScale.largeTitle.copyWith(fontSize: 32, height: 1.2),
+          )
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title, style: TypeScale.largeTitle),
+          ),
+  );
+}
+
+/// A title between cards.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+    child: Semantics(header: true, child: Text(text, style: TypeScale.section)),
+  );
+}
+
+/// A card that starts with an icon and a heading in the colour of [tone], or
+/// with a plain [title] when it has no single category.
+class DesignCard extends StatelessWidget {
+  const DesignCard({
+    super.key,
+    required this.child,
+    this.title,
+    this.glyph,
+    this.tone,
+    this.trailing,
+    this.padding = Space.cardPadding,
+    this.reveal,
+  });
+  final String? title;
+  final Glyph? glyph;
+  final Tone? tone;
+
+  /// Short grey text at the end of the heading.
+  final String? trailing;
+  final EdgeInsets padding;
+
+  /// Fades the card and its heading in, but not [child].
+  final Animation<double>? reveal;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => reveal == null
+      ? _build(context, 1)
+      : AnimatedBuilder(
+          animation: reveal!,
+          builder: (context, _) => _build(context, reveal!.value),
+        );
+
+  Widget _build(BuildContext context, double shown) {
+    final p = Palette.of(context);
+    final color = tone == null ? p.ink : p.tone(tone!).text;
+    final heading = title == null
+        ? null
+        : Semantics(
+            header: true,
+            child: Text(
+              title!,
+              style: (glyph == null ? TypeScale.cardTitle : TypeScale.heading)
+                  .copyWith(color: color),
+            ),
+          );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.card.withValues(alpha: shown),
+        borderRadius: BorderRadius.circular(Space.cardRadius),
+      ),
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (heading != null) ...[
+              // The trailing text goes below when both do not fit.
+              Opacity(
+                opacity: shown,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 7,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 7,
+                      children: [
+                        if (glyph != null) GlyphIcon(glyph!, color: color),
+                        Flexible(child: heading),
+                      ],
+                    ),
+                    if (trailing != null)
+                      Text(
+                        trailing!,
+                        style: TypeScale.small.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: p.soft,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Two small cards side by side, or one above the other when the text is large.
+class CardPair extends StatelessWidget {
+  const CardPair(this.first, this.second, {super.key});
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    if (TypeScale.isLarge(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.gap,
+        children: [first, second],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.gap,
+        children: [
+          Expanded(child: first),
+          Expanded(child: second),
+        ],
+      ),
+    );
+  }
+}
+
+/// A line in a card: an icon in a circle, words, and an arrow if it opens
+/// something.
+class CardRow extends StatelessWidget {
+  const CardRow({
+    super.key,
+    required this.title,
+    required this.glyph,
+    this.text,
+    this.tone,
+    this.trailing,
+    this.onTap,
+  });
+  final String title;
+  final String? text;
+  final Glyph glyph;
+  final Tone? tone;
+
+  /// In place of the arrow, such as a switch.
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final colors = tone == null ? null : p.tone(tone!);
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors?.tint ?? p.inset,
+              shape: BoxShape.circle,
+            ),
+            child: GlyphIcon(glyph, size: 25, color: colors?.text ?? p.ink),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TypeScale.heading),
+                if (text != null)
+                  Text(text!, style: TypeScale.small.copyWith(color: p.soft)),
+              ],
+            ),
+          ),
+          if (trailing != null)
+            trailing!
+          else if (onTap != null)
+            GlyphIcon(Glyphs.next, size: 16, color: p.soft),
+        ],
+      ),
+    );
+    return onTap == null
+        ? MergeSemantics(child: row)
+        : Tappable(onTap: onTap, scale: 0.98, focusRadius: 12, child: row);
+  }
+}
+
+/// A quiet notice: an icon, a heading and plain words. No category colour, so
+/// it suits safety messages too.
+class NoticeCard extends StatelessWidget {
+  const NoticeCard({
+    super.key,
+    required this.title,
+    required this.text,
+    this.glyph = Glyphs.info,
+    this.points = const [],
+    this.small,
+  });
+  final String title;
+  final String text;
+  final Glyph glyph;
+  final List<String> points;
+
+  /// A closing line in small text.
+  final String? small;
+
+  @override
+  Widget build(BuildContext context) => DesignCard(
+    title: title,
+    glyph: glyph,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(text),
+        for (final point in points)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              const ExcludeSemantics(child: Text('•')),
+              Expanded(child: Text(point)),
+            ],
+          ),
+        if (small != null)
+          Text(
+            small!,
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A main number with its small unit, and a line of explanation below.
+class BigNumber extends StatelessWidget {
+  const BigNumber(
+    this.value, {
+    super.key,
+    this.unit,
+    this.note,
+    this.size = 30,
+  });
+  final String value;
+  final String? unit;
+  final double size;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = Palette.of(context).soft;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Shrinks on a phone too narrow for two dates in half its width.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              text: value,
+              style: TypeScale.number(size),
+              children: [
+                if (unit != null)
+                  TextSpan(
+                    text: ' $unit',
+                    style: TypeScale.number(17).copyWith(color: soft),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        if (note != null)
+          Text(note!, style: TypeScale.small.copyWith(color: soft)),
+      ],
+    );
+  }
+}
+
+/// Something that was logged, in a small tinted capsule.
+class LoggedTag extends StatelessWidget {
+  const LoggedTag({
+    super.key,
+    required this.label,
+    required this.glyph,
+    required this.tone,
+  });
+  final String label;
+  final Glyph glyph;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Palette.of(context).tone(tone);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 36),
+      padding: const EdgeInsets.fromLTRB(10, 6, 13, 6),
+      decoration: BoxDecoration(
+        color: colors.tint,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          GlyphIcon(glyph, size: 19, color: colors.text),
+          Flexible(
+            child: Text(
+              label,
+              style: TypeScale.small.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

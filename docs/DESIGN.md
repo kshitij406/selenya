@@ -1,0 +1,120 @@
+# Design
+
+Read this before any UI work. The shared parts are in `mobile/lib/ui/design/`. To see them all with made-up data:
+`flutter run -t lib/gallery_main.dart` (development only, the app never imports it).
+Older screens read the same colours from `lib/ui/theme.dart`. Move them to the shared parts when you rebuild them.
+
+## Idea
+As clear and familiar as Apple Health, with Selenya's own shape, colours and icons. People open the app in pain, worried
+or half asleep: clarity comes before decoration.
+
+One shape carries the app, the **petal**: a rounded capsule for one day or one amount.
+- **Solid = logged.** Fill height shows how much, from the inner end outwards or from the bottom up.
+- **Ribbed or outlined = estimate.** Ribbed glass on the ring, a tinted capsule with a coloured outline at small sizes.
+- An estimate never looks solid and a logged fact never looks ribbed. `DayMark` has no way to say otherwise: use it.
+- Colour is never the only signal. Add a word, an icon, or the solid and outlined difference.
+- An estimate is a range and says "estimate" or "may". Never a safe day, never a diagnosis.
+
+## Colours (`Palette.of(context)`)
+| Role | Name | Light | Dark |
+|---|---|---|---|
+| Page | `page` | #F5F1F3 | #0B0709 |
+| Fade at the top, 300 high | `fade` | #FFD5DC | #4A0F20 |
+| Card | `card` | #FFFFFF | #1F181C |
+| Groove, unselected | `inset` | #F3EDF0 | #2F252B |
+| Text / secondary | `ink` / `soft` | #20121A / #69595F | #FFF5F8 / #B3A2AB |
+| Ordinary day / divider | `idle` / `line` | #D9CED4 / #E9E1E5 | #55474F / #372C32 |
+| Period fill / text / tint | `period` | #D9143F / #C20F36 / #FDE4E9 | #FF4468 / #FF7590 / #48161F |
+| Fertile fill / text / tint | `fertile` | #7557E8 / #6243D6 / #ECE7FF | #A48DFF / #B8A6FF / #2F2650 |
+| Body fill / text / tint | `body` | #F07C12 / #AD5000 / #FFEEDD | #FF9B3D / #FFB069 / #48290F |
+| Mood fill / text / tint | `mood` | #1784D8 / #0B66AE / #E0F1FF | #4FB3FF / #7CC6FF / #10344F |
+
+- Each tone has one job. Words and icons use `text` on a card or tint, and `onFill` on a fill, never `fill` as text.
+- Errors use an icon and words. Follow the system's light or dark setting, with a manual choice.
+- After a pregnancy ends, wrap every page and Log in `PlainLook`: neutral tones, simple choices, bleeding stays solid with
+  its word, no ring, liquid, estimates, averages or patterns. Say "loss" only to someone who chose it. Safety: no motion.
+- The printed doctor summary stays black on white.
+
+## Type (`TypeScale`)
+System font on iPhone, Inter on Android. Numbers: rounded system font on iPhone, Nunito on Android, digits of equal width.
+
+| `largeTitle` | `section` | `cardTitle` | `heading` | `body` | `small` | `label` | `caption` | `number(size)` |
+|---|---|---|---|---|---|---|---|---|
+| 34 bold | 22 bold | 20 bold | 17 semibold | 17 | 15 | 14 semibold | 13 | 30 to 45, unit 17 |
+
+## Space (`Space`)
+Cards: radius 26, 16 from the screen edge, 12 apart, padding 14 top and 16 elsewhere, no border, no shadow.
+Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Android and 44 on iPhone (`Tappable`).
+
+## Parts
+- `DesignPage`, `PageHeader`, `SectionTitle`, `DesignCard` (icon and heading in the tone's colour), `CardPair`, `BigNumber`,
+  `LoggedTag`.
+- `CycleRing` with `RingCentre`: one petal per day, made for 20 to 60 days. If the length is not known, pass only the known
+  days and more `slots`: the rest of the groove stays empty. Never invent petals:
+  `SummaryModel.drawsEstimates` is false when an estimate ends past day 60, and its range is then given in words.
+- `DayCapsule`: calendar, week strip, history rows, legends. `AmountPetal`: flow. `StrengthPetal`: symptoms. `FaceChoice`:
+  moods. Lay them out with `ChoiceGrid`, which uses fewer columns for large text.
+- A symptom logged without a strength is `Strength.unrated`: tinted petal, no outline, a solid dot at the bottom, "Logged".
+  Outlines and hollow petals mean estimates. Never guess a strength. Clots is an `AmountPetal` with an icon and no level.
+- `ChoicePill`: other options, wrapped. `CardRow`: a line that opens something. `NoticeCard`: late, start and safety notes.
+- `PillButton`, `RoundButton`, `LiquidButton` (Log period), `FloatingTabBar` (`blur: false` where blur drops frames).
+- `SafetyCheck`: one row under the date in Log, above Flow. It opens the questions in place, self-harm first, and by itself
+  for heavy flow, clots, a ticked answer or `strongPains`, once per logged day. The owner of `LogScreen` keeps which days.
+  Closing goes back to the same place. A `SafetyNotice` goes above everything. Never move it lower.
+- `SubScreen`: every page over the tabs, with the round back button and large title. `RowsCard` with `CardRow`, `SwitchRow`,
+  `PetalRow` (on, sent or done) and `TextRow`: settings and lists. `DarkCard`: one per page at most. `GlyphChoice`: the goal.
+- `Segments`: two to four views of the same thing. `PetalChart` with `BandLegend`: amounts side by side, tap for one.
+  `WeekRing`: 40 weeks. `showNote`: says what a button did. `test/support/contrast.dart` finds text that cannot be read.
+- `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone, an ended pregnancy.
+
+## Later
+Store clots, spotting and "no bleeding" as separate optional fields, so that one never erases another. Today clots is a flow
+level and spotting a kind of discharge, and both replace the answer before them.
+
+## Icons (`Glyphs`)
+Solid shape, one detail cut out, round corners, 24 grid, cut lines 2 wide, readable at 20 px. Controls are round strokes. The
+cut shows what is behind the icon. `Glyphs.symptoms` and `Glyphs.moods` go by the stored names. No emoji, no stock icons,
+nothing copied from other apps.
+
+## Motion (`Motion`)
+| `press` | `slide` (tabs) | `level` (petals) | `liquid` (Log period) | `snap` |
+|---|---|---|---|---|
+| 160 ms, to 97% | 280 ms | 340 ms, overshoots | 450 ms | spring for the bead |
+
+- `Bounce`: a chosen face. `CrossFade`: the ring's words, by meaning. `FadeOnChange`: tabs, 160 ms. `GrowOnce`: bars, 30 ms
+  apart, once per session. `FillFromBottom`: a calendar day. `Arrive`: a page after the opening.
+- The bead grows to 108% while held and its petal lifts. A period fills its petal on the ring in 450 ms, with the button.
+- `SheetRoute` with `SheetHandle`: Log comes up in 340 ms and follows the finger down. It goes at 30% of the way or on a
+  flick. `LogScreen` asks first when something is unsaved. Months follow the finger.
+
+Nothing loops while idle. Every duration goes through `Motion.of`, which is zero with reduced motion. Save first, then animate.
+
+## Haptics (`Haptics`)
+Named by meaning: `tick edge press fill1 fill2 fill3 empty periodLogged saved warning wrongPin opening`. Screens never call a
+platform haptic. The shared parts already play theirs, so do not add a second one. Pass the `context`, so that the plain
+colours after a pregnancy and `Quiet` (safety questions) keep them silent. The stronger effect wins, and ticks are 35 ms apart.
+These are starting values. Nobody has felt them yet. "Try every effect" on the Haptics page has the sliders (test builds).
+
+| Effect | iPhone: intensity, sharpness | Android |
+|---|---|---|
+| `tick` | 0.35, 0.7 | LOW_TICK 0.4 |
+| `edge` | 0.6, 0.5 | TICK 0.8 |
+| `press` | 0.4, 0.5 | TICK 0.5 |
+| `fill1` `fill2` `fill3` | 0.4, 0.6, 0.85 with 0.4 | CLICK 0.4, 0.6, 0.9 |
+| `empty` | 0.3, 0.2 | LOW_TICK 0.6 |
+| `periodLogged` | buzz 0.2 to 0.6 for 180 ms, then 0.9, 0.4 | QUICK_RISE 0.5, THUD 0.7 |
+| `saved` | 0.5, then 0.8 after 90 ms | CLICK 0.5, CLICK 0.8 |
+| `warning` `wrongPin` | the system's own | REJECT or two clicks |
+| `opening` | 8 ticks 0.25 to 0.6, 80 ms apart, then 1.0, 0.3 at 850 ms, fading for 120 ms | LOW_TICK 0.25 to 0.6, THUD 0.8 |
+
+## Opening (`Opening`, `app/opening.dart`)
+32 petals 18 ms apart, 360 ms each. The bead falls from 660 to 1000 ms. At 1020 ms Summary takes over: petals become the
+user's days, parts rise 22 px, 45 ms apart, and the bead travels for 520 ms. It draws nothing about the user, and the lock
+comes after it. A tap ends it. Plain 200 ms fade: reduced motion, pregnancy, an ended one, paused estimates, setup. None: from a
+reminder or the widget, after moving old data, on an error. After 30 minutes away or unlocking, only the bead settles.
+
+## Accessibility
+- Contrast 4.5:1 for text, 3:1 for large text and icons. `parts_test.dart` checks the palette.
+- Check every screen at 320 wide and at 200% text. At large text the ring's answer moves below the ring.
+- The ring is an adjustable control that says date, state and "estimate". The day also changes by tap and arrow keys.
+- Only the bead takes a drag. Anywhere else on the ring the page scrolls.

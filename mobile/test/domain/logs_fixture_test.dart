@@ -1,0 +1,296 @@
+import 'package:collection/collection.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/engine/cycle.dart';
+import 'package:selenya/domain/engine/patterns.dart';
+import 'package:selenya/domain/engine/perimenopause.dart';
+import 'package:selenya/domain/engine/prediction_context.dart';
+import 'package:selenya/domain/engine/stats.dart';
+import 'package:selenya/domain/engine/ttc.dart';
+import 'package:selenya/domain/assistant_context.dart';
+import 'package:selenya/domain/health_profile.dart';
+import 'package:selenya/domain/taxonomy.dart';
+
+import 'fixture_logs.dart';
+import 'fixture_support.dart';
+
+/// Replays every fixture that runs over the shared histories in logs.json.
+void main() {
+  final scenarios = loadLogScenarios();
+  final stats = loadFixtureCases('stats');
+  final patterns = loadFixtureCases('patterns');
+  final peri = loadFixtureCases('perimenopause');
+  final ttc = loadFixtureCases('ttc');
+  final schema = loadFixtureCases('schema').single;
+  final context = loadFixtureCases('predictionContext').single;
+  final assistant = loadFixtureCases('assistantContext').single;
+
+  // Approved differences from the original (see PROGRESS.md, sex-day fix).
+  final corrected = {
+    for (final item in loadFixtureCases('intimacyDifferences'))
+      (item['index'] as int, item['field'] as String): item,
+  };
+  void expectCorrected(int index, String field, Object? actual, Object? old) {
+    final difference = corrected[(index, field)];
+    if (difference != null) {
+      expect(difference['original'], old, reason: 'stale difference: $field');
+    }
+    expectJsonMatches(actual, difference?['corrected'] ?? old, path: field);
+  }
+
+  test('fixtures cover the same histories', () {
+    for (final cases in [
+      stats,
+      patterns,
+      peri,
+      ttc,
+      schema['perScenario'],
+      context['cases'],
+      assistant['cases'],
+    ]) {
+      expect(cases, hasLength(scenarios.length));
+    }
+    expect(corrected, isNotEmpty);
+  });
+
+  for (final (index, s) in scenarios.indexed) {
+    List<Map<String, Object?>> all(Iterable<dynamic> items) => [
+      for (final item in items) item.toJson() as Map<String, Object?>,
+    ];
+
+    test('stats ${s.name}', () {
+      expectJsonMatches({
+        'completedCycles': all(completedCycles(s.periodStarts)),
+        'periodEpisodes': all(
+          periodEpisodes([
+            for (final log in s.logs)
+              if (log.flow != null) log.date,
+          ]),
+        ),
+        'window6': cycleWindowStatistics(s.periodStarts, 6).toJson(),
+        'window12': cycleWindowStatistics(s.periodStarts, 12).toJson(),
+        'periodEpisodeDetails': all(periodEpisodeDetails(s.logs)),
+        'bleedingTrend': bleedingTrend(s.logs).toJson(),
+        'bleedingTrend12': bleedingTrend(s.logs, 12).toJson(),
+        'completeness': trackingCompleteness(s.logs, s.today).toJson(),
+        'completeness30': trackingCompleteness(s.logs, s.today, 30).toJson(),
+        'fertilitySignals': all(fertilitySignalSeries(s.logs, s.periodStarts)),
+        'symptomFrequency': all(symptomFrequency(s.logs)),
+        'irregularity': irregularity(s.periodStarts).toJson(),
+        'irregularity3': irregularity(s.periodStarts, 3).toJson(),
+        'periSeverity': periSeverityScore(s.logs, periSymptoms),
+      }, stats[index]);
+    });
+
+    test('patterns ${s.name}', () {
+      final want = patterns[index];
+      for (final item in want['cycleContext'] as List) {
+        expectJsonMatches(
+          cycleContext(s.periodStarts, item['date'] as String)?.toJson(),
+          item['out'],
+          path: 'cycleContext ${item['date']}',
+        );
+      }
+      expectJsonMatches(
+        all(analyzePatterns(s.logs, s.periodStarts)),
+        want['patterns'],
+        path: 'patterns',
+      );
+      expectJsonMatches(
+        all(
+          analyzePatterns(
+            s.logs,
+            s.periodStarts,
+            minOccurrences: 2,
+            minCycles: 1,
+            maxInsights: 40,
+          ),
+        ),
+        want['loosePatterns'],
+        path: 'loosePatterns',
+      );
+      expectJsonMatches(
+        all(symptomPhaseSummaries(s.logs, s.periodStarts, 40)),
+        want['phaseSummaries'],
+        path: 'phaseSummaries',
+      );
+      final report = buildCycleReport(s.logs, s.periodStarts, s.today).toJson();
+      expectJsonMatches(report.remove('patterns'), want['patterns']);
+      expectJsonMatches(
+        report.remove('fertilitySignals'),
+        stats[index]['fertilitySignals'],
+      );
+      expectJsonMatches(report, want['report'], path: 'report');
+    });
+
+    test('perimenopause ${s.name}', () {
+      final want = peri[index];
+      expectCorrected(
+        index,
+        'peri.window90',
+        periWindowSummary(s.logs, s.today, 90).toJson(),
+        want['window90'],
+      );
+      expectCorrected(
+        index,
+        'peri.summary',
+        buildPerimenopauseSummary(s.logs, s.periodStarts, s.today).toJson(),
+        want['summary'],
+      );
+      expectCorrected(
+        index,
+        'peri.timeline',
+        all(periMonthlyTimeline(s.logs, s.today, 4)),
+        want['timeline'],
+      );
+    });
+
+    test('ttc ${s.name}', () {
+      final want = ttc[index];
+      final prediction = predictionFromJson(want['prediction']);
+      final raw = predictionFromJson(want['raw']);
+      for (final item in want['guide'] as List) {
+        expectJsonMatches(
+          fertilityDayGuide(item['date'] as String, prediction).toJson(),
+          item['out'],
+          path: 'guide ${item['date']}',
+        );
+      }
+      for (final item in want['testPlans'] as List) {
+        expectJsonMatches(
+          pregnancyTestPlan(
+            s.today,
+            item['ov'] as String?,
+            item['next'] as String?,
+          ).toJson(),
+          item['out'],
+          path: 'testPlan ${item['ov']} ${item['next']}',
+        );
+      }
+      expectJsonMatches(summarizeBbt(s.logs, s.today).toJson(), want['bbt']);
+      expectJsonMatches(
+        summarizeBbt(s.logs, addDays(s.today, -40)).toJson(),
+        want['bbtEarlier'],
+      );
+      expectJsonMatches(
+        summarizeOpk(s.logs, s.periodStarts.lastOrNull).toJson(),
+        want['opk'],
+      );
+      expectJsonMatches(summarizeOpk(s.logs, null).toJson(), want['opkAll']);
+      expectCorrected(
+        index,
+        'ttc.overview',
+        buildTtcOverview(s.today, prediction, s.logs).toJson(),
+        want['overview'],
+      );
+      expectCorrected(
+        index,
+        'ttc.overviewRaw',
+        buildTtcOverview(s.today, raw, s.logs).toJson(),
+        want['overviewRaw'],
+      );
+    });
+
+    test('log helpers ${s.name}', () {
+      final want = schema['perScenario'][index] as Map;
+      expect(periodStartsFromLogs(s.logs), want['periodStarts']);
+      expect(ovulationsFromLogs(s.logs), want['ovulations']);
+      expect(s.logs.map(dailyLogHasEntry), want['hasEntry']);
+      expect(
+        s.logs.map((log) => normalizeDailyLog(log).intimacyEvents),
+        want['normalized'],
+      );
+    });
+
+    test('prediction context ${s.name}', () {
+      final want = context['cases'][index] as Map;
+      final evidence = want['evidence'] as Map;
+      expectJsonMatches(
+        applyPredictionContext(
+          predictionFromJson((want['raw'] as Map).cast()),
+          HealthProfile((want['profile'] as Map).cast()),
+          completedCycles: evidence['completedCycles'] as int?,
+          bbtShiftEstimateCount: evidence['bbtShiftEstimateCount'] as int?,
+          positiveOpkThisCycle: evidence['positiveOpkThisCycle'] as bool?,
+        ).toJson(),
+        want['out'],
+      );
+      for (final item in want['timings'] as List) {
+        expectJsonMatches(
+          periodTimingStatus(
+            item['today'] as String,
+            item['anchor'] as String?,
+            item['band'] as num,
+          ).toJson(),
+          item['out'],
+        );
+      }
+    });
+
+    test('assistant context ${s.name}', () {
+      final want = assistant['cases'][index] as Map;
+      final consent = AssistantConsent.fromJson(want['consent'] as Map);
+      final out = {...want['out'] as Map};
+      // Approved difference: only sex counts as intimacy, from the full list.
+      // The original sent `sex`, which can hold a drive level.
+      if (out['fertilityAndPregnancy'] case final Map old) {
+        List<String> sex(DailyLog log) => [
+          for (final event in log.intimacyEvents ?? [?log.sex])
+            if (event == 'protected' || event == 'unprotected') event,
+        ];
+        final days = [
+          for (final log in s.logs)
+            if (log.bbt != null ||
+                log.opk != null ||
+                log.discharge != null ||
+                sex(log).isNotEmpty)
+              log,
+        ];
+        Map<String, Object?> observation(DailyLog log) => {
+          'date': log.date,
+          if (log.bbt case final bbt?) 'bbtCelsius': bbt / 100,
+          'ovulationTest': ?log.opk,
+          'discharge': ?log.discharge,
+        };
+        // Everything else about a day is as the original sent it.
+        final shared = {for (final log in days) log.date};
+        for (final item in old['recentObservations'] as List) {
+          if (!shared.contains((item as Map)['date'])) continue;
+          expect(
+            days.map(observation),
+            contains(equals({...item}..remove('intimacy'))),
+          );
+        }
+        final recent = [...days];
+        mergeSort(recent, compare: (a, b) => a.date.compareTo(b.date));
+        out['fertilityAndPregnancy'] = {
+          ...old,
+          'recentObservations': [
+            for (final log in recent.skip(
+              recent.length > 30 ? recent.length - 30 : 0,
+            ))
+              {
+                ...observation(log),
+                if (sex(log).isNotEmpty) 'intimacy': sex(log),
+              },
+          ],
+        };
+      }
+      expectJsonMatches(
+        buildApprovedAssistantContext(
+          AssistantContextSource(
+            logs: s.logs,
+            periodStarts: s.periodStarts,
+            ovulations: s.ovulations,
+            goal: want['goal'] as String,
+            today: s.today,
+            pregnancyLMP: '2026-06-10',
+            baselineCycleLength: s.baselineCycleLength,
+          ),
+          consent,
+        ),
+        out,
+      );
+    });
+  }
+}

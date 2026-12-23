@@ -1,0 +1,121 @@
+# A push builds an unsigned iPhone app for installing with Sideloadly. It has no
+# widget and no Apple Health. The simulator tests run only when started by hand:
+#   gh workflow run ios.yml --ref flutter
+# On design and feel only a push whose last commit message has [iphone] in it builds.
+name: iPhone build
+
+on:
+  push:
+    branches: [flutter, design, feel]
+    paths:
+      - mobile/**
+      - "!mobile/**.md"
+      - "!mobile/port_status.json"
+      - "!mobile/android/**"
+      - "!mobile/test/**"
+      - "!mobile/tool/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.0
+
+jobs:
+  ipa:
+    if: >-
+      github.event_name == 'push' && (github.ref_name == 'flutter' ||
+      contains(github.event.head_commit.message, '[iphone]'))
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          test -x flutter/bin/flutter || git clone --quiet --depth 1 \
+            --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      # Builds from feel have the sliders for tuning the haptics.
+      - run: >-
+          flutter build ios --release --no-codesign
+          --dart-define=HAPTIC_TUNER=${{ github.ref_name == 'feel' }}
+      - name: Check the app
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          test "$(plist CFBundleIdentifier)" = app.lunara.mobile
+          plist CFBundleShortVersionString
+          plist CFBundleVersion
+          for icon in AppIcon-Pride AppIcon-Trans; do
+            plist "CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName"
+          done
+          test ! -d "$app/PlugIns"
+      - name: Package
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry Selenya-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Selenya-unsigned-ipa
+          path: mobile/build/ipa/Selenya-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  # Runs on a simulator what compiling cannot show: the Keychain, the database
+  # file, setup and logging, and the app icon.
+  simulator:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          test -x flutter/bin/flutter || git clone --quiet --depth 1 \
+            --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Start a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+      - run: flutter test integration_test/storage_test.dart -d "$SIMULATOR"
+      - run: flutter test integration_test/app_test.dart -d "$SIMULATOR" --dart-define=ERASE_DEVICE_DATA=true
+        if: success() || failure()
+      - run: flutter test integration_test/ios_icon_test.dart -d "$SIMULATOR"
+        if: success() || failure()

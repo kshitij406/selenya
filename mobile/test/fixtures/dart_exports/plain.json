@@ -1,0 +1,992 @@
+{
+  "app": "lunara",
+  "v": 1,
+  "exportedAt": "2026-12-22T18:25:51.209Z",
+  "dailyLogs": [
+    {
+      "date": "2020-02-29",
+      "flow": "clots",
+      "periodStart": true,
+      "symptoms": [
+        "Cramps",
+        "Back pain"
+      ],
+      "symptomRatings": {
+        "Cramps": {
+          "severity": "severe",
+          "impairment": "noticeable"
+        }
+      },
+      "moods": [
+        "Calm"
+      ],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "discharge": "gray",
+      "sex": "high-drive",
+      "intimacyEvents": [
+        "high-drive",
+        "protected"
+      ],
+      "pregnancyTest": "faint",
+      "digestion": [
+        "bloating"
+      ],
+      "activities": [
+        "walking"
+      ],
+      "lifestyle": [
+        "travel"
+      ],
+      "bbt": 3667,
+      "opk": "positive",
+      "weightKg": 61.4,
+      "waterMl": 0,
+      "sleepMinutes": 431,
+      "steps": 10234,
+      "notes": "Line one\nLine \"two\" \\ 🌙 — été   end",
+      "checkInComplete": true,
+      "safetyCheckIn": {
+        "dizziness": true,
+        "heavySoakingTwoHoursPlus": false
+      },
+      "healthImports": {
+        "flow": {
+          "provider": "apple-health",
+          "sampleIds": [
+            "a",
+            "b"
+          ],
+          "sourceNames": [
+            "Watch"
+          ],
+          "menstrualCycleStart": true,
+          "importedAt": "2020-03-01T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "date": "2020-03-01",
+      "futureField": {
+        "nested": [
+          1,
+          2.5,
+          null
+        ]
+      }
+    },
+    {
+      "date": "2026-03-20",
+      "flow": "light",
+      "periodStart": true,
+      "symptoms": [
+        "Migraine"
+      ],
+      "checkInComplete": true,
+      "moods": [
+        "Sad"
+      ],
+      "sex": "protected",
+      "intimacyEvents": [
+        "no-sex",
+        "oral"
+      ],
+      "bbt": 3689
+    },
+    {
+      "date": "2026-03-21",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-03-22",
+      "flow": "medium",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true,
+      "moods": [
+        "Sad"
+      ],
+      "events": [],
+      "weightKg": 72.43,
+      "waterMl": 3000
+    },
+    {
+      "date": "2026-03-23",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-03-28",
+      "checkInComplete": true,
+      "symptoms": [
+        "Ovulation pain",
+        "Diarrhea"
+      ],
+      "moods": [
+        "Low energy",
+        "Sad"
+      ],
+      "discharge": "egg-white",
+      "intimacyEvents": [
+        "oral"
+      ],
+      "steps": 6886
+    },
+    {
+      "date": "2026-03-29",
+      "bbt": 3633,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [],
+      "events": [
+        "Pain relief",
+        "Massage",
+        "Prenatal vitamin"
+      ],
+      "intimacyEvents": [
+        "orgasm",
+        "oral"
+      ],
+      "steps": 710
+    },
+    {
+      "date": "2026-03-30",
+      "bbt": 3634,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-03-31",
+      "bbt": 3632,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-04-01",
+      "bbt": 3635,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-04-02",
+      "bbt": 3636,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-04-03",
+      "bbt": 3635,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-04-04",
+      "bbt": 3632,
+      "opk": "positive",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-04-05",
+      "bbt": 3669,
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-04-06",
+      "bbt": 3669,
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-04-07",
+      "bbt": 3673,
+      "checkInComplete": true,
+      "symptoms": [
+        "Feverish"
+      ],
+      "moods": [
+        "Anxious",
+        "Restless"
+      ],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "intimacyEvents": [
+        "no-sex",
+        "oral"
+      ],
+      "weightKg": 55.14
+    },
+    {
+      "date": "2026-04-12",
+      "checkInComplete": true,
+      "symptoms": [
+        "Ovulation pain",
+        "Gas",
+        "Headache",
+        "Insomnia"
+      ],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "discharge": "sticky",
+      "waterMl": 1000
+    },
+    {
+      "date": "2026-04-14",
+      "checkInComplete": true,
+      "symptoms": [
+        "Painful urination",
+        "Headache",
+        "Insomnia",
+        "Zzz"
+      ],
+      "moods": [
+        "Stressed",
+        "Anxious"
+      ],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "steps": 3947
+    },
+    {
+      "date": "2026-04-16",
+      "flow": "light",
+      "periodStart": true,
+      "symptoms": [],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-04-17",
+      "flow": "medium",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-04-18",
+      "flow": "light",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-04-20",
+      "symptoms": [
+        "Feverish"
+      ],
+      "moods": [
+        "Sad"
+      ],
+      "events": [
+        "Nap",
+        "Prenatal vitamin",
+        "Pain relief"
+      ],
+      "discharge": "egg-white"
+    },
+    {
+      "date": "2026-04-23",
+      "checkInComplete": true,
+      "symptoms": [
+        "Acne",
+        "Nausea"
+      ],
+      "moods": [
+        "Apathetic",
+        "Restless"
+      ],
+      "opk": "negative",
+      "sleepMinutes": 383,
+      "steps": 12074
+    },
+    {
+      "date": "2026-04-25",
+      "symptoms": [
+        "Abdominal pain"
+      ],
+      "events": [
+        "Light sleep",
+        "Supplement"
+      ],
+      "intimacyEvents": [],
+      "sleepMinutes": 496
+    },
+    {
+      "date": "2026-04-26",
+      "checkInComplete": true,
+      "moods": [
+        "Anxious"
+      ],
+      "lifestyle": [
+        "travel"
+      ]
+    },
+    {
+      "date": "2026-04-30",
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating",
+        "Brain fog"
+      ],
+      "events": [
+        "Ring changed",
+        "Therapy",
+        "Supplement"
+      ],
+      "steps": 8141,
+      "symptomRatings": {
+        "Cramps": {
+          "severity": "mild"
+        }
+      }
+    },
+    {
+      "date": "2026-05-04",
+      "checkInComplete": true,
+      "symptoms": [
+        "Oily skin"
+      ],
+      "bbt": 3643,
+      "opk": "negative",
+      "sleepMinutes": 269,
+      "digestion": [
+        "bloating"
+      ]
+    },
+    {
+      "date": "2026-05-06",
+      "checkInComplete": true,
+      "moods": [
+        "Mood swings",
+        "Apathetic"
+      ],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "discharge": "sticky"
+    },
+    {
+      "date": "2026-05-08",
+      "symptoms": [
+        "Headache",
+        "Insomnia",
+        "PMS (bad)"
+      ],
+      "events": [
+        "Injection",
+        "Interrupted sleep",
+        "Trouble falling asleep"
+      ],
+      "bbt": 3672,
+      "opk": "positive"
+    },
+    {
+      "date": "2026-05-09",
+      "checkInComplete": true,
+      "symptoms": [
+        "Frequent urination",
+        "Feverish",
+        "Headache",
+        "Insomnia"
+      ],
+      "sleepMinutes": 509
+    },
+    {
+      "date": "2026-05-14",
+      "flow": "heavy",
+      "periodStart": true,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-05-15",
+      "flow": "medium",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-05-16",
+      "flow": "medium",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-05-17",
+      "flow": "heavy",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-05-18",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-05-19",
+      "flow": "light",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-05-20",
+      "bbt": 3632,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Cramps"
+      ],
+      "discharge": "creamy",
+      "weightKg": 75.05
+    },
+    {
+      "date": "2026-05-21",
+      "bbt": 3630,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-22",
+      "bbt": 3636,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-23",
+      "bbt": 3634,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Hot flashes",
+        "Insomnia"
+      ],
+      "moods": [
+        "Mood swings"
+      ],
+      "events": [
+        "Restful sleep",
+        "Condom used",
+        "IUD check",
+        "Prenatal vitamin"
+      ],
+      "sleepMinutes": 221,
+      "lifestyle": [
+        "travel"
+      ]
+    },
+    {
+      "date": "2026-05-24",
+      "bbt": 3631,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-05-25",
+      "bbt": 3635,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-26",
+      "bbt": 3636,
+      "opk": "positive",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-27",
+      "bbt": 3666,
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-28",
+      "bbt": 3672,
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-05-29",
+      "bbt": 3672,
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating",
+        "Dizziness"
+      ],
+      "moods": [
+        "Focused"
+      ],
+      "sex": "low-drive",
+      "intimacyEvents": [
+        "protected",
+        "no-sex"
+      ]
+    },
+    {
+      "date": "2026-06-02",
+      "checkInComplete": true,
+      "moods": [
+        "Confident"
+      ],
+      "intimacyEvents": []
+    },
+    {
+      "date": "2026-06-03",
+      "symptoms": [
+        "Headache"
+      ],
+      "moods": [],
+      "events": [
+        "Prenatal vitamin"
+      ],
+      "bbt": 3673,
+      "weightKg": 56.88,
+      "sleepMinutes": 498
+    },
+    {
+      "date": "2026-06-04",
+      "symptoms": [],
+      "sleepMinutes": 277,
+      "safetyCheckIn": {
+        "dizziness": true
+      }
+    },
+    {
+      "date": "2026-06-06",
+      "symptoms": [
+        "Bloating"
+      ],
+      "moods": [],
+      "events": [
+        "Condom used",
+        "Ring changed",
+        "Pain relief"
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "checkInComplete": true,
+      "symptoms": [],
+      "moods": [
+        "Low energy",
+        "Stressed"
+      ],
+      "bbt": 3618,
+      "waterMl": 1000
+    },
+    {
+      "date": "2026-06-11",
+      "flow": "heavy",
+      "periodStart": true,
+      "symptoms": [],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-06-12",
+      "flow": "light",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-06-13",
+      "flow": "medium",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-06-14",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Indigestion"
+      ],
+      "checkInComplete": false,
+      "events": [
+        "Prenatal vitamin"
+      ]
+    },
+    {
+      "date": "2026-06-15",
+      "flow": "heavy",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true,
+      "moods": [
+        "Calm",
+        "Sad"
+      ],
+      "discharge": "watery",
+      "weightKg": 89.89,
+      "waterMl": 2500,
+      "sleepMinutes": 322,
+      "safetyCheckIn": {
+        "dizziness": false
+      }
+    },
+    {
+      "date": "2026-06-16",
+      "flow": "light",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-06-17",
+      "moods": [
+        "Confident",
+        "Apathetic"
+      ],
+      "waterMl": 3000
+    },
+    {
+      "date": "2026-06-20",
+      "bbt": 3633,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-21",
+      "bbt": 3634,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-22",
+      "bbt": 3633,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-23",
+      "bbt": 3633,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-06-24",
+      "bbt": 3633,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": [
+        "Muscle aches",
+        "back-pain"
+      ],
+      "moods": [
+        "Low energy"
+      ],
+      "events": [
+        "Late bedtime",
+        "Medication missed",
+        "Restful sleep",
+        "Prenatal vitamin"
+      ],
+      "discharge": "egg-white",
+      "sex": "high-drive"
+    },
+    {
+      "date": "2026-06-25",
+      "bbt": 3636,
+      "opk": "negative",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-26",
+      "bbt": 3634,
+      "opk": "positive",
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-27",
+      "bbt": 3665,
+      "checkInComplete": true,
+      "symptoms": []
+    },
+    {
+      "date": "2026-06-28",
+      "bbt": 3665,
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-06-29",
+      "bbt": 3668,
+      "checkInComplete": true,
+      "symptoms": [
+        "Bloating"
+      ]
+    },
+    {
+      "date": "2026-07-03",
+      "checkInComplete": true,
+      "symptoms": [
+        "Headache",
+        "Insomnia"
+      ],
+      "moods": [],
+      "discharge": "none",
+      "steps": 9452
+    },
+    {
+      "date": "2026-07-04",
+      "checkInComplete": true,
+      "symptoms": [
+        "Hair changes",
+        "Dry skin",
+        "Headache",
+        "Insomnia",
+        "2nd wave"
+      ],
+      "bbt": 3683,
+      "waterMl": 750,
+      "pregnancyTest": "positive"
+    },
+    {
+      "date": "2026-07-08",
+      "discharge": "creamy",
+      "bbt": 3624,
+      "symptomRatings": {
+        "Cramps": {
+          "severity": "mild"
+        }
+      }
+    },
+    {
+      "date": "2026-07-10",
+      "flow": "light",
+      "periodStart": true,
+      "symptoms": [
+        "Migraine"
+      ],
+      "checkInComplete": true,
+      "sex": "protected",
+      "bbt": 3618
+    },
+    {
+      "date": "2026-07-11",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": true
+    },
+    {
+      "date": "2026-07-12",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps",
+        "Abdominal pain",
+        "Hair changes"
+      ],
+      "checkInComplete": true,
+      "moods": [
+        "Sad"
+      ],
+      "events": [],
+      "discharge": "none",
+      "sex": "high-drive",
+      "symptomRatings": {
+        "Cramps": {
+          "severity": "mild"
+        }
+      }
+    },
+    {
+      "date": "2026-07-13",
+      "flow": "light",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-07-14",
+      "flow": "clots",
+      "periodStart": false,
+      "symptoms": [
+        "Cramps"
+      ],
+      "checkInComplete": false
+    },
+    {
+      "date": "2026-07-15",
+      "flow": "heavy",
+      "periodStart": false,
+      "symptoms": [],
+      "checkInComplete": true,
+      "events": [
+        "Pill missed",
+        "Heating pad",
+        "Light sleep"
+      ],
+      "sex": "protected",
+      "sleepMinutes": 269
+    },
+    {
+      "date": "2026-07-20",
+      "symptoms": [
+        "Bloating",
+        "back-pain"
+      ],
+      "moods": [],
+      "bbt": 3638
+    },
+    {
+      "date": "2026-07-22",
+      "symptoms": [
+        "Hair changes",
+        "Bloating"
+      ],
+      "events": [
+        "Medical appointment",
+        "Nap",
+        "Prenatal vitamin"
+      ],
+      "sex": "unprotected",
+      "weightKg": 74.2,
+      "steps": 3466,
+      "symptomRatings": {
+        "Cramps": {
+          "severity": "mild"
+        }
+      }
+    }
+  ],
+  "settings": [
+    {
+      "key": "birthYear",
+      "value": "1994"
+    },
+    {
+      "key": "cycleLength",
+      "value": "29"
+    },
+    {
+      "key": "goal",
+      "value": "ttc"
+    },
+    {
+      "key": "onboarded",
+      "value": "1"
+    },
+    {
+      "key": "trackerCustomization",
+      "value": "{\"order\":[\"notes\"],\"hidden\":[\"mood\"]}"
+    }
+  ],
+  "contentBookmarks": [
+    {
+      "slug": "cycle-basics",
+      "savedAt": "2026-07-01T00:00:00.000Z"
+    }
+  ],
+  "healthProfile": {
+    "id": "primary",
+    "schemaVersion": 2,
+    "createdAt": "2026-07-26T12:00:00.000Z",
+    "updatedAt": "2026-12-22T18:25:51.198Z",
+    "goals": [
+      "ttc"
+    ],
+    "primaryGoal": "ttc",
+    "cycle": {
+      "regularity": "irregular",
+      "dateConfidence": "unknown",
+      "abnormalities": [],
+      "baselineSymptoms": [],
+      "hormonalSignals": [],
+      "typicalCycleLength": 29
+    },
+    "reproductive": {
+      "contraception": "none",
+      "tryingSince": "2026-01-01"
+    },
+    "conditions": [
+      "pcos"
+    ],
+    "wellbeing": {
+      "sleepGoals": [],
+      "activityLevel": "unknown",
+      "wearable": "unknown",
+      "mentalHealthSignals": [],
+      "sexualWellnessGoals": []
+    },
+    "biometrics": {},
+    "permissions": {
+      "motionFitness": "not-requested",
+      "healthData": "not-requested",
+      "notifications": "not-requested"
+    },
+    "privacy": {
+      "ageBand": "unknown",
+      "minimumAgeConfirmed": false,
+      "localOnly": true,
+      "onboardingVersion": 2,
+      "consentLedger": []
+    },
+    "displayName": "Žofie",
+    "birthYear": 1994
+  },
+  "contraceptionRegimens": []
+}

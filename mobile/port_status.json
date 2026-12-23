@@ -1,0 +1,1096 @@
+{
+  "entries": [
+    {
+      "path": "app/src/App.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/app/{app,router,providers}.dart; test/app/main_flows_test.dart; integration_test/app_test.dart"
+    },
+    {
+      "path": "app/src/components/AssistantScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/assistant.dart; test/app/assistant_test.dart. Compared with the original by screenshot. No real provider was called."
+    },
+    {
+      "path": "app/src/components/CalendarScreen.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart: \"the calendar keeps its key and warning above the months\""
+    },
+    {
+      "path": "app/src/components/CalendarScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/calendar.dart; test/app/main_flows_test.dart"
+    },
+    {
+      "path": "app/src/components/CycleRing.tsx",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Unused: no file imports or references CycleRing (grep over app/src)",
+      "note": "No screen in the original uses it."
+    },
+    {
+      "path": "app/src/components/DateStrip.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/design/week_strip.dart, in the new design"
+    },
+    {
+      "path": "app/src/components/DoctorReport.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/doctor_report.dart; test/app/doctor_report_test.dart"
+    },
+    {
+      "path": "app/src/components/LogSheet.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/log.dart, lib/ui/design/log_screen.dart, lib/domain/log_draft.dart; test/domain/log_draft_test.dart, test/app/main_flows_test.dart"
+    },
+    {
+      "path": "app/src/components/LunaraMark.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/design/mark.dart (SelenyaMark)"
+    },
+    {
+      "path": "app/src/components/PinLock.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/pin_lock.dart; test/app/main_flows_test.dart. Biometric prompt itself is stage 2"
+    },
+    {
+      "path": "app/src/components/SafetyBanner.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/safety_banner.dart; test/ui/components_test.dart, test/app/pregnancy_test.dart"
+    },
+    {
+      "path": "app/src/components/Sheet.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "Pages in the new design take its place: mobile/lib/ui/design/card.dart (SubScreen)"
+    },
+    {
+      "path": "app/src/components/StartupErrorBoundary.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/startup_error.dart; test/ui/components_test.dart. Shows only the error type, because an error text could hold health data."
+    },
+    {
+      "path": "app/src/components/SupportPrompt.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/support_prompt.dart; test/app/today_modes_test.dart. Behaviour tested; look not compared with the original."
+    },
+    {
+      "path": "app/src/components/TabBar.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/design/floating_tab_bar.dart, in the new design"
+    },
+    {
+      "path": "app/src/content/articles.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/articles.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/content/healthContent.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/content/perimenopauseRelief.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/perimenopause_relief.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/content/pregnancyGuide.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/pregnancy_guide.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/content/pregnancyWeeks.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/pregnancy_guide.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/content/trackerCatalog.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/tracker_catalog.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/content/ttcGuide.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/content/ttc_guide.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/crypto/vault.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart and transfer_test.dart."
+    },
+    {
+      "path": "app/src/crypto/vault.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/crypto.dart. generateRecoveryCode is not ported: creating cloud backups and partner copies is not offered."
+    },
+    {
+      "path": "app/src/db/encryption.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart."
+    },
+    {
+      "path": "app/src/db/encryption.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/health_store.dart and database.dart. On-device check: mobile/integration_test/storage_test.dart."
+    },
+    {
+      "path": "app/src/db/schema.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/domain/rules_test.dart and mobile/test/data/health_store_test.dart."
+    },
+    {
+      "path": "app/src/db/schema.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Records in mobile/lib/domain (daily_log, health_profile, contraception, setting_keys); storage in mobile/lib/data/health_store.dart."
+    },
+    {
+      "path": "app/src/db/taxonomy.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/db/taxonomy.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/taxonomy.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/db/transfer.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/transfer_test.dart."
+    },
+    {
+      "path": "app/src/db/transfer.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/data/transfer.dart. Both directions: mobile/tool/check_exports.sh. The share sheet is UI, milestone 5."
+    },
+    {
+      "path": "app/src/engine/cycle.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/cycle_test.dart."
+    },
+    {
+      "path": "app/src/engine/cycle.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/cycle.dart. Checked by mobile/test/domain/cycle_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/cycleForecast.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/cycle_forecast_test.dart."
+    },
+    {
+      "path": "app/src/engine/cycleForecast.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/cycle_forecast.dart. Checked by mobile/test/domain/cycle_forecast_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/estimateAudit.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/estimate_audit_test.dart."
+    },
+    {
+      "path": "app/src/engine/patterns.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/logs_modules_test.dart."
+    },
+    {
+      "path": "app/src/engine/patterns.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/patterns.dart. Checked by mobile/test/domain/logs_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/perimenopause.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/logs_modules_test.dart."
+    },
+    {
+      "path": "app/src/engine/perimenopause.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/perimenopause.dart. Checked by mobile/test/domain/logs_fixture_test.dart. Uses the shared intimacy helper (approved): see intimacy_test.dart."
+    },
+    {
+      "path": "app/src/engine/predictionContext.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/engine/predictionContext.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/prediction_context.dart. Checked by mobile/test/domain/logs_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/pregnancy.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/pregnancy.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/pregnancyDating.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/logs_modules_test.dart."
+    },
+    {
+      "path": "app/src/engine/pregnancyDating.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/pregnancy.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/reminderPreferences.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/engine/reminderPreferences.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/reminder_preferences.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/reminders.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/engine/reminders.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/reminders.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/safety.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/engine/safety.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/safety.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/stats.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/logs_modules_test.dart."
+    },
+    {
+      "path": "app/src/engine/stats.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/stats.dart. Checked by mobile/test/domain/logs_fixture_test.dart."
+    },
+    {
+      "path": "app/src/engine/ttc.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/logs_modules_test.dart."
+    },
+    {
+      "path": "app/src/engine/ttc.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/engine/ttc.dart. Checked by mobile/test/domain/logs_fixture_test.dart. Sex-day fix approved by the owner: see intimacy_test.dart."
+    },
+    {
+      "path": "app/src/lib/assistant.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/test/data/assistant_client_test.dart"
+    },
+    {
+      "path": "app/src/lib/assistant.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/data/assistant_client.dart. Never uses the aiBaseUrl setting, on purpose."
+    },
+    {
+      "path": "app/src/lib/assistantContext.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/lib/assistantContext.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/assistant_context.dart. Checked by mobile/test/domain/logs_fixture_test.dart."
+    },
+    {
+      "path": "app/src/lib/assistantModels.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/domain/assistant_models.dart. Checked by assistant_client_test.dart and assistant_test.dart."
+    },
+    {
+      "path": "app/src/lib/assistantSafety.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/lib/assistantSafety.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/assistant_safety.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/lib/backup.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Restore only, mobile/lib/data/relay.dart. Creating backups is left out on purpose."
+    },
+    {
+      "path": "app/src/lib/dateRange.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 2,
+      "note": "Ported to mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/lib/dateRange.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/date_range.dart. Checked by mobile/test/domain/rules_fixture_test.dart."
+    },
+    {
+      "path": "app/src/lib/dates.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 2,
+      "note": "mobile/lib/domain/dates.dart. Checked by mobile/test/domain/rules_test.dart."
+    },
+    {
+      "path": "app/src/lib/partnerSharing.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Remote delete only, mobile/lib/data/relay.dart. Sharing itself is left out on purpose."
+    },
+    {
+      "path": "app/src/lib/providerFetch.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/data/assistant_client.dart"
+    },
+    {
+      "path": "app/src/lib/useElasticOverscroll.test.ts",
+      "kind": "test",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Tests the web-only overscroll hook, which is replaced by Flutter scrolling"
+    },
+    {
+      "path": "app/src/lib/useElasticOverscroll.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "reason": "Web overscroll hook; replaced by Flutter native scroll physics (spec milestone 4)"
+    },
+    {
+      "path": "app/src/lib/useHorizontalDrag.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "reason": "Web drag hook; replaced by Flutter gestures (spec milestone 4)"
+    },
+    {
+      "path": "app/src/main.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/main.dart; integration_test/app_test.dart"
+    },
+    {
+      "path": "app/src/native/biometrics.ts",
+      "kind": "source",
+      "status": "ported",
+      "milestone": 7,
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart"
+    },
+    {
+      "path": "app/src/native/bridge.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 5,
+      "reason": "Capacitor JS bridge; replaced by Flutter platform channels"
+    },
+    {
+      "path": "app/src/native/health.ts",
+      "kind": "source",
+      "status": "ported",
+      "milestone": 7,
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/app/health_import.dart"
+    },
+    {
+      "path": "app/src/native/healthImport.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 3,
+      "note": "Ported to mobile/test/data/health_store_test.dart."
+    },
+    {
+      "path": "app/src/native/healthImport.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/domain/health_import.dart and health_store.dart. Reading HealthKit is stage 2."
+    },
+    {
+      "path": "app/src/native/notifications.ts",
+      "kind": "source",
+      "status": "ported",
+      "milestone": 7,
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/settings_actions.dart"
+    },
+    {
+      "path": "app/src/native/reportExport.test.ts",
+      "kind": "test",
+      "status": "not_applicable",
+      "milestone": 6,
+      "note": "Tests only the native bridge calls, which stage 2 replaces."
+    },
+    {
+      "path": "app/src/native/reportExport.ts",
+      "kind": "source",
+      "status": "ported",
+      "milestone": 6,
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/cycle_report_document.dart"
+    },
+    {
+      "path": "app/src/native/runtime.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/app/{app,router}.dart; integration_test/app_test.dart"
+    },
+    {
+      "path": "app/src/native/secureVault.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 3,
+      "note": "mobile/lib/services/secure_vault.dart, SecureVault.kt (checked on an emulator) and AppDelegate.swift (never compiled: no iOS build on this machine)."
+    },
+    {
+      "path": "app/src/native/widgets.ts",
+      "kind": "source",
+      "status": "ported",
+      "milestone": 7,
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/domain/widget_snapshot.dart, lib/services/native_services.dart"
+    },
+    {
+      "path": "app/src/screens/ArticleScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/article.dart; test/app/insights_test.dart"
+    },
+    {
+      "path": "app/src/screens/ContraceptionScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/contraception.dart; test/app/contraception_test.dart; compared with the original on normal data"
+    },
+    {
+      "path": "app/src/screens/CycleReportScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "Now in Cycles, its detail pages and the full report of For your doctor: mobile/lib/ui/screens/{cycles,cycle_details,cycle_report_document}.dart; test/app/{cycle_details,doctor_report}_test.dart"
+    },
+    {
+      "path": "app/src/screens/Graphs.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "Now one detail page each under Cycles: mobile/lib/ui/screens/{cycle_length,bleeding,symptoms,temperature,completeness}.dart; test/app/{cycle_length,cycle_details}_test.dart"
+    },
+    {
+      "path": "app/src/screens/Insights.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/learn.dart; test/app/insights_test.dart"
+    },
+    {
+      "path": "app/src/screens/Onboarding.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/onboarding{,_model}.dart; test/app/onboarding_test.dart; every step of the cycle route compared on the emulator"
+    },
+    {
+      "path": "app/src/screens/PerimenopauseScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/perimenopause.dart; test/app/perimenopause_test.dart; compared with the original on heavy data. Not yet viewed on the emulator."
+    },
+    {
+      "path": "app/src/screens/PregnancyDetailScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/pregnancy.dart; test/app/pregnancy_test.dart"
+    },
+    {
+      "path": "app/src/screens/Settings.test.ts",
+      "kind": "test",
+      "status": "verified",
+      "milestone": 5,
+      "note": "Ported to mobile/test/domain/health_import_test.dart"
+    },
+    {
+      "path": "app/src/screens/Settings.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/{you,privacy,reminders,backup,partner_sharing,about,settings_actions}.dart; test/app/{main_flows,settings_actions}_test.dart. Partner and cloud backup creation left out on purpose"
+    },
+    {
+      "path": "app/src/screens/Today.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart, test/app/today_modes_test.dart. All four modes tested. Only cycle mode was compared closely with the original."
+    },
+    {
+      "path": "app/src/screens/TrackerCustomizeScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/trackers.dart; test/app/trackers_test.dart; compared with the original on normal data"
+    },
+    {
+      "path": "app/src/screens/TtcDetailScreen.tsx",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/ttc.dart; test/app/ttc_test.dart; compared with the original on heavy data. Not yet viewed on the emulator."
+    },
+    {
+      "path": "app/src/screens/healthFeatures.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 2,
+      "note": "Only re-exports screens; Dart imports them directly."
+    },
+    {
+      "path": "app/src/state/appStore.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/app/providers.dart; covered by test/app/"
+    },
+    {
+      "path": "app/src/state/partnerMode.ts",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/app/providers.dart (partnerViewProvider); test/app/main_flows_test.dart"
+    },
+    {
+      "path": "app/src/styles/app.css",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+    },
+    {
+      "path": "app/src/styles/assistant.css",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "Used by mobile/lib/ui/screens/assistant.dart"
+    },
+    {
+      "path": "app/src/styles/base.css",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/design/tokens.dart"
+    },
+    {
+      "path": "app/src/styles/brand.css",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+    },
+    {
+      "path": "app/src/styles/health-import.css",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+    },
+    {
+      "path": "app/src/styles/health.css",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 4,
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+    },
+    {
+      "path": "app/src/styles/reports.css",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "Used by the pages under Cycles and doctor_report.dart"
+    },
+    {
+      "path": "app/src/styles/tokens.css",
+      "kind": "source",
+      "status": "verified",
+      "milestone": 4,
+      "note": "Replaced by mobile/lib/ui/design/tokens.dart"
+    },
+    {
+      "path": "app/src/vite-env.d.ts",
+      "kind": "source",
+      "status": "not_applicable",
+      "milestone": 7,
+      "reason": "Vite/TypeScript ambient typings; no Dart equivalent"
+    },
+    {
+      "feature": "Onboarding (goal, privacy policy link)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/onboarding_test.dart, integration_test/app_test.dart"
+    },
+    {
+      "feature": "Today screen (cycle status, prediction, date strip)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/today{,_model,_hero}.dart; test/app/main_flows_test.dart, test/app/today_modes_test.dart. All four modes tested. Only cycle mode was compared closely with the original."
+    },
+    {
+      "feature": "Log sheet (flow, symptoms, mood, notes, trackers)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart, test/domain/log_draft_test.dart"
+    },
+    {
+      "feature": "Calendar screen",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "PIN lock (setup, unlock, change, remove)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/{main_flows,settings_actions}_test.dart. Change is remove, then set, as in the original"
+    },
+    {
+      "feature": "Settings: Goal",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "Settings: Personalize",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart; the linked screens are milestone 6"
+    },
+    {
+      "feature": "Settings: Privacy & lock",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/settings_actions_test.dart"
+    },
+    {
+      "feature": "Settings: About & contact (AGPL source link, Lunara attribution, privacy policy link)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/settings.dart; seen on the emulator"
+    },
+    {
+      "feature": "Settings: Danger zone (erase data)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "Support prompt",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/screens/support_prompt.dart; test/app/today_modes_test.dart. Behaviour tested; look not compared with the original."
+    },
+    {
+      "feature": "Startup error boundary",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "mobile/lib/ui/components/startup_error.dart; test/ui/components_test.dart. Shows only the error type, because an error text could hold health data."
+    },
+    {
+      "feature": "Safety banner",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 4,
+      "note": "mobile/lib/ui/components/safety_banner.dart; test/ui/components_test.dart"
+    },
+    {
+      "feature": "Tab bar navigation (Today, Insights, Graphs, Settings)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 5,
+      "note": "test/ui/components_test.dart, test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "Insights and articles",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/insights_test.dart. Compared with the original by screenshot."
+    },
+    {
+      "feature": "Graphs",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/graphs_test.dart. Compared with the original by screenshot."
+    },
+    {
+      "feature": "Cycle report",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/cycle_report_test.dart. Compared with the original by screenshot. PDF and print are stage 2."
+    },
+    {
+      "feature": "Doctor report",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/doctor_report_test.dart. Compared with the original by screenshot. PDF and print are stage 2."
+    },
+    {
+      "feature": "Contraception screen",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/contraception.dart; test/app/contraception_test.dart"
+    },
+    {
+      "feature": "Pregnancy mode and detail screen",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/pregnancy_test.dart, test/app/today_modes_test.dart"
+    },
+    {
+      "feature": "TTC (trying to conceive) detail screen",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/ttc.dart; test/app/ttc_test.dart"
+    },
+    {
+      "feature": "Perimenopause screen",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/perimenopause.dart; test/app/perimenopause_test.dart"
+    },
+    {
+      "feature": "Tracker customisation",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "mobile/lib/ui/screens/trackers.dart; test/app/trackers_test.dart. The saved text is identical to the original's."
+    },
+    {
+      "feature": "AI assistant (BYO key, OpenRouter free models only, per-category consent)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/assistant_test.dart and test/data/assistant_client_test.dart. No real provider was called."
+    },
+    {
+      "feature": "Encrypted backup export/import",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 3,
+      "note": "test/data/transfer_test.dart, test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "Partner sharing (lunara-partner-id codes)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "Shown as unavailable, settings kept, viewing stays read-only: test/app/main_flows_test.dart"
+    },
+    {
+      "feature": "Reminder settings",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6,
+      "note": "test/app/{main_flows,settings_actions}_test.dart; delivery is stage 2"
+    },
+    {
+      "feature": "Reminder Complete/Snooze action logic (fix of original no-op)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 6
+    },
+    {
+      "feature": "Settings: Device health & native services (iOS only; no Android health)",
+      "kind": "feature",
+      "status": "ported",
+      "milestone": 7,
+      "note": "mobile/lib/ui/screens/settings.dart. Android part tested. The iOS rows could not be run on this machine and need stage 2."
+    },
+    {
+      "feature": "Prediction engine (cycle, forecast, patterns, stats)",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 2
+    },
+    {
+      "feature": "Encrypted-at-rest storage of all records",
+      "kind": "feature",
+      "status": "verified",
+      "milestone": 3
+    }
+  ],
+  "stage2": [
+    {
+      "feature": "Biometric unlock",
+      "kind": "feature",
+      "status": "in_progress",
+      "stage": 2,
+      "note": "Android done (Biometrics.kt). Face ID built (Biometrics.swift), not yet tried on an iPhone."
+    },
+    {
+      "feature": "HealthKit import (iOS only; no Android Health Connect)",
+      "kind": "feature",
+      "status": "not_started",
+      "stage": 2,
+      "note": "Postponed until after the Android release (owner, 2026-12-22). Shown as unavailable; test/app/native_services_test.dart."
+    },
+    {
+      "feature": "Notifications (reminders incl. Complete/Snooze action wiring)",
+      "kind": "feature",
+      "status": "verified",
+      "stage": 2,
+      "note": "notifications.dart, app/reminders.dart. Checked on the API 36 emulator. Not run on an iPhone."
+    },
+    {
+      "feature": "Home screen widgets (LunaraCycleWidgetProvider)",
+      "kind": "feature",
+      "status": "in_progress",
+      "stage": 2,
+      "note": "Android done. iPhone postponed until after the Android release (owner, 2026-12-22). Shown as unavailable."
+    },
+    {
+      "feature": "PDF export",
+      "kind": "feature",
+      "status": "verified",
+      "stage": 2,
+      "note": "report_document.dart, report_pdf.dart. Checked in Android's print dialog. Not run on an iPhone."
+    },
+    {
+      "feature": "OpenRouter OAuth callback links",
+      "kind": "feature",
+      "status": "not_applicable",
+      "stage": 2,
+      "note": "Owner decision: not ported. No client code opens or handles these links."
+    },
+    {
+      "feature": "Move existing users' data from the original's WebView database",
+      "kind": "feature",
+      "status": "verified",
+      "stage": 2,
+      "note": "mobile/lib/data/legacy_migration.dart, LegacyWebData.kt. test/data/legacy_migration_test.dart, tool/legacy/run.sh and failures.sh on the emulator."
+    },
+    {
+      "feature": "Release: version code above 2, release signing, app icon and launch screen, iOS build",
+      "kind": "feature",
+      "status": "in_progress",
+      "stage": 2,
+      "note": "Icon, launch screen, unsigned iPhone build and signing setup done. The upload key has not been opened: ask the owner first."
+    }
+  ],
+  "known_bugs_to_fix": [
+    {
+      "fix": "Exports/backups/partner data must exclude recoveryCode, partnerShareCode, partnerViewCode and all secrets; ignored on import; old files still open",
+      "milestone": 3,
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart: \"leaked secrets in them are ignored\", \"exports hold no secret or partner state\""
+    },
+    {
+      "fix": "Partner sharing shown as unavailable; partner settings preserved through migration",
+      "milestone": 6,
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
+    },
+    {
+      "fix": "Cloud backup create/update hidden; restore from existing backup and file export/import kept",
+      "milestone": 6,
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
+    },
+    {
+      "fix": "Delete all data also deletes remote backup and partner blob (DELETE /v1/blob/:id) before wiping codes; reports remote failure",
+      "milestone": 6,
+      "status": "verified",
+      "test": "mobile/test/app/main_flows_test.dart (settings group), test/data/transfer_test.dart"
+    },
+    {
+      "fix": "Reminder Complete/Snooze logic ported working (listenForReminderActions was never called)",
+      "milestone": 2,
+      "status": "verified",
+      "test": "mobile/test/domain/rules_test.dart, group \"notification actions\""
+    },
+    {
+      "fix": "Sex days read intimacyEvents, with the legacy sex field only when intimacyEvents is missing (ttc and perimenopause; owner decision 2026-12-22)",
+      "milestone": 2,
+      "status": "verified",
+      "test": "mobile/test/domain/intimacy_test.dart and intimacyDifferences.json"
+    },
+    {
+      "fix": "Cloud restore opens backups made with a dashed recovery code (the original always fails; found while porting)",
+      "milestone": 3,
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart: \"restores a cloud backup the old app cannot restore\""
+    },
+    {
+      "fix": "Pregnancy checklist ticks are shown again and kept when one is added",
+      "stage": 2,
+      "status": "verified",
+      "test": "mobile/test/app/pregnancy_test.dart"
+    },
+    {
+      "fix": "Contraception history is in exports and backups; files without it change nothing",
+      "stage": 2,
+      "status": "verified",
+      "test": "mobile/test/data/transfer_test.dart, group \"contraception history\""
+    }
+  ]
+}
