@@ -1,3 +1,7 @@
+// Trying to conceive: the likely fertile days, what was logged, and reading.
+import 'dart:math' as math;
+
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,8 +13,28 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/ttc.dart';
 import '../../domain/setting_keys.dart';
-import '../components/health.dart';
-import '../theme.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/day_strip.dart';
+import '../design/fields.dart';
+import '../design/glyphs.dart';
+import '../design/line_chart.dart';
+import '../design/loading.dart';
+import '../design/petal.dart';
+import '../design/rows.dart';
+import '../design/tokens.dart';
+import 'log.dart' show openLog;
+
+const _prenatal = 'Prenatal vitamin';
+
+void _push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+String _short(BuildContext context, ISODate date) =>
+    formatShort(date, Localizations.localeOf(context).toString());
+
+String _count(int number, String one) =>
+    '$number ${number == 1 ? one : '${one}s'}';
 
 class TtcScreen extends ConsumerWidget {
   const TtcScreen({super.key});
@@ -20,28 +44,11 @@ class TtcScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
     final settings = ref.watch(settingsProvider).value;
-    return HealthPage(
-      title: 'Trying to conceive',
-      backLabel: 'Close fertility view',
-      children: logs == null || settings == null
-          ? const [
-              HealthEmpty(
-                'Reading your cycle',
-                'Fertility estimates are calculated privately on this device.',
-              ),
-            ]
-          : _body(context, today, logs, settings),
-    );
-  }
+    if (logs == null || settings == null) {
+      return const LoadingPage(label: 'Reading your cycle');
+    }
+    final readOnly = ref.watch(partnerViewProvider).active;
 
-  List<Widget> _body(
-    BuildContext context,
-    ISODate today,
-    List<DailyLog> logs,
-    Map<String, String> settings,
-  ) {
-    final locale = Localizations.localeOf(context).toString();
-    String short(ISODate date) => formatShort(date, locale);
     final baseline = num.tryParse(settings[SK.cycleLength] ?? '');
     final prediction = predict(
       EngineInput(
@@ -52,171 +59,193 @@ class TtcScreen extends ConsumerWidget {
       EngineOptions(baselineCycleLength: baseline == 0 ? null : baseline),
     );
     final overview = buildTtcOverview(today, prediction, logs);
+
+    return SubScreen(
+      title: 'Trying',
+      note: overview.day.label,
+      children: [
+        _FertileCard(today: today, prediction: prediction, data: overview),
+        if (!readOnly)
+          CardPair(
+            PillButton(
+              'Add a test',
+              glyph: Glyphs.test,
+              onTap: () => openLog(context, today),
+            ),
+            PillButton(
+              'Temperature',
+              glyph: Glyphs.temperature,
+              look: ButtonLook.dark,
+              onTap: () => openLog(context, today),
+            ),
+          ),
+        _TestsCard(today: today, logs: logs, summary: overview.opk),
+        _TemperatureCard(today: today, logs: logs, summary: overview.bbt),
+        _PrenatalCard(today: today, logs: logs, data: overview),
+        RowsCard(
+          rows: [
+            _testRow(context, overview.testPlan),
+            CardRow(
+              title: 'Learn',
+              text: 'Understand the signals',
+              glyph: Glyphs.article,
+              onTap: () => _push(context, const _GuidePage()),
+            ),
+            CardRow(
+              title: 'Sources',
+              glyph: Glyphs.info,
+              onTap: () => _push(context, const _SourcesPage()),
+            ),
+          ],
+        ),
+        Text(
+          '${overview.notes.join(' ')} Fertility estimates must not be used '
+          'as contraception.',
+          textAlign: TextAlign.center,
+          style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+        ),
+      ],
+    );
+  }
+
+  Widget _testRow(BuildContext context, PregnancyTestPlan plan) {
+    final date = plan.suggestedDate;
+    return CardRow(
+      title: 'When to take a pregnancy test',
+      text: date == null
+          ? 'No test date yet'
+          : 'Calendar marker: ${_short(context, date)}',
+      glyph: Glyphs.calendar,
+      onTap: () => _push(context, _TestTimingPage(plan)),
+    );
+  }
+}
+
+class _FertileCard extends StatelessWidget {
+  const _FertileCard({
+    required this.today,
+    required this.prediction,
+    required this.data,
+  });
+  final ISODate today;
+  final Prediction prediction;
+  final TtcOverview data;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    final soft = TypeScale.small.copyWith(color: Palette.of(context).soft);
     final window = prediction.fertileWindow;
     final ovulation = prediction.ovulationDate;
-    final shift = overview.bbt.latestShiftEstimate;
-    final positive = overview.opk.latestPositiveDate;
-    final test = overview.testPlan;
-
-    return [
-      HealthHero(
-        kicker: formatLong(today, locale),
-        title: '${overview.day.label}.',
+    final known = window != null && ovulation != null;
+    final sexDays = data.fertileWindowSexDays;
+    return DesignCard(
+      title: 'Likely fertile days',
+      glyph: Glyphs.fertile,
+      tone: Tone.fertile,
+      trailing: known ? 'Estimate' : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
-          const SizedBox(height: 12),
-          Text(overview.day.rationale, style: healthLede),
-        ],
-      ),
-      HealthPanel(
-        title: 'Estimated window',
-        aside: 'calendar + your evidence',
-        children: [
-          if (window != null && ovulation != null) ...[
-            const SizedBox(height: 16),
+          if (known) ...[
             Row(
-              spacing: 5,
               children: [
-                for (var index = 0; index < 7; index++)
+                // The window and the day after it, so its end is seen.
+                for (var i = 0; i < 7; i++)
                   Expanded(
                     child: _Day(
-                      date: addDays(window.start, index),
-                      label: short(addDays(window.start, index)),
-                      ovulation: addDays(window.start, index) == ovulation,
-                      today: addDays(window.start, index) == today,
+                      date: addDays(window.start, i),
+                      fertile:
+                          addDays(window.start, i).compareTo(window.end) <= 0,
+                      today: addDays(window.start, i) == today,
+                      ovulation: addDays(window.start, i) == ovulation,
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 12),
             Text(
-              'Estimated ovulation ${short(ovulation)} · '
+              'Estimated ovulation ${_short(context, ovulation)} · '
               '±${prediction.uncertaintyDays} days on the period estimate',
-              style: healthLede,
+              style: TypeScale.small,
             ),
           ] else ...[
-            const SizedBox(height: 14),
-            const HealthEmpty(
-              'More cycle history needed',
-              'Two period starts create the first calendar estimate.',
-            ),
+            const Text('More cycle history needed', style: _strong),
+            const Text('Two period starts create the first calendar estimate.'),
           ],
-        ],
-      ),
-      HealthMetrics([
-        (
-          '${overview.fertileWindowSexDays}',
-          'days with sex logged in this estimated window',
-        ),
-        (
-          '${overview.prenatalVitaminDaysLast14}/14',
-          'days with prenatal vitamin logged',
-        ),
-        ('${overview.bbt.readingsLast30Days}', 'BBT readings · past 30 days'),
-        ('${overview.opk.testsThisCycle}', 'ovulation tests · current cycle'),
-      ]),
-      HealthPanel(
-        title: 'Body evidence',
-        aside: 'never a guarantee',
-        children: [
-          _Observation('BBT · ${overview.bbt.status.replaceAll('-', ' ')}', [
-            overview.bbt.explanation,
-            if (shift != null)
-              'Latest conservative shift points to ${short(shift)}.',
-          ]),
-          _Observation(
-            'OPK${positive == null ? '' : ' · positive ${short(positive)}'}',
-            [overview.opk.explanation],
-            last: true,
+          const RowLine(),
+          Text(
+            DateFormat.MMMMEEEEd(locale).format(dateOf(today)),
+            style: _strong,
           ),
-        ],
-      ),
-      _TestTiming(
-        title: test.suggestedDate == null
-            ? 'No test date yet'
-            : 'Calendar marker: ${short(test.suggestedDate!)}',
-        message: test.message,
-        expected: test.expectedPeriodDate == null
-            ? null
-            : 'Expected period ${short(test.expectedPeriodDate!)}',
-      ),
-      const HealthSectionHead('Understand the signals', 'tap to read', top: 8),
-      HealthPanel(
-        children: [
-          for (final card in ttcGuide)
-            HealthDetails(
-              key: ValueKey(card.id),
-              title: card.title,
-              child: SourcedText(card.body, card.sourceUrl),
+          Text(data.day.rationale, style: soft),
+          if (known)
+            Text(
+              '${_count(sexDays, 'day')} with sex logged in this estimated '
+              'window',
+              style: soft,
             ),
         ],
       ),
-      HealthPanel(
-        children: [
-          Semantics(header: true, child: const HealthKicker('Sources')),
-          const SizedBox(height: 11),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final source in ttcSources)
-                SourceLink(source.label, source.url),
-            ],
-          ),
-        ],
-      ),
-      HealthNote(
-        '${overview.notes.join(' ')} Fertility estimates must not be used as '
-        'contraception.',
-      ),
-    ];
+    );
   }
 }
 
+const _strong = TextStyle(fontWeight: FontWeight.w600);
+
+/// One day. Fertile ones are all the same height: there is no daily chance.
 class _Day extends StatelessWidget {
   const _Day({
     required this.date,
-    required this.label,
-    required this.ovulation,
+    required this.fertile,
     required this.today,
+    required this.ovulation,
   });
   final ISODate date;
-  final String label;
-  final bool ovulation;
+  final bool fertile;
   final bool today;
+  final bool ovulation;
 
   @override
   Widget build(BuildContext context) {
-    final color = ovulation ? AppColors.card : HealthColors.ink;
-    Widget line(String text, TextStyle style) => FittedBox(
+    final p = Palette.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    Widget fit(String text, TextStyle style) => FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(text, style: style),
+      child: Text(text, maxLines: 1, style: style),
     );
     return Semantics(
       label:
-          '$label${today ? ', today' : ''}'
+          '${_short(context, date)}${today ? ', today' : ''}'
           '${ovulation ? ', estimated ovulation' : ''}',
+      value: fertile ? 'may be fertile, estimate' : 'outside the estimate',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-        decoration: BoxDecoration(
-          color: ovulation
-              ? HealthColors.moss
-              : today
-              ? HealthColors.coralSoft
-              : HealthColors.mossSoft,
-          border: today ? Border.all(color: HealthColors.coral) : null,
-          borderRadius: BorderRadius.circular(14),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
+          spacing: 6,
           children: [
-            line(
-              today ? 'Today' : DateFormat.MMM().format(dateOf(date)),
-              AppText.sans(8, weight: 800, color: color),
+            Container(
+              height: 136,
+              padding: const EdgeInsets.only(bottom: 3),
+              alignment: Alignment.bottomCenter,
+              child: DayCapsule(
+                fertile ? const DayMark.fertile() : const DayMark.ordinary(),
+                width: double.infinity,
+                height: fertile ? 128 : 28,
+                radius: 100,
+                outline: 2,
+                selected: today,
+                showIdle: true,
+              ),
             ),
-            const SizedBox(height: 4),
-            line(
-              date.substring(8),
-              AppText.sans(13, weight: 700, color: color),
+            fit(
+              weekdayNarrow(date, locale),
+              TypeScale.label.copyWith(color: today ? p.ink : p.soft),
+            ),
+            fit(
+              DateFormat.d(locale).format(dateOf(date)),
+              TypeScale.number(19),
             ),
           ],
         ),
@@ -225,64 +254,279 @@ class _Day extends StatelessWidget {
   }
 }
 
-class _Observation extends StatelessWidget {
-  const _Observation(this.title, this.lines, {this.last = false});
-  final String title;
-  final List<String> lines;
-  final bool last;
+/// This cycle's ovulation tests: solid for positive, a dot for negative.
+class _TestsCard extends StatelessWidget {
+  const _TestsCard({
+    required this.today,
+    required this.logs,
+    required this.summary,
+  });
+  final ISODate today;
+  final List<DailyLog> logs;
+  final OpkSummary summary;
+
+  /// More would not fit; the heading keeps the full count.
+  static const _shown = 7;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: BoxDecoration(
-      border: last
-          ? null
-          : Border(bottom: BorderSide(color: HealthColors.line)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: AppText.sans(13, weight: 700, color: HealthColors.ink),
-        ),
-        for (final line in lines) ...[
-          const SizedBox(height: 4),
+  Widget build(BuildContext context) {
+    final soft = TypeScale.small.copyWith(color: Palette.of(context).soft);
+    final tests = [
+      for (final log in logs)
+        if (log.opk?.isNotEmpty ?? false) log,
+    ];
+    mergeSort(tests, compare: (a, b) => a.date.compareTo(b.date));
+    final cycle = tests.sublist(tests.length - summary.testsThisCycle);
+    final shown = cycle.sublist(math.max(0, cycle.length - _shown));
+    final positive = summary.latestPositiveDate;
+    return DesignCard(
+      title: 'Ovulation tests',
+      glyph: Glyphs.test,
+      tone: Tone.fertile,
+      trailing: '${_count(summary.testsThisCycle, 'test')} this cycle',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (shown.isNotEmpty)
+            Wrap(
+              spacing: 14,
+              runSpacing: 12,
+              children: [for (final log in shown) _test(context, log)],
+            ),
+          if (positive != null)
+            Text('Last positive: ${_short(context, positive)}', style: _strong),
+          Text(summary.explanation, style: soft),
+        ],
+      ),
+    );
+  }
+
+  Widget _test(BuildContext context, DailyLog log) {
+    final positive = log.opk == 'positive';
+    final word = switch (log.opk) {
+      'positive' => 'Positive',
+      'negative' => 'Negative',
+      _ => 'Logged',
+    };
+    return MergeSemantics(
+      child: Column(
+        spacing: 4,
+        children: [
+          FillPetal(
+            level: positive ? 1 : 0,
+            tinted: true,
+            dot: !positive,
+            tone: Tone.fertile,
+            width: 30,
+            height: 70,
+          ),
           Text(
-            line,
-            style: AppText.sans(11, color: HealthColors.softInk, height: 1.45),
+            log.date == today ? 'Today' : _short(context, log.date),
+            style: TypeScale.label,
+          ),
+          Text(
+            word,
+            style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The past 30 days of temperatures and the app's reading of them.
+class _TemperatureCard extends StatelessWidget {
+  const _TemperatureCard({
+    required this.today,
+    required this.logs,
+    required this.summary,
+  });
+  final ISODate today;
+  final List<DailyLog> logs;
+  final BbtSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    final format = NumberFormat('0.00', locale);
+    final soft = TypeScale.small.copyWith(color: Palette.of(context).soft);
+    final from = addDays(today, -29);
+    final readings = [
+      for (final log in logs)
+        if (log.bbt != null &&
+            log.date.compareTo(from) >= 0 &&
+            log.date.compareTo(today) <= 0)
+          log,
+    ];
+    mergeSort(readings, compare: (a, b) => a.date.compareTo(b.date));
+    // Stored in hundredths of a degree.
+    final values = [for (final log in readings) log.bbt! / 100];
+    String degrees(double value) => '${format.format(value)} °C';
+    final shift = summary.latestShiftEstimate;
+    final status = summary.status.replaceAll('-', ' ');
+    return DesignCard(
+      title: 'Temperature',
+      glyph: Glyphs.temperature,
+      trailing: values.isEmpty ? null : degrees(values.last),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (values.isNotEmpty)
+            LineChart(
+              values,
+              description:
+                  'Temperature. First ${degrees(values.first)}, latest '
+                  '${degrees(values.last)}, lowest '
+                  '${degrees(values.reduce(math.min))}, highest '
+                  '${degrees(values.reduce(math.max))}.',
+            ),
+          Text(
+            '${_count(summary.readingsLast30Days, 'reading')} in the past 30 '
+            'days',
+            style: soft,
+          ),
+          Text(
+            '${status[0].toUpperCase()}${status.substring(1)}',
+            style: _strong,
+          ),
+          Text(summary.explanation, style: soft),
+          if (shift != null)
+            Text(
+              'Latest conservative shift points to '
+              '${_short(context, shift)}.',
+              style: soft,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrenatalCard extends StatelessWidget {
+  const _PrenatalCard({
+    required this.today,
+    required this.logs,
+    required this.data,
+  });
+  final ISODate today;
+  final List<DailyLog> logs;
+  final TtcOverview data;
+
+  @override
+  Widget build(BuildContext context) {
+    final taken = {
+      for (final log in logs)
+        if (log.events?.contains(_prenatal) ?? false) log.date,
+    };
+    return DesignCard(
+      title: _prenatal,
+      glyph: Glyphs.care,
+      trailing: '${data.prenatalVitaminDaysLast14} of 14',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          DayStrip([
+            for (var back = 13; back >= 0; back--)
+              taken.contains(addDays(today, -back)),
+          ]),
+          Text(
+            'Days logged in the past 14',
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TestTimingPage extends StatelessWidget {
+  const _TestTimingPage(this.plan);
+  final PregnancyTestPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = plan.suggestedDate;
+    final expected = plan.expectedPeriodDate;
+    // The engine writes the date as stored.
+    final message = date == null
+        ? plan.message
+        : plan.message.replaceAll(date, _short(context, date));
+    return SubScreen(
+      title: 'Pregnancy test',
+      note: 'When to take one',
+      children: [
+        DesignCard(
+          title: date == null
+              ? 'No test date yet'
+              : 'Calendar marker: ${_short(context, date)}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Text(message),
+              if (expected != null)
+                Text(
+                  'Expected period ${_short(context, expected)}',
+                  style: _strong,
+                ),
+            ],
+          ),
+        ),
       ],
-    ),
+    );
+  }
+}
+
+class _GuidePage extends ConsumerWidget {
+  const _GuidePage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SubScreen(
+    title: 'Learn',
+    note: 'Understand the signals',
+    children: [
+      for (final card in ttcGuide)
+        DesignCard(
+          key: ValueKey(card.id),
+          title: card.title,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text(card.body),
+              LinkRow(
+                'Read source',
+                onTap: () => ref
+                    .read(deviceProvider)
+                    .openLink(Uri.parse(card.sourceUrl)),
+              ),
+            ],
+          ),
+        ),
+    ],
   );
 }
 
-class _TestTiming extends StatelessWidget {
-  const _TestTiming({
-    required this.title,
-    required this.message,
-    required this.expected,
-  });
-  final String title;
-  final String message;
-  final String? expected;
+class _SourcesPage extends ConsumerWidget {
+  const _SourcesPage();
 
   @override
-  Widget build(BuildContext context) => HealthReliefCard(
+  Widget build(BuildContext context, WidgetRef ref) => SubScreen(
+    title: 'Sources',
     children: [
-      HealthKicker('Pregnancy-test timing', color: HealthColors.deepMoss),
-      const SizedBox(height: 7),
-      Semantics(
-        header: true,
-        child: Text(title, style: HealthReliefCard.heading),
+      RowsCard(
+        rows: [
+          for (final source in ttcSources)
+            LinkRow(
+              source.label,
+              onTap: () =>
+                  ref.read(deviceProvider).openLink(Uri.parse(source.url)),
+            ),
+        ],
       ),
-      const SizedBox(height: 6),
-      Text(message, style: HealthReliefCard.text),
-      if (expected case final expected?) ...[
-        const SizedBox(height: 9),
-        Text(expected, style: HealthReliefCard.text),
-      ],
     ],
   );
 }
