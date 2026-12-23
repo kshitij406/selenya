@@ -1,10 +1,19 @@
 // One live example of each interaction, for the Feel lab. Made-up data only.
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/engine/cycle.dart' show addDays;
+import '../../domain/engine/cycle.dart' show addDays, daysBetween;
 import '../design/buttons.dart';
 import '../design/cycle_ring.dart';
+import '../design/haptics.dart';
+import '../design/motion.dart';
+import '../design/calendar_screen.dart';
+import '../design/floating_tab_bar.dart';
 import '../design/petal.dart';
+import '../design/rolling_text.dart';
+import '../design/tokens.dart';
+import '../design/week_strip.dart';
 import '../design/wheel.dart';
 
 class FeelExample {
@@ -35,6 +44,63 @@ final feelExamples = [
         label: 'Log period',
         filledLabel: 'Period logged',
         onTap: () => set(!on),
+      ),
+    ),
+  ),
+  FeelExample(
+    3,
+    'Marking days',
+    'Press a day for a moment and drag. Or tap “Mark a period” under the '
+        'month in Calendar, and then the last day.',
+    (_) => const _Month(),
+  ),
+  FeelExample(
+    4,
+    'Week strip',
+    'Swipe to another week, or tap a day.',
+    (_) => _Held(
+      addDays(_start, _today),
+      (date, set) => WeekStrip(
+        selected: date,
+        first: _start,
+        last: addDays(_start, _cycle.length - 1),
+        markOf: (date) {
+          final day = daysBetween(_start, date);
+          return day < 0 || day >= _cycle.length
+              ? const DayMark.upcoming()
+              : _cycle[day];
+        },
+        onSelected: set,
+      ),
+    ),
+  ),
+  FeelExample(
+    5,
+    'Tab bar',
+    'Tap a tab. In the app a second tap goes to the top.',
+    (_) => _Held(
+      MainTab.summary,
+      (tab, set) =>
+          FloatingTabBar(active: tab, onSelect: set, onLog: () {}, blur: false),
+    ),
+  ),
+  FeelExample(
+    6,
+    'Rolling numbers',
+    'Tap the button.',
+    (context) => _Held(
+      9,
+      (value, set) => Column(
+        spacing: Space.s12,
+        children: [
+          RollingText('$value–${value + 10}', style: TypeScale.number(44)),
+          PillButton(
+            'Change it',
+            small: true,
+            look: ButtonLook.plain,
+            onTap: () => set((value * 7 + 5) % 80 + 3),
+          ),
+        ],
       ),
     ),
   ),
@@ -105,4 +171,67 @@ class _RingState extends State<_Ring> {
     dateOf: (day) => addDays(_start, day),
     centre: RingCentre(top: 'Day', value: '${_day + 1}', unit: 'made up'),
   );
+}
+
+class _Month extends StatefulWidget {
+  const _Month();
+  @override
+  State<_Month> createState() => _MonthState();
+}
+
+class _MonthState extends State<_Month> {
+  ({int from, int to})? _range;
+
+  @override
+  Widget build(BuildContext context) => MarkByDragging(
+    enabled: true,
+    weeks: () => [
+      for (var week = 0; week < 2; week++)
+        [for (var day = 0; day < 7; day++) addDays(_start, week * 7 + day)],
+    ],
+    onStart: (date) {
+      Haptics.tick(context);
+      final day = daysBetween(_start, date);
+      setState(() => _range = (from: day, to: day));
+    },
+    onMove: (date) {
+      final day = daysBetween(_start, date);
+      if (day == _range?.to) return;
+      Haptics.tick(context);
+      setState(() => _range = (from: _range?.from ?? day, to: day));
+    },
+    child: Column(
+      spacing: Space.s4,
+      children: [
+        for (var week = 0; week < 2; week++)
+          SizedBox(
+            height: MarkByDragging.row,
+            child: Row(
+              children: [
+                for (var i = week * 7; i < week * 7 + 7; i++)
+                  Expanded(
+                    child: Center(
+                      child: FillFromBottom(
+                        filled: _in(i),
+                        builder: (_, {required filled}) => DayCapsule(
+                          filled
+                              ? const DayMark.period()
+                              : const DayMark.ordinary(),
+                          label: '${i + 1}',
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  bool _in(int day) => switch (_range) {
+    (:final from, :final to) =>
+      day >= math.min(from, to) && day <= math.max(from, to),
+    null => false,
+  };
 }

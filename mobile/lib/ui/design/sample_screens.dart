@@ -332,6 +332,7 @@ class _SampleHomeState extends State<SampleHome> {
               model: model,
               readOnly: _partner,
               onTogglePeriod: _togglePeriod,
+              onLogPeriod: (dates) => dates.forEach(_togglePeriod),
               onLog: _openLog,
               onSafetyCheck: () => _openLog(sampleToday, safety: true),
             ),

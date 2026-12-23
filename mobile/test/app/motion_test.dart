@@ -91,8 +91,8 @@ void main() {
 
     expect(await felt(find.text('Log period')), ['press', 'periodLogged']);
     expect(await felt(find.text('Period logged')), ['press', 'empty']);
-    expect(await felt(find.text('Calendar')), isEmpty);
-    expect(await felt(find.text('Summary').last), isEmpty);
+    expect(await felt(find.text('Calendar')), ['tick']);
+    expect(await felt(find.text('Summary').last), ['tick']);
     await app.openLog();
     expect(await felt(_mood('Calm')), ['fill1']);
     expect(await felt(_mood('Calm')), ['empty']);

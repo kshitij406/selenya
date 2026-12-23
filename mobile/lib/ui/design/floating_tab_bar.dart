@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'buttons.dart';
 import 'glyphs.dart';
+import 'haptics.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -97,7 +98,7 @@ class FloatingTabBar extends StatelessWidget {
           AnimatedAlign(
             alignment: AlignmentDirectional(active.index - 1, 0),
             duration: Motion.time(context, Motion.quick),
-            curve: Motion.easeOut,
+            curve: Motion.quick.curve,
             child: FractionallySizedBox(
               widthFactor: 1 / MainTab.values.length,
               heightFactor: 1,
@@ -116,7 +117,10 @@ class FloatingTabBar extends StatelessWidget {
                   child: _Tab(
                     tab,
                     active: tab == active,
-                    onTap: () => onSelect(tab),
+                    onTap: () {
+                      if (tab != active) Haptics.tick(context);
+                      onSelect(tab);
+                    },
                   ),
                 ),
             ],

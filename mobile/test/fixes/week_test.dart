@@ -42,11 +42,15 @@ void main() {
         of: find.byType(WeekStrip),
         matching: find.byType(Text),
       );
-      final numbers = [
-        for (final text in app.tester.widgetList<Text>(strip))
-          ?int.tryParse(text.data ?? ''),
-      ];
-      expect(numbers, [for (var i = 0; i < 7; i++) start + i]);
+      // From left to right. The circle of the chosen day lies over the week.
+      final numbers = {
+        for (var i = 0; i < strip.evaluate().length; i++)
+          ?int.tryParse(app.tester.widget<Text>(strip.at(i)).data ?? ''): app.tester.getCenter(strip.at(i)).dx,
+      };
+      expect(
+        [...numbers.keys]..sort((a, b) => numbers[a]!.compareTo(numbers[b]!)),
+        [for (var i = 0; i < 7; i++) start + i],
+      );
 
       await app.tap(find.text('Calendar'));
       const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

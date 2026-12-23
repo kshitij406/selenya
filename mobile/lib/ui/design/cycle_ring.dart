@@ -12,6 +12,7 @@ import 'glyphs.dart';
 import 'haptics.dart';
 import 'opening.dart';
 import 'petal.dart';
+import 'rolling_text.dart';
 import 'tokens.dart';
 
 /// Sizes of a ring 322 wide. Everything scales with the real width.
@@ -654,7 +655,7 @@ class RingCentre extends StatelessWidget {
         // One line, also when large text puts it below the ring.
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(value, style: TypeScale.number(44)),
+          child: RollingText(value, style: TypeScale.number(44)),
         ),
         Text(
           unit,

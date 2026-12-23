@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/gestures.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +28,7 @@ class CalendarScreen extends StatefulWidget {
     super.key,
     required this.model,
     required this.onTogglePeriod,
+    required this.onLogPeriod,
     required this.onLog,
     this.scroll,
     required this.onSafetyCheck,
@@ -36,6 +38,9 @@ class CalendarScreen extends StatefulWidget {
 
   /// Adds a period to a day, or takes it away.
   final ValueChanged<ISODate> onTogglePeriod;
+
+  /// Adds a period to every day between two, from pressing and dragging.
+  final ValueChanged<List<ISODate>> onLogPeriod;
   final ValueChanged<ISODate> onLog;
   final ScrollController? scroll;
 
@@ -69,6 +74,55 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   SummaryModel get _model => widget.model;
 
+  /// The first and the latest day of a period being marked, in the order they
+  /// were touched. Nothing is saved before Save.
+  (ISODate, ISODate)? _marking;
+
+  List<ISODate> get _marked {
+    final (from, to) = _marking!;
+    final first = from.compareTo(to) <= 0 ? from : to;
+    return [
+      for (var i = 0; i <= daysBetween(from, to).abs(); i++) addDays(first, i),
+    ];
+  }
+
+  bool _isMarked(ISODate date) {
+    if (_marking == null) return false;
+    final marked = _marked;
+    return date.compareTo(marked.first) >= 0 &&
+        date.compareTo(marked.last) <= 0;
+  }
+
+  /// A period still to come cannot be logged.
+  ISODate _notAfterToday(ISODate date) =>
+      date.compareTo(_model.today) > 0 ? _model.today : date;
+
+  void _startMarking(ISODate date) {
+    Haptics.tick(context);
+    final day = _notAfterToday(date);
+    setState(() => _marking = (day, day));
+  }
+
+  void _markTo(ISODate date) {
+    // The press began beside the days.
+    if (_marking == null) return _startMarking(date);
+    final (from, to) = _marking!;
+    final day = _notAfterToday(date);
+    if (day == to) return;
+    Haptics.tick(context);
+    setState(() => _marking = (from, day));
+  }
+
+  void _saveMarked() {
+    final days = _marked;
+    _model.plain ? Haptics.tick(context) : Haptics.periodLogged(context);
+    setState(() {
+      _day = days.last;
+      _marking = null;
+    });
+    widget.onLogPeriod(days);
+  }
+
   /// No estimates at all in a pregnancy and after one.
   bool get _estimates => !_model.plain && _model.model.goal != 'pregnancy';
   int get _thisMonth => _monthOf(_model.today);
@@ -85,6 +139,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       setState(() => _month = month.clamp(_first, _last).toInt());
 
   void _today() => setState(() {
+    _marking = null;
     _day = _model.today;
     _month = _thisMonth;
     _picking = false;
@@ -134,7 +189,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         if (_model.plain) safetyRow(widget.onSafetyCheck),
         if (_picking) _year(start.year) else _monthCard(start),
-        if (!_picking) _dayCard(),
+        if (!_picking) _marking == null ? _dayCard() : _markingCard(),
         if (_estimates && _model.cycleStart != null)
           if (_model.model.forecast.fertileRange case final range?)
             Padding(
@@ -203,30 +258,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
             ),
           ),
-          _MonthPager(
-            month: _month,
-            first: _first,
-            last: _last,
-            onMonth: (month) => setState(() => _month = month),
-            rowsOf: (month) => _weeks(_start(month)).length,
-            builder: (month) => Column(
-              spacing: Space.s4,
-              children: [
-                for (final week in _weeks(_start(month)))
-                  SizedBox(
-                    height: _MonthPager.row,
-                    child: Row(
-                      children: [
-                        for (final date in week)
-                          Expanded(
-                            child: date == null
-                                ? const SizedBox()
-                                : _petal(date),
-                          ),
-                      ],
+          MarkByDragging(
+            enabled: !widget.readOnly,
+            weeks: () => _weeks(start),
+            onStart: _startMarking,
+            onMove: _markTo,
+            child: _MonthPager(
+              month: _month,
+              first: _first,
+              last: _last,
+              onMonth: (month) => setState(() => _month = month),
+              rowsOf: (month) => _weeks(_start(month)).length,
+              builder: (month) => Column(
+                spacing: Space.s4,
+                children: [
+                  for (final week in _weeks(_start(month)))
+                    SizedBox(
+                      height: _MonthPager.row,
+                      child: Row(
+                        children: [
+                          for (final date in week)
+                            Expanded(
+                              child: date == null
+                                  ? const SizedBox()
+                                  : _petal(date),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: Space.s4),
@@ -244,16 +305,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _petal(ISODate date) {
-    final mark = _model.markOf(date);
+    final marked = _isMarked(date);
+    final mark = marked ? const DayMark.period() : _model.markOf(date);
     return Tappable(
       label: [
+        if (marked) 'marked',
         DateFormat.MMMMEEEEd(_locale).format(dateOf(date)),
         if (date == _model.today) 'today',
         mark.description,
       ].join(', '),
-      selected: date == _day,
+      selected: _marking == null && date == _day,
       focusRadius: Corner.round,
       onTap: () {
+        if (_marking != null) return _markTo(date);
         Haptics.tick(context);
         setState(() => _day = date);
       },
@@ -267,8 +331,51 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     : mark)
               : DayMark.ordinary(noted: mark.noted),
           label: '${dateOf(date).day}',
-          selected: date == _day,
+          selected: _marking == null && date == _day,
         ),
+      ),
+    );
+  }
+
+  Widget _markingCard() {
+    final days = _marked;
+    String name(ISODate date) => DateFormat.MMMEd(_locale).format(dateOf(date));
+    return DesignCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s12,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.titleText,
+              children: [
+                Text(
+                  days.length == 1
+                      ? name(days.single)
+                      : '${name(days.first)} to ${name(days.last)}',
+                  style: TypeScale.cardTitle,
+                ),
+                Text(
+                  days.length == 1
+                      ? 'Drag or tap to the last day'
+                      : '${days.length} days',
+                  style: TypeScale.small.copyWith(
+                    color: Palette.of(context).soft,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PillButton('Save period', onTap: _saveMarked),
+          PillButton(
+            'Cancel',
+            look: ButtonLook.plain,
+            small: true,
+            onTap: () => setState(() => _marking = null),
+          ),
+        ],
       ),
     );
   }
@@ -368,6 +475,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 look: ButtonLook.plain,
                 onTap: () => widget.onLog(_day),
               ),
+              if (!widget.readOnly && _day.compareTo(_model.today) <= 0)
+                PillButton(
+                  'Mark a period',
+                  small: true,
+                  look: ButtonLook.plain,
+                  onTap: () => _startMarking(_day),
+                ),
             ],
           ),
         ],
@@ -428,6 +542,61 @@ class _Legend extends StatelessWidget {
   );
 }
 
+/// Pressing for a moment and then dragging marks the days under the finger.
+/// Before that moment a movement turns the month or scrolls the page.
+class MarkByDragging extends StatelessWidget {
+  const MarkByDragging({
+    super.key,
+    required this.enabled,
+    required this.weeks,
+    required this.onStart,
+    required this.onMove,
+    required this.child,
+  });
+  final bool enabled;
+
+  /// The height of a week. [Space.s4] lies between two.
+  static const row = 62.0;
+
+  /// The month in view.
+  final List<List<ISODate?>> Function() weeks;
+  final ValueChanged<ISODate> onStart;
+  final ValueChanged<ISODate> onMove;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    ISODate? at(Offset point) {
+      final width = context.size!.width;
+      final rows = weeks();
+      final week = point.dy ~/ (row + Space.s4);
+      final column = point.dx ~/ (width / 7);
+      return rows[week.clamp(0, rows.length - 1)][column.clamp(0, 6)];
+    }
+
+    return RawGestureDetector(
+      excludeFromSemantics: true,
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(
+                duration: const Duration(milliseconds: 300),
+              ),
+              (press) => press
+                ..onLongPressStart = (details) {
+                  if (at(details.localPosition) case final date?) onStart(date);
+                }
+                ..onLongPressMoveUpdate = (details) {
+                  if (at(details.localPosition) case final date?) onMove(date);
+                },
+            ),
+      },
+      child: child,
+    );
+  }
+}
+
 /// The months side by side. They follow the finger, and the card grows or
 /// shrinks on the way to a month with another number of weeks.
 class _MonthPager extends StatefulWidget {
@@ -446,7 +615,7 @@ class _MonthPager extends StatefulWidget {
   final int Function(int month) rowsOf;
   final Widget Function(int month) builder;
 
-  static const row = 62.0;
+  static const row = MarkByDragging.row;
 
   @override
   State<_MonthPager> createState() => _MonthPagerState();

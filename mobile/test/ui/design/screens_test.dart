@@ -149,7 +149,7 @@ void main() {
 
     testWidgets('a day of the week can be chosen', (tester) async {
       await pumpScreen(tester, const SampleHome(SampleCase.reference));
-      await tapOn(tester, find.text('24'));
+      await tapOn(tester, find.text('24').hitTestable());
       expect(find.text('of your cycle'), findsOneWidget);
       expect(find.text('Thu 24 Dec'), findsOneWidget);
     });

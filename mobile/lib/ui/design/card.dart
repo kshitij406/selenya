@@ -7,6 +7,7 @@ import 'fit_words.dart';
 import 'glyphs.dart';
 import 'info.dart';
 import 'tappable.dart';
+import 'rolling_text.dart';
 import 'tokens.dart';
 
 /// A scrolling page of cards with the colour fade behind its top.
@@ -539,18 +540,15 @@ class BigNumber extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text.rich(
-            TextSpan(
-              text: value,
-              style: TypeScale.number(size),
-              children: [
-                if (unit != null)
-                  TextSpan(
+          child: RollingText(
+            value,
+            style: TypeScale.number(size),
+            after: unit == null
+                ? null
+                : TextSpan(
                     text: ' $unit',
                     style: TypeScale.number(17).copyWith(color: soft),
                   ),
-              ],
-            ),
           ),
         ),
         const SizedBox(height: Space.titleText),

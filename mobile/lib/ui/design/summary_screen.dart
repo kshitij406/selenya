@@ -221,11 +221,8 @@ class _SummaryScreenState extends State<SummaryScreen>
             child: WeekStrip(
               selected: selected,
               markOf: _model.markOf,
-              canSelect: (date) {
-                if (!known) return false;
-                final index = daysBetween(_model.cycleStart!, date);
-                return index >= 0 && index < _model.days.length;
-              },
+              first: known ? _model.cycleStart : null,
+              last: known ? _model.dateAt(_model.days.length - 1) : null,
               onSelected: (date) =>
                   setState(() => _day = daysBetween(_model.cycleStart!, date)),
             ),

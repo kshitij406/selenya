@@ -21,6 +21,7 @@ class CalendarPage extends ConsumerWidget {
       scroll: scroll,
       readOnly: ref.watch(partnerViewProvider).active,
       onTogglePeriod: (date) => togglePeriod(context, ref, date),
+      onLogPeriod: (dates) => logPeriodDays(context, ref, dates),
       onLog: (date) => openLog(context, date),
       onSafetyCheck: () => openLog(context, summary.today, safety: true),
     );
