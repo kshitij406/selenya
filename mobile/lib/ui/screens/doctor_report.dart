@@ -68,7 +68,10 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       customEnd: _customEnd,
     );
     final report = _full
-        ? cycleReportDocument(CycleReportData(logs, regimens, today), today)
+        ? cycleReportDocument(
+            CycleReportData(logs, regimens, today, profile),
+            today,
+          )
         : _summary(data, today);
     final soft = Palette.of(context).soft;
     // Android's print dialog already saves as PDF, so only iOS gets a share

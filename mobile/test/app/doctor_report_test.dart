@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/ui/design/buttons.dart';
 import 'package:selenya/ui/design/fields.dart';
@@ -226,7 +227,12 @@ void main() {
       reportLines(sent),
       reportLines(
         cycleReportDocument(
-          CycleReportData(logs, const [], '2026-07-15'),
+          CycleReportData(
+            logs,
+            const [],
+            '2026-07-15',
+            createDefaultHealthProfile('2026-07-15T08:00:00.000Z'),
+          ),
           '2026-07-15',
         ),
       ),

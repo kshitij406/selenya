@@ -5,9 +5,11 @@ import '../../domain/contraception.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/engine/stats.dart';
+import '../../domain/health_profile.dart';
 import '../../domain/js_math.dart';
 import '../../domain/js_text.dart';
 import '../../domain/taxonomy.dart';
@@ -19,11 +21,10 @@ class CycleReportData {
     List<DailyLog> logs,
     List<ContraceptionRegimen> entries,
     ISODate today,
+    HealthProfile profile,
   ) {
     final periodStarts = periodStartsFromLogs(logs);
     final windowStart = addDays(today, -89);
-    bool inWindow(ISODate date) =>
-        date.compareTo(windowStart) >= 0 && date.compareTo(today) <= 0;
 
     report = buildCycleReport(logs, periodStarts, today);
     cycles = takeLast(completedCycles(periodStarts), 12);
@@ -35,28 +36,15 @@ class CycleReportData {
                 entry.endDate!.compareTo(windowStart) >= 0))
           entry,
     ]);
-    flagged = [
-      for (final log in logs)
-        if (inWindow(log.date) && log.safetyCheckIn != null)
-          (
-            log.date,
-            evaluateSafetyTriage(buildSafetyTriageInput(log.safetyCheckIn)),
-          ),
-    ].where((entry) => entry.$2.urgency != SafetyUrgency.none).toList();
-    flagged.sort((a, b) => b.$1.compareTo(a.$1));
-    for (final (_, result) in flagged) {
-      if (highestSafety == null ||
-          result.urgency.index > highestSafety!.urgency.index) {
-        highestSafety = result;
-      }
-    }
+    flagged = flaggedDays(windowStart, today, profile, logs);
+    highestSafety = mostUrgent(flagged);
   }
 
   late final CycleReport report;
   late final List<CompletedCycle> cycles;
   late final List<ContraceptionRegimen> regimens;
   late final List<(ISODate, SafetyTriageResult)> flagged;
-  SafetyTriageResult? highestSafety;
+  late final SafetyTriageResult? highestSafety;
 }
 
 const cycleWindowNote =

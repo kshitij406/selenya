@@ -21,6 +21,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 8. Warning signs ticked alone | Chest pain and trouble breathing: emergency. Fainting: care today, and an emergency when a pregnancy is possible. Shoulder pain in a possible pregnancy: care today. A ticked answer without a rule now gets the "no rule matched" text instead of silence. |
 | 9. Assistant's emergency check | Covers suicide, self-harm, chest pain, trouble breathing, fainting, heavy bleeding and pregnancy signs, with plurals, one or two wrong letters, curly apostrophes and everyday phrases. An earlier mention of a pregnancy counts. A stopped message is also kept out of later requests. |
 | 7. Positive test forgotten | A positive or faint test keeps the pregnancy questions and rules for 42 weeks, or until a negative test. The day's safety check is worked out in one place, `domain/engine/day_safety.dart`. |
+| 11. Reports without the pregnancy status | Cycles, the cycle report and its PDF use the same check, with the status of each day. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the

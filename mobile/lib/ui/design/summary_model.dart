@@ -2,6 +2,7 @@
 // prediction and pattern rules. No widgets and no storage in here.
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
@@ -43,6 +44,7 @@ class SummaryModel {
     this.today,
     this.model,
     this._logs,
+    this._profile,
     this.cycleStart,
     this.starts,
     this.ended,
@@ -72,6 +74,7 @@ class SummaryModel {
       today,
       model,
       {for (final log in logs) log.date: log},
+      profile,
       counts ? starts.lastOrNull : null,
       starts,
       ended,
@@ -81,6 +84,15 @@ class SummaryModel {
   final ISODate today;
   final TodayModel model;
   final Map<ISODate, DailyLog> _logs;
+  final HealthProfile _profile;
+
+  /// The days in the last 90 whose safety answers asked for care.
+  late final flagged = flaggedDays(
+    addDays(today, -89),
+    today,
+    _profile,
+    _logs.values.toList(),
+  );
 
   /// Every period start up to today, the oldest first.
   final List<ISODate> starts;

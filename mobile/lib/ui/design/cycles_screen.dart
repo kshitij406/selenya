@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart' show Routes;
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/patterns.dart';
-import '../../domain/engine/safety.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/taxonomy.dart';
 import '../components/safety_banner.dart';
@@ -164,21 +164,10 @@ class CyclesScreen extends StatelessWidget {
   /// The days in the last 90 whose safety answers asked for care.
   Widget? _safetyNotice(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
-    final flagged = <(ISODate, SafetyTriageResult)>[];
-    for (var back = 0; back < 90; back++) {
-      final date = addDays(model.today, -back);
-      final answers = model.logOf(date)?.safetyCheckIn;
-      if (answers == null) continue;
-      final result = evaluateSafetyTriage(buildSafetyTriageInput(answers));
-      if (result.urgency != SafetyUrgency.none) flagged.add((date, result));
-    }
+    final flagged = model.flagged;
     if (flagged.isEmpty) return null;
-    var highest = flagged.first.$2;
-    for (final (_, result) in flagged) {
-      if (result.urgency.index > highest.urgency.index) highest = result;
-    }
     return SafetyBanner(
-      highest,
+      mostUrgent(flagged)!,
       detailLines: [
         for (final (date, result) in flagged)
           '${DateFormat.MMMd(locale).format(dateOf(date))}: '
