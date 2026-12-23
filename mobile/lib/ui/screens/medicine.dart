@@ -178,7 +178,16 @@ class _CurrentCard extends StatelessWidget {
                 Expanded(child: name),
               ],
             ),
-          ...details,
+          if (details.isNotEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, row) in details.indexed) ...[
+                  if (index > 0) const RowLine(),
+                  row,
+                ],
+              ],
+            ),
           if (!readOnly)
             PillButton(
               'End or delete',

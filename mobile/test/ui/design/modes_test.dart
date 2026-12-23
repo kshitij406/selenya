@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/ui/design/buttons.dart';
 import 'package:selenya/ui/design/calendar_screen.dart';
 import 'package:selenya/ui/design/cycle_ring.dart';
 import 'package:selenya/ui/design/cycles_screen.dart';
+import 'package:selenya/ui/design/log_screen.dart';
 import 'package:selenya/ui/design/petal.dart';
 import 'package:selenya/ui/design/sample_screens.dart';
 import 'package:selenya/ui/design/summary_modes.dart';
@@ -221,6 +223,34 @@ void main() {
           expect(ratio(c.onFill, c.fill), greaterThan(4.5));
           expect(ratio(c.fill, colours.card), greaterThan(3));
         }
+      }
+    });
+
+    testWidgets('a partner reads words, not stored names', (tester) async {
+      await pumpScreen(
+        tester,
+        ReadOnlyLogScreen(
+          log: DailyLog(const {
+            'date': '2026-07-15',
+            'flow': 'heavy',
+            'discharge': 'egg-white',
+            'opk': 'positive',
+            'pregnancyTest': 'faint',
+            'bbt': 3655,
+          }),
+          label: 'Alex’s',
+          onClose: () {},
+        ),
+      );
+      for (final words in const [
+        'Heavy',
+        'Egg white',
+        'Positive',
+        'Faint line',
+        'Temperature',
+        '36.55°C',
+      ]) {
+        expect(find.text(words), findsOneWidget, reason: words);
       }
     });
 

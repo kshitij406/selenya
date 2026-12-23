@@ -41,7 +41,7 @@
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/date_strip.dart; compared on the emulator"
+      "note": "mobile/lib/ui/design/week_strip.dart, in the new design"
     },
     {
       "path": "app/src/components/DoctorReport.tsx",
@@ -55,14 +55,14 @@
       "kind": "source",
       "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/screens/log_sheet.dart, lib/domain/log_draft.dart; test/domain/log_draft_test.dart, test/app/main_flows_test.dart"
+      "note": "mobile/lib/ui/screens/log.dart, lib/ui/design/log_screen.dart, lib/domain/log_draft.dart; test/domain/log_draft_test.dart, test/app/main_flows_test.dart"
     },
     {
       "path": "app/src/components/LunaraMark.tsx",
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/icons.dart (SelenyaMark); compared on the emulator"
+      "note": "mobile/lib/ui/design/mark.dart (SelenyaMark)"
     },
     {
       "path": "app/src/components/PinLock.tsx",
@@ -83,7 +83,7 @@
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/app_sheet.dart; compared on the emulator"
+      "note": "Pages in the new design take its place: mobile/lib/ui/design/card.dart (SubScreen)"
     },
     {
       "path": "app/src/components/StartupErrorBoundary.tsx",
@@ -104,7 +104,7 @@
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/components/app_tab_bar.dart; compared on the emulator"
+      "note": "mobile/lib/ui/design/floating_tab_bar.dart, in the new design"
     },
     {
       "path": "app/src/content/articles.ts",
@@ -566,7 +566,7 @@
       "kind": "source",
       "status": "ported",
       "milestone": 6,
-      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/cycle_report_export.dart"
+      "note": "Interface and app logic only. The app reports it as unavailable until stage 2. mobile/lib/services/native_services.dart, lib/ui/screens/cycle_report_document.dart"
     },
     {
       "path": "app/src/native/runtime.ts",
@@ -608,21 +608,21 @@
       "kind": "source",
       "status": "verified",
       "milestone": 6,
-      "note": "mobile/lib/ui/screens/cycle_report.dart; test/app/cycle_report_test.dart"
+      "note": "Now in Cycles, its detail pages and the full report of For your doctor: mobile/lib/ui/screens/{cycles,cycle_details,cycle_report_document}.dart; test/app/{cycle_details,doctor_report}_test.dart"
     },
     {
       "path": "app/src/screens/Graphs.tsx",
       "kind": "source",
       "status": "verified",
       "milestone": 6,
-      "note": "mobile/lib/ui/screens/graphs.dart, graphs_painters.dart; test/app/graphs_test.dart"
+      "note": "Now one detail page each under Cycles: mobile/lib/ui/screens/{cycle_length,bleeding,symptoms,temperature,completeness}.dart; test/app/{cycle_length,cycle_details}_test.dart"
     },
     {
       "path": "app/src/screens/Insights.tsx",
       "kind": "source",
       "status": "verified",
       "milestone": 6,
-      "note": "mobile/lib/ui/screens/insights.dart; test/app/insights_test.dart"
+      "note": "mobile/lib/ui/screens/learn.dart; test/app/insights_test.dart"
     },
     {
       "path": "app/src/screens/Onboarding.tsx",
@@ -657,7 +657,7 @@
       "kind": "source",
       "status": "verified",
       "milestone": 5,
-      "note": "mobile/lib/ui/screens/settings{,_actions}.dart, reminder_settings.dart; test/app/{main_flows,settings_actions}_test.dart. Partner and cloud backup creation left out on purpose"
+      "note": "mobile/lib/ui/screens/{you,privacy,reminders,backup,partner_sharing,about,settings_actions}.dart; test/app/{main_flows,settings_actions}_test.dart. Partner and cloud backup creation left out on purpose"
     },
     {
       "path": "app/src/screens/Today.tsx",
@@ -706,7 +706,7 @@
       "kind": "source",
       "status": "not_applicable",
       "milestone": 4,
-      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/assistant.css",
@@ -720,42 +720,42 @@
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/theme.dart; compared on the emulator"
+      "note": "Replaced by mobile/lib/ui/design/tokens.dart"
     },
     {
       "path": "app/src/styles/brand.css",
       "kind": "source",
       "status": "not_applicable",
       "milestone": 4,
-      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/health-import.css",
       "kind": "source",
       "status": "not_applicable",
       "milestone": 4,
-      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/health.css",
       "kind": "source",
       "status": "not_applicable",
       "milestone": 4,
-      "note": "Replaced by mobile/lib/ui/theme.dart and lib/ui/components/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
+      "note": "Replaced by the new design in mobile/lib/ui/design/. Not matched further, because the owner is redesigning the UI (2026-12-22)."
     },
     {
       "path": "app/src/styles/reports.css",
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "Used by graphs.dart, cycle_report.dart and doctor_report.dart"
+      "note": "Used by the pages under Cycles and doctor_report.dart"
     },
     {
       "path": "app/src/styles/tokens.css",
       "kind": "source",
       "status": "verified",
       "milestone": 4,
-      "note": "mobile/lib/ui/theme.dart; compared on the emulator"
+      "note": "Replaced by mobile/lib/ui/design/tokens.dart"
     },
     {
       "path": "app/src/vite-env.d.ts",

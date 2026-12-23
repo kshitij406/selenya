@@ -125,13 +125,22 @@ class PetalSwitch extends StatelessWidget {
       duration: duration,
       width: 54,
       height: 32,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(1),
       decoration: BoxDecoration(
         color: !enabled
             ? p.inset
             : on
             ? p.ink
-            : p.soft,
+            : null,
+        // Hollow when off, so nobody has to tell two dark shades apart.
+        border: Border.all(
+          width: 2,
+          color: !enabled
+              ? p.inset
+              : on
+              ? p.ink
+              : p.soft,
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: AnimatedAlign(
@@ -142,7 +151,7 @@ class PetalSwitch extends StatelessWidget {
           width: 22,
           height: 26,
           decoration: BoxDecoration(
-            color: enabled ? p.card : p.soft,
+            color: enabled && on ? p.card : p.soft,
             borderRadius: BorderRadius.circular(11),
           ),
         ),

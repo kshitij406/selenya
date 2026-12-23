@@ -2,6 +2,7 @@
 // (domain/log_draft.dart) and hands the result to its owner.
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -41,6 +42,10 @@ const _firstSymptoms = [
   'Nausea',
 ];
 const _firstMoods = ['Happy', 'Calm', 'Sad', 'Irritable', 'Anxious'];
+
+/// The words Log uses for a stored [id], or the id itself if it is unknown.
+String? _labelOf(List<TaxonomyOption> options, String? id) =>
+    options.firstWhereOrNull((option) => option.id == id)?.label ?? id;
 
 const _opkResults = [
   TaxonomyOption(id: 'positive', label: 'Positive'),
@@ -1123,13 +1128,16 @@ class ReadOnlyLogScreen extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final bbt = log.bbt;
     final rows = [
-      ('Flow', log.flow),
+      ('Flow', _labelOf(flows, log.flow)),
       ('Symptoms', log.symptoms?.join(', ')),
       ('Mood', log.moods?.join(', ')),
-      ('Discharge', log.discharge),
-      ('BBT', bbt == null ? null : '${(bbt / 100).toStringAsFixed(2)}°C'),
-      ('Ovulation test', log.opk),
-      ('Pregnancy test', log.pregnancyTest),
+      ('Discharge', _labelOf(discharges, log.discharge)),
+      (
+        'Temperature',
+        bbt == null ? null : '${(bbt / 100).toStringAsFixed(2)}°C',
+      ),
+      ('Ovulation test', _labelOf(_opkResults, log.opk)),
+      ('Pregnancy test', _labelOf(pregnancyTestResults, log.pregnancyTest)),
       ('Notes', log.notes),
     ].where((row) => row.$2?.isNotEmpty ?? false);
     return Scaffold(
