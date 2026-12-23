@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import '../daily_log.dart';
 import '../js_math.dart';
 import 'cycle.dart';
+import 'prediction_context.dart';
 
 enum FertilityBand {
   unknown('unknown'),
@@ -284,8 +285,9 @@ OpkSummary summarizeOpk(List<DailyLog> logs, ISODate? currentCycleStart) {
 TtcOverview buildTtcOverview(
   ISODate today,
   Prediction prediction,
-  List<DailyLog> logs,
-) {
+  List<DailyLog> logs, {
+  PredictionReason? pause,
+}) {
   final flowDates = [
     for (final log in logs)
       if ((log.flow?.isNotEmpty ?? false) &&
@@ -323,7 +325,14 @@ TtcOverview buildTtcOverview(
       .toSet()
       .length;
   return TtcOverview(
-    day: fertilityDayGuide(today, prediction),
+    day: pause == null
+        ? fertilityDayGuide(today, prediction)
+        : FertilityDayGuide(
+            band: FertilityBand.unknown,
+            label: 'Estimates are hidden',
+            relativeDay: null,
+            rationale: pause.message,
+          ),
     testPlan: pregnancyTestPlan(
       today,
       prediction.ovulationDate,

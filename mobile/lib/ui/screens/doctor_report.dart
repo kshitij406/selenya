@@ -9,6 +9,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/date_range.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/engine/forecast.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/prediction_context.dart';
 import '../../domain/engine/stats.dart';
@@ -613,31 +614,7 @@ class _DoctorModel {
 
     // The forecast keeps the full history, so a narrow report window does not
     // degrade it.
-    final ovulations = ovulationsFromLogs(logs);
-    final entered = num.tryParse(settings[SK.cycleLength] ?? '') ?? 0;
-    final typical = profile.cycle.typicalCycleLength ?? 0;
-    prediction = applyPredictionContext(
-      predict(
-        EngineInput(
-          periodStarts: allPeriodStarts,
-          ovulations: ovulations,
-          today: today,
-        ),
-        EngineOptions(
-          baselineCycleLength: entered != 0
-              ? entered
-              : typical != 0
-              ? typical
-              : null,
-        ),
-      ),
-      profile,
-      completedCycles: completedCycles(allPeriodStarts).length,
-      bbtShiftEstimateCount: ovulations.length,
-      positiveOpkThisCycle: logs.any(
-        (log) => log.date == today && log.opk == 'positive',
-      ),
-    );
+    prediction = Forecast(today: today, logs: logs, profile: profile).context;
 
     // Anchored to the end of the window, so a past range is not reported as
     // mostly unlogged.

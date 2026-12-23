@@ -491,7 +491,13 @@ void main() {
       goal: 'ttc',
       pregnancyLMP: '2026-06-10',
       periodStarts: const ['2026-05-01', '2026-05-29', '2026-06-27'],
-      ovulations: const ['2026-06-13'],
+      prediction: predict(
+        const EngineInput(
+          periodStarts: ['2026-05-01', '2026-05-29', '2026-06-27'],
+          ovulations: ['2026-06-13'],
+          today: '2026-07-26',
+        ),
+      ),
       logs: [
         DailyLog({
           'date': '2026-07-20',

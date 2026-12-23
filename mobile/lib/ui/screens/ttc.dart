@@ -12,7 +12,6 @@ import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/ttc.dart';
-import '../../domain/setting_keys.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/day_strip.dart';
@@ -24,6 +23,7 @@ import '../design/petal.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'log.dart' show openLog;
+import 'summary.dart' show summaryProvider;
 
 const _prenatal = 'Prenatal vitamin';
 
@@ -43,28 +43,30 @@ class TtcScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
-    final settings = ref.watch(settingsProvider).value;
-    if (logs == null || settings == null) {
+    final forecast = ref.watch(summaryProvider)?.model.forecast;
+    if (logs == null || forecast == null) {
       return const LoadingPage(label: 'Reading your cycle');
     }
     final readOnly = ref.watch(partnerViewProvider).active;
 
-    final baseline = num.tryParse(settings[SK.cycleLength] ?? '');
-    final prediction = predict(
-      EngineInput(
-        periodStarts: periodStartsFromLogs(logs),
-        ovulations: ovulationsFromLogs(logs),
-        today: today,
-      ),
-      EngineOptions(baselineCycleLength: baseline == 0 ? null : baseline),
+    final prediction = forecast.prediction;
+    final overview = buildTtcOverview(
+      today,
+      prediction,
+      logs,
+      pause: forecast.pause,
     );
-    final overview = buildTtcOverview(today, prediction, logs);
 
     return SubScreen(
       title: 'Trying',
       note: overview.day.label,
       children: [
-        _FertileCard(today: today, prediction: prediction, data: overview),
+        _FertileCard(
+          today: today,
+          prediction: prediction,
+          paused: forecast.pause != null,
+          data: overview,
+        ),
         if (!readOnly)
           CardPair(
             PillButton(
@@ -125,10 +127,12 @@ class _FertileCard extends StatelessWidget {
   const _FertileCard({
     required this.today,
     required this.prediction,
+    required this.paused,
     required this.data,
   });
   final ISODate today;
   final Prediction prediction;
+  final bool paused;
   final TtcOverview data;
 
   @override
@@ -169,7 +173,9 @@ class _FertileCard extends StatelessWidget {
               '±${prediction.uncertaintyDays} days on the period estimate',
               style: TypeScale.small,
             ),
-          ] else ...[
+          ] else if (paused)
+            const Text('Hidden for now', style: _strong)
+          else ...[
             const Text('More cycle history needed', style: _strong),
             const Text('Two period starts create the first calendar estimate.'),
           ],

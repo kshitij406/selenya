@@ -12,6 +12,7 @@ import '../../domain/assistant_models.dart';
 import '../../domain/assistant_safety.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/day_safety.dart';
+import '../../domain/engine/forecast.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/secure_vault.dart';
 import '../components/dialogs.dart';
@@ -248,16 +249,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final consent = parseAssistantConsent(settings[SK.aiConsent]);
     if (!consent.any) return const {};
     final logs = await store.dailyLogs();
-    final length = num.tryParse(settings[SK.cycleLength] ?? '');
+    final forecast = Forecast(
+      today: ref.read(todayProvider),
+      logs: logs,
+      profile: await store.healthProfile(),
+    );
     return buildApprovedAssistantContext(
       AssistantContextSource(
         logs: logs,
-        periodStarts: periodStartsFromLogs(logs),
-        ovulations: ovulationsFromLogs(logs),
+        periodStarts: forecast.periodStarts,
         goal: settings[SK.goal] ?? 'cycle',
-        today: ref.read(todayProvider),
+        today: forecast.today,
         pregnancyLMP: settings[SK.pregnancyLMP],
-        baselineCycleLength: length == 0 ? null : length,
+        prediction: forecast.prediction,
       ),
       consent,
     );

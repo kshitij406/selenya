@@ -281,11 +281,15 @@ void main() {
           AssistantContextSource(
             logs: s.logs,
             periodStarts: s.periodStarts,
-            ovulations: s.ovulations,
             goal: want['goal'] as String,
             today: s.today,
             pregnancyLMP: '2026-06-10',
-            baselineCycleLength: s.baselineCycleLength,
+            // The app passes its own forecast. The recorded answers hold the
+            // original's.
+            prediction: predict(
+              s.input,
+              EngineOptions(baselineCycleLength: s.baselineCycleLength),
+            ),
           ),
           consent,
         ),

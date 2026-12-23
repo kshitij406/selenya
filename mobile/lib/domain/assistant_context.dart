@@ -55,19 +55,19 @@ class AssistantContextSource {
   const AssistantContextSource({
     required this.logs,
     required this.periodStarts,
-    required this.ovulations,
     required this.goal,
     required this.today,
+    required this.prediction,
     this.pregnancyLMP,
-    this.baselineCycleLength,
   });
   final List<DailyLog> logs;
   final List<ISODate> periodStarts;
-  final List<ISODate> ovulations;
   final String goal;
   final ISODate today;
   final ISODate? pregnancyLMP;
-  final num? baselineCycleLength;
+
+  /// The forecast the app itself shows. What it hides is not in here.
+  final Prediction prediction;
 }
 
 /// The most recent [limit] matching days, oldest first, with null fields
@@ -96,14 +96,7 @@ JsonMap buildApprovedAssistantContext(
   AssistantConsent consent,
 ) {
   if (!consent.any) return {};
-  final prediction = predict(
-    EngineInput(
-      periodStarts: source.periodStarts,
-      ovulations: source.ovulations,
-      today: source.today,
-    ),
-    EngineOptions(baselineCycleLength: source.baselineCycleLength),
-  );
+  final prediction = source.prediction;
   final logs = source.logs;
   bool any(List<String>? values) => values != null && values.isNotEmpty;
 

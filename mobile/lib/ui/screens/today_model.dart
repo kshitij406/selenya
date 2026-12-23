@@ -5,6 +5,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/cycle_forecast.dart';
 import '../../domain/engine/day_safety.dart';
+import '../../domain/engine/forecast.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/perimenopause.dart';
 import '../../domain/engine/prediction_context.dart';
@@ -25,8 +26,7 @@ class TodayModel {
     required this.date,
     required this.goal,
     required this.log,
-    required this.context,
-    required this.diagnostics,
+    required this.forecast,
     required this.pregnancy,
     required this.periScore,
     required this.patterns,
@@ -43,49 +43,22 @@ class TodayModel {
       for (final log in logs)
         if (log.date.compareTo(date) <= 0) log,
     ];
-    bool upToDate(ISODate other) => other.compareTo(date) <= 0;
-    // Starts come from every log, so a run that began earlier stays one period.
-    final periodStarts = periodStartsFromLogs(logs).where(upToDate).toList();
-    final ovulations = ovulationsFromLogs(logs).where(upToDate).toList();
+    final forecast = Forecast(today: date, logs: logs, profile: profile);
     final recentStart = addDays(date, -27);
     final recent = [
       for (final log in history)
         if (log.date.compareTo(recentStart) >= 0) log,
     ];
-    final forecast = buildCycleForecast(
-      EngineInput(
-        periodStarts: periodStarts,
-        ovulations: ovulations,
-        today: date,
-      ),
-      CycleForecastOptions(
-        baselineCycleLength: profile.cycle.typicalCycleLength,
-        positiveOpkDates: [
-          for (final log in recent)
-            if (log.opk == 'positive') log.date,
-        ],
-        bbtShiftDates: ovulations,
-      ),
-    );
     final dating = storedPregnancyDating(profile, settings);
     final log = history.where((log) => log.date == date).firstOrNull;
     return TodayModel._(
       date: date,
       goal: profile.primaryGoal,
       log: log,
-      context: applyPredictionContext(
-        forecast.prediction,
-        profile,
-        completedCycles: forecast.diagnostics.completedCycleCount,
-        bbtShiftEstimateCount: ovulations.length,
-        positiveOpkThisCycle: forecast.diagnostics.evidence.any(
-          (item) => item.kind == ForecastEvidenceKind.opkSuggestive,
-        ),
-      ),
-      diagnostics: forecast.diagnostics,
+      forecast: forecast,
       pregnancy: dating == null ? null : pregnancyTimeline(dating, date),
       periScore: periWindowSummary(recent, date).score,
-      patterns: analyzePatterns(history, periodStarts),
+      patterns: analyzePatterns(history, forecast.periodStarts),
       safety: safetyOn(date, profile, logs),
     );
   }
@@ -93,14 +66,15 @@ class TodayModel {
   final ISODate date;
   final String goal;
   final DailyLog? log;
-  final PersonalizedPrediction context;
-  final CycleForecastDiagnostics diagnostics;
+  final Forecast forecast;
   final PregnancyTimeline? pregnancy;
   final int periScore;
   final List<PatternInsight> patterns;
   final SafetyTriageResult safety;
 
-  Prediction get prediction => context.prediction;
+  PersonalizedPrediction get context => forecast.context;
+  CycleForecastDiagnostics get diagnostics => forecast.diagnostics;
+  Prediction get prediction => forecast.prediction;
 
   int? get daysToOvulation => prediction.ovulationDate == null
       ? null

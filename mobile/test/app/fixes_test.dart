@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/assistant_context.dart';
 import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/limits.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/screens/onboarding_model.dart';
@@ -80,9 +81,15 @@ void main() {
             DailyLog({'date': '2026-07-10', 'opk': 'negative', ...log}),
           ],
           periodStarts: const [],
-          ovulations: const [],
           goal: 'ttc',
           today: '2026-07-15',
+          prediction: predict(
+            const EngineInput(
+              periodStarts: [],
+              ovulations: [],
+              today: '2026-07-15',
+            ),
+          ),
         ),
         const AssistantConsent(fertility: true),
       );

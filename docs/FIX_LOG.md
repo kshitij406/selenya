@@ -23,6 +23,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 7. Positive test forgotten | A positive or faint test keeps the pregnancy questions and rules for 42 weeks, or until a negative test. The day's safety check is worked out in one place, `domain/engine/day_safety.dart`. |
 | 11. Reports without the pregnancy status | Cycles, the cycle report and its PDF use the same check, with the status of each day. |
 | 12. Long bleeding never mentioned | The length of the current bleeding is passed to the rules, on every screen and in the reports. |
+| 2, 3, 4. Different forecasts on different screens | One cause, so one commit. `domain/engine/forecast.dart` is the only forecast. Summary, Calendar, widget, Trying, the doctor summary and the assistant use it, with the same limits. `predict` in `cycle.dart` stays only as the tested reference of the original. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -33,3 +34,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
   miss. "Faint line" on a test and "go on the pill" are let through.
 - 42 weeks is the longest a pregnancy lasts. A shorter time could miss a warning, and a negative test ends it at any moment.
 - Notes that the user chose to share are not checked, only what is typed in the chat.
+- The forecast of Summary was kept as the shared one. It uses the middle value of the cycle lengths, leaves out breaks, and already had the limits for hormonal methods and pregnancy.
