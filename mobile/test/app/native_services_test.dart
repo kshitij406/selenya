@@ -7,7 +7,6 @@ import 'package:selenya/domain/widget_snapshot.dart';
 import 'package:selenya/services/native_services.dart';
 
 import 'package:selenya/app/router.dart';
-import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
 

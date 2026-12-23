@@ -11,7 +11,7 @@ import '../../domain/assistant_context.dart';
 import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/native_services.dart';
-import '../components/basics.dart' show LoadingPage;
+import '../design/loading.dart';
 import '../components/dialogs.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
@@ -19,7 +19,7 @@ import '../design/glyphs.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'page_actions.dart';
-import 'settings.dart' show SettingsPart, privacyPolicyUri;
+import 'settings.dart';
 import 'settings_actions.dart';
 
 final _vaultStatus = FutureProvider.autoDispose(

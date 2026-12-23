@@ -9,10 +9,10 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/design/day_strip.dart';
 import 'package:selenya/ui/design/note.dart';
+import 'package:selenya/ui/design/rows.dart';
 import 'package:selenya/ui/screens/settings_actions.dart';
 
 import 'package:selenya/app/router.dart';
-import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
 import '../support/contrast.dart';
@@ -371,10 +371,12 @@ void main() {
       await app.tap(find.text('Import from file'));
       await app.tester.enterText(find.byType(TextField).last, 'wrong words');
       await app.tap(find.text('Import').last);
-      for (var i = 0; i < 20; i++) {
+      // Decrypting takes a while, and the note does not stay for long.
+      final message = find.text('Could not decrypt.');
+      for (var i = 0; i < 20 && message.evaluate().isEmpty; i++) {
         await app.settle();
       }
-      expect(find.text('Could not decrypt.'), findsOneWidget);
+      expect(message, findsOneWidget);
     });
 
     testApp('a file that is not an export is refused', (app) async {
@@ -386,7 +388,7 @@ void main() {
 
     testApp('unfinished features say they are unavailable', (app) async {
       await open(app, at: Routes.settings(SettingsPart.reminders));
-      await app.tap(find.byType(Switch).at(2));
+      await app.tap(find.widgetWithText(SwitchRow, 'Cycle check-in'));
       expect(
         find.textContaining(
           'Reminders cannot be delivered in this version, so',
@@ -403,7 +405,7 @@ void main() {
       await open(app, at: Routes.privacy);
       await app.tap(find.text('Delete all data'));
       await app.tap(find.text('Delete everything'));
-      expect(find.text('A clearer map of your changing body.'), findsOneWidget);
+      expect(find.text('Welcome to Selenya'), findsOneWidget);
       expect(await app.tester.runAsync(app.store.dailyLogs), isEmpty);
     });
 

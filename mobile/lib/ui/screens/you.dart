@@ -16,14 +16,14 @@ import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'appearance.dart';
+import 'backup.dart' show unreadableTitle;
 import 'page_actions.dart';
-import 'settings.dart';
 import 'settings_actions.dart';
 
 /// What is tracked, privacy, and one row for each group of settings.
@@ -60,12 +60,10 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
           RowsCard(
             rows: [
               CardRow(
-                title: unreadable == 1
-                    ? '1 record could not be read'
-                    : '$unreadable records could not be read',
+                title: unreadableTitle(unreadable),
                 text: 'They are still in the old copy on this phone.',
                 glyph: Glyphs.warning,
-                onTap: () => _open(Routes.settings(SettingsPart.backup)),
+                onTap: () => _open(Routes.unreadable),
               ),
             ],
           ),
@@ -150,7 +148,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
                 false => 'Off',
               },
               glyph: Glyphs.assistant,
-              onTap: () => _open(Routes.settings(SettingsPart.assistant)),
+              onTap: () => _open(Routes.assistant),
             ),
           ],
         ),

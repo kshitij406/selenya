@@ -11,6 +11,8 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/native_services.dart';
 import 'package:selenya/services/secure_vault.dart';
 import 'package:selenya/ui/design/rows.dart';
+import 'package:selenya/ui/screens/backup.dart';
+import 'package:selenya/ui/screens/reminders.dart';
 import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
@@ -286,7 +288,7 @@ void main() {
     );
     expect(find.textContaining('Off. Reminders use broad'), findsOneWidget);
     await app.tap(find.text('Private notifications'));
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(RemindersScreen), findsOneWidget);
   });
 
   testApp('export opens settings and the policy opens a link', (app) async {
@@ -294,7 +296,7 @@ void main() {
     await app.tap(find.text('Privacy policy'));
     expect(app.device.opened, [privacyPolicyUri]);
     await app.tap(find.text('Export my data'));
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(BackupScreen), findsOneWidget);
   });
 
   testApp('memory-only key storage is explained', (app) async {

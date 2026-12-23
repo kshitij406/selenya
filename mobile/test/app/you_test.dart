@@ -8,7 +8,7 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/secure_vault.dart';
 import 'package:selenya/ui/screens/ttc.dart';
-import 'package:selenya/ui/theme.dart';
+import 'package:selenya/ui/design/tokens.dart';
 
 import '../support/app.dart';
 import '../support/contrast.dart';
@@ -34,6 +34,10 @@ Future<void> _open(
   await app.start(textScale: textScale);
   await app.open(Routes.you);
 }
+
+/// How the page on show is drawn.
+Brightness _brightness(TestApp app) =>
+    Palette.of(app.tester.element(find.byType(Text).last)).brightness;
 
 void main() {
   testApp('every row opens its page and comes back', (app) async {
@@ -117,24 +121,24 @@ void main() {
     _phoneMode(app, Brightness.light);
     await _open(app);
     await app.tap(find.text('Appearance'));
-    expect(AppColors.brightness, Brightness.light);
+    expect(_brightness(app), Brightness.light);
 
     await app.tap(find.text('Dark'));
-    expect(AppColors.brightness, Brightness.dark);
+    expect(_brightness(app), Brightness.dark);
     expect((await _settings(app))[SK.appearance], 'dark');
     expect(unreadableTexts(app.tester), isEmpty);
     // The phone changes, the choice stays.
     _phoneMode(app, Brightness.dark);
     await app.settle();
     await app.tap(find.text('Light'));
-    expect(AppColors.brightness, Brightness.light);
+    expect(_brightness(app), Brightness.light);
 
     await app.tap(find.text('Match phone'));
-    expect(AppColors.brightness, Brightness.dark);
+    expect(_brightness(app), Brightness.dark);
     expect((await _settings(app))[SK.appearance], isNull);
     _phoneMode(app, Brightness.light);
     await app.settle();
-    expect(AppColors.brightness, Brightness.light);
+    expect(_brightness(app), Brightness.light);
   });
 
   testApp('a saved choice is used at the start and stays on this phone', (
@@ -142,7 +146,7 @@ void main() {
   ) async {
     _phoneMode(app, Brightness.light);
     await _open(app, settings: {SK.appearance: 'dark'});
-    expect(AppColors.brightness, Brightness.dark);
+    expect(_brightness(app), Brightness.dark);
     final file = await app.tester.runAsync(() => exportFile(app.store));
     expect(file, isNot(contains('appearance')));
   });
