@@ -57,6 +57,7 @@ void main() {
         service,
         updateReminderPlan(await stored(), id, enabled: true),
         now,
+        periodDate: null,
         askPermission: true,
       );
       expect(message, 'Private reminder schedule updated on this device.');
@@ -78,6 +79,7 @@ void main() {
           enabled: true,
         ),
         now,
+        periodDate: null,
       );
       expect(message, contains('blocked in your device settings'));
       expect(service.scheduled, isNull);
@@ -94,6 +96,7 @@ void main() {
           enabled: true,
         ),
         now,
+        periodDate: null,
       );
       expect(message, contains('cannot be delivered'));
     });

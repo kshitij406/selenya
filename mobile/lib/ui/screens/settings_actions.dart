@@ -177,6 +177,7 @@ Future<String> saveReminders(
   NotificationService notifications,
   ReminderPreferences preferences,
   DateTime now, {
+  required ISODate? periodDate,
   bool askPermission = false,
 }) async {
   final anyEnabled = preferences.plans.any((plan) => plan.enabled);
@@ -207,7 +208,9 @@ Future<String> saveReminders(
         : 'All local reminders are off.';
   }
   anyEnabled && permission == 'granted'
-      ? await notifications.schedule(planReminders(next.plans, now: now))
+      ? await notifications.schedule(
+          planReminders(withPeriodDate(next, periodDate).plans, now: now),
+        )
       : await notifications.cancelAll();
   if (permission != 'not-requested') {
     await store.putHealthProfile({

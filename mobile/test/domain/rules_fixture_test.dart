@@ -261,29 +261,52 @@ void main() {
 
   test('reminder preferences', () {
     final data = loadFixtureCases('reminderPreferences').single;
-    expectJsonMatches(jsonList(reminderDefinitions), data['definitions']);
+    // Approved difference: the original has no period reminder.
+    final original = reminderDefinitions.where((item) => item.id != 'period');
+    expect(reminderDefinitions, hasLength(original.length + 1));
+    expectJsonMatches(jsonList(original), data['definitions']);
+    Map withoutPeriod(ReminderPreferences preferences) {
+      final json = preferences.toJson();
+      final plans = json['plans']! as List;
+      expect(
+        plans.where((plan) => plan['id'] == 'settings-period'),
+        hasLength(1),
+      );
+      return {
+        ...json,
+        'plans': [
+          for (final plan in plans)
+            if (plan['id'] != 'settings-period') plan,
+        ],
+      };
+    }
+
     for (final item in data['defaults'] as List) {
       final o = item['options'] as Map;
       expectJsonMatches(
-        defaultReminderPreferences(
-          timeZone: o['timeZone'] as String,
-          startDate: o['startDate'] as String,
-          permission: o['permission'] as String? ?? 'not-requested',
-          legacyTime: o['legacyTime'] as String?,
-        ).toJson(),
+        withoutPeriod(
+          defaultReminderPreferences(
+            timeZone: o['timeZone'] as String,
+            startDate: o['startDate'] as String,
+            permission: o['permission'] as String? ?? 'not-requested',
+            legacyTime: o['legacyTime'] as String?,
+          ),
+        ),
         item['out'],
       );
     }
     for (final item in data['parsed'] as List) {
       final o = item['options'] as Map;
       expectJsonMatches(
-        parseReminderPreferences(
-          item['raw'] as String?,
-          timeZone: o['timeZone'] as String,
-          startDate: o['startDate'] as String,
-          permission: o['permission'] as String? ?? 'not-requested',
-          legacyTime: o['legacyTime'] as String?,
-        ).toJson(),
+        withoutPeriod(
+          parseReminderPreferences(
+            item['raw'] as String?,
+            timeZone: o['timeZone'] as String,
+            startDate: o['startDate'] as String,
+            permission: o['permission'] as String? ?? 'not-requested',
+            legacyTime: o['legacyTime'] as String?,
+          ),
+        ),
         (item['out'] as Map)['ok'],
         path: '${item['raw']}',
       );

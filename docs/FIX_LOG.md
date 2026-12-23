@@ -34,6 +34,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 16. Assistant got data without a tick | Symptoms take only sleep, medicine and relief along. Contraception goes with the fertility tick. Appointments and the prenatal vitamin are never sent. Hidden estimates are not sent (since the shared forecast). The page says what each tick sends. |
 | 13, 14. Fertile days too exact, positive ovulation test ignored | Six days stay drawn as the most likely ones. Summary, Calendar and Trying also give the whole range in words, from the same margin as the period estimate. A positive test of the last two days decides the headline on Trying. One commit, because both change the same guide. |
 | 17. Reminders stopped after 10 to 30 days | A daily or weekly reminder is now one repeating reminder of the phone. It goes on when the app stays closed, after a restart, and when clocks change. Snoozes stay single. |
+| New: period reminder | Off until someone turns it on. It rings once, the day before the earliest day of the estimate, and moves when the estimate does. No estimate means no reminder. Its lock screen text is the neutral one of the other reminders. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -53,3 +54,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The observation about a gap of 60 days or more on the Perimenopause page still looks at every gap, because a long gap is what it is about.
 - The petals still show six fertile days. Filling the whole range would mark most of a cycle and hide what is most likely.
 - "Done" and "Snooze" on a repeating reminder count for its latest turn, because the phone does not say which day it was for.
+- The period reminder adds one entry to the reminder list in the settings record. An older version of the app ignores it. Its date is never stored.

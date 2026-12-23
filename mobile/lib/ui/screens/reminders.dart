@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/reminders.dart';
 import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/engine/reminders.dart';
 import '../design/buttons.dart';
@@ -18,6 +19,7 @@ final timeZoneProvider = FutureProvider<String>(
 );
 
 const _glyphs = {
+  'period': Glyphs.calendar,
   'cycle': Glyphs.flow,
   'contraception': Glyphs.contraception,
   'medication': Glyphs.care,
@@ -58,6 +60,7 @@ mixin _Reminders<T extends ConsumerStatefulWidget>
         ref.read(notificationsProvider),
         next,
         ref.read(clockProvider)(),
+        periodDate: ref.read(periodReminderProvider),
         askPermission: ask,
       ),
       failure: 'Could not update local reminders.',
@@ -189,7 +192,12 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
       children: [
         SwitchRow(
           title: definition.label,
-          text: '${definition.detail} · ${definition.cadence}',
+          text:
+              definition.id == 'period' &&
+                  plan.enabled &&
+                  ref.watch(periodReminderProvider) == null
+              ? '${definition.detail} · There is no estimate right now'
+              : '${definition.detail} · ${definition.cadence}',
           glyph: _glyphs[definition.id] ?? Glyphs.reminder,
           on: plan.enabled,
           onChanged: busy

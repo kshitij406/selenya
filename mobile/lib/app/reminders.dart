@@ -11,6 +11,7 @@ import '../domain/engine/reminder_preferences.dart';
 import '../domain/engine/reminders.dart';
 import '../services/native_services.dart';
 import '../ui/screens/settings_actions.dart';
+import '../ui/screens/summary.dart' show summaryProvider;
 import 'providers.dart';
 import 'router.dart';
 
@@ -18,6 +19,12 @@ final reminderRunnerProvider = Provider<ReminderRunner>((ref) {
   final runner = ReminderRunner(ref);
   ref.onDispose(runner.dispose);
   return runner;
+});
+
+/// When the period reminder rings. Null without an estimate.
+final periodReminderProvider = Provider<ISODate?>((ref) {
+  final forecast = ref.watch(summaryProvider)?.model.forecast;
+  return forecast == null ? null : periodReminderDate(forecast);
 });
 
 class ReminderRunner {
@@ -33,6 +40,8 @@ class ReminderRunner {
   void start() {
     if (!_ref.read(notificationsProvider).available) return;
     _enqueue(_reschedule);
+    // A logged period, a pause or a new day can move the estimate.
+    _ref.listen(periodReminderProvider, (_, _) => _enqueue(_reschedule));
     _taps ??= _ref
         .read(notificationsProvider)
         .actions
@@ -64,7 +73,10 @@ class ReminderRunner {
     if (await notifications.permission() != 'granted') return;
     await notifications.schedule(
       planReminders(
-        withReminderPermission(preferences, 'granted').plans,
+        withPeriodDate(
+          withReminderPermission(preferences, 'granted'),
+          _ref.read(periodReminderProvider),
+        ).plans,
         now: _now,
       ),
     );

@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 
 import '../daily_log.dart';
+import 'cycle.dart';
+import 'forecast.dart';
 import 'reminders.dart';
 
 const String reminderSettingsKey = 'reminderPlansV1';
@@ -55,6 +57,19 @@ const List<ReminderDefinition> reminderDefinitions = [
     kind: 'period-log',
     route: 'today',
     recurrence: _daily,
+  ),
+  // Not in the original. Its date comes from the forecast each time reminders
+  // are planned, and is not stored.
+  ReminderDefinition(
+    id: 'period',
+    label: 'Period reminder',
+    detail: 'The day before your period may start',
+    monogram: 'P',
+    cadence: 'Estimate',
+    defaultTime: '09:00',
+    kind: 'cycle-estimate',
+    route: 'today',
+    recurrence: ReminderRecurrence(type: 'dates', dates: []),
   ),
   ReminderDefinition(
     id: 'contraception',
@@ -145,6 +160,31 @@ class ReminderPreferences {
     'plans': [for (final plan in plans) plan.toJson()],
   };
 }
+
+/// The day before the earliest day of the period estimate. Null when there is no
+/// estimate or it is paused.
+ISODate? periodReminderDate(Forecast forecast) =>
+    switch (forecast.prediction.nextPeriodStart) {
+      final next? => addDays(next, -forecast.prediction.uncertaintyDays - 1),
+      null => null,
+    };
+
+/// Gives the period reminder its [date].
+ReminderPreferences withPeriodDate(
+  ReminderPreferences preferences,
+  ISODate? date,
+) => ReminderPreferences(
+  privatePreviews: preferences.privatePreviews,
+  quietHours: preferences.quietHours,
+  plans: [
+    for (final plan in preferences.plans)
+      plan.id == 'settings-period'
+          ? plan.copyWith(
+              recurrence: ReminderRecurrence(type: 'dates', dates: [?date]),
+            )
+          : plan,
+  ],
+);
 
 const Set<String> _permissions = {'not-requested', 'granted', 'denied'};
 

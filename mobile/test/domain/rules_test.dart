@@ -377,7 +377,8 @@ void main() {
     );
     test('edits survive a round trip', () {
       var preferences = parse(null);
-      expect(preferences.plans, hasLength(7));
+      // The seven of the original and the period reminder.
+      expect(preferences.plans, hasLength(8));
       preferences = updateReminderPlan(
         preferences,
         'bbt',
