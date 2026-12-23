@@ -18,6 +18,7 @@ class LineChart extends StatefulWidget {
     required this.description,
     this.height = 110,
     this.read,
+    this.below,
   });
   final List<double> values;
 
@@ -27,6 +28,9 @@ class LineChart extends StatefulWidget {
 
   /// One reading in words, such as "36.50 °C, 3 June".
   final String Function(int index)? read;
+
+  /// Right under the line, such as its first and last day.
+  final Widget? below;
 
   @override
   State<LineChart> createState() => _LineChartState();
@@ -62,7 +66,18 @@ class _LineChartState extends State<LineChart> {
       ),
     );
     if (read == null) {
-      return Semantics(image: true, label: widget.description, child: chart);
+      final picture = Semantics(
+        image: true,
+        label: widget.description,
+        child: chart,
+      );
+      return widget.below == null
+          ? picture
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s8,
+              children: [picture, widget.below!],
+            );
     }
     final last = widget.values.length - 1;
     final at = picked ?? last;
@@ -92,6 +107,7 @@ class _LineChartState extends State<LineChart> {
             onSelect: _pick,
             child: chart,
           ),
+          ?widget.below,
           Text(
             picked == null ? 'Drag along the line to read a day' : read(picked),
             textAlign: TextAlign.center,

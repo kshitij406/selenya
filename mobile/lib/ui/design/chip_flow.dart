@@ -66,13 +66,18 @@ class _RenderFlow extends RenderBox
       rows.last.add((child, width));
       used += _gap + width;
     }
+    // One under the other they are all as wide as the card.
+    final stacked = rows.length > 1 && rows.every((row) => row.length == 1);
     return [
       for (final (index, row) in rows.indexed)
         () {
           final gaps = _gap * (row.length - 1);
           final wide = row.fold(0.0, (sum, chip) => sum + chip.$2);
           final left = max - gaps - wide;
-          final grows = index < rows.length - 1 || (max - gaps) / wide <= _most;
+          final grows =
+              stacked ||
+              index < rows.length - 1 ||
+              (max - gaps) / wide <= _most;
           final more = grows ? left / row.length : 0.0;
           var x = grows ? 0.0 : left / 2;
           return [

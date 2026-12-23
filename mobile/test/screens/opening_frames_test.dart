@@ -1,6 +1,7 @@
 // Pictures of the opening, frame by frame, to look at. Only with SHOTS set.
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/app/opening.dart';
 import 'package:selenya/app/providers.dart';
@@ -98,5 +99,42 @@ void main() {
     await app.tester.tap(find.bySemanticsLabel('Back'));
     await app.tester.pump();
     await frames('d-card-back');
+  });
+
+  testApp('month', (app) async {
+    if (_folder.isEmpty) return;
+    recordHaptics(app.tester);
+    await app.seed(settings: onboarded, logs: periodLogs);
+    await app.start();
+    Future<void> frame(String name) async {
+      final view = app.tester.binding.renderViews.first;
+      final image = await (view.debugLayer! as OffsetLayer).toImage(
+        view.paintBounds,
+        pixelRatio: 0.7,
+      );
+      await expectLater(image, matchesGoldenFile('$_folder/$name.png'));
+      image.dispose();
+    }
+
+    await frame('m-0');
+    final finger = await app.tester.startGesture(const Offset(200, 120));
+    for (var i = 1; i <= 4; i++) {
+      await finger.moveBy(const Offset(0, 50));
+      await app.tester.pump(const Duration(milliseconds: 40));
+      await frame('m-$i');
+    }
+    await finger.up();
+    await app.settle();
+    await frame('m-5');
+    await app.openLog();
+    await app.tap(find.byKey(const ValueKey('Cramps')));
+    await app.settle();
+    await frame('m-6');
+    await app.tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -260),
+    );
+    await app.settle();
+    await frame('m-7');
   });
 }

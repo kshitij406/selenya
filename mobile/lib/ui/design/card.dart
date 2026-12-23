@@ -441,7 +441,7 @@ class DesignCard extends StatelessWidget {
     onTap: onTrailing,
     child: Padding(
       padding: EdgeInsets.only(
-        left: Space.s16,
+        left: _overlaid(context) ? Space.s16 : 0,
         right: _overlaid(context) ? Space.cardPadding.right : 0,
       ),
       child: _words(context),

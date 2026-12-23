@@ -88,6 +88,10 @@ Only 4, 8, 12, 16, 24, 32 and 48. `test/screens/shared_values_test.dart` finds a
   Closing goes back to the same place. A `SafetyNotice` goes above everything. Never move it lower.
 - `SubScreen`: every page over the tabs, with the round back button and large title. `RowsCard` with `CardRow`, `SwitchRow`,
   `PetalRow` (on, sent or done) and `TextRow`: settings and lists. `DarkCard`: one per page at most. `GlyphChoice`: the goal.
+- `StrengthSlider`: how strong the symptom touched last is. `WeekOrMonth`: the week over the ring, which opens into its month.
+- `MonthPicker`, `FitWords`: they fit a small phone with very large text. `LineChart(read:)`: a line that can be read.
+- Chosen numbers use the wheel. Measured ones (weight, temperature, steps, a renewal in days) are typed, as their range is too long.
+- An icon in lines can be chosen, a solid one is chosen.
 - `Segments`: two to four views of the same thing. `PetalChart` with `BandLegend`: amounts side by side, tap for one.
   `WeekRing`: 40 weeks. `showNote`: says what a button did. `test/support/contrast.dart` finds text that cannot be read.
 - `summary_modes.dart`: Summary for pregnancy (`WeekBar`), trying, perimenopause, a partner's phone, an ended pregnancy.
@@ -108,37 +112,61 @@ Springs, given by how long they seem to take and how far they go past the end. N
 |---|---|---|---|---|
 | 150 ms, to 97% | 250 ms: chips, switches | 350 ms: pages, sheets, cards | 450 ms, bounce 0.2: the ring and a logged period only | 150 ms |
 
-- `Bounce`: a chosen face. `CrossFade`: the ring's words, by meaning. `FadeOnChange`: tabs, 160 ms. `GrowOnce`: bars, 30 ms
-  apart, once per session. `FillFromBottom`: a calendar day. `Arrive`: a page after the opening.
-- The bead grows to 108% while held and its petal lifts. A period fills its petal on the ring in 450 ms, with the button.
-- `SheetRoute` with `SheetHandle`: Log comes up in 340 ms and follows the finger down. It goes at 30% of the way or on a
-  flick. `LogScreen` asks first when something is unsaved. Months follow the finger.
+- `GrowRoute` and `GrowPage`: a page grows out of what was tapped (`TapSource`, set by `Tappable`) and goes back into it. Without
+  a tap, and during the system's back gesture, the platform's own movement stays.
+- `SheetRoute` with `SheetHandle`: Log stands at 62% or full height. It follows the finger, goes on with its speed and closes with a
+  flick down. A tap beside its buttons, reading on or the keyboard changes the height. Open safety questions, a result, large text
+  and a small phone always get the full height. The plus of its button turns into the close button. `PullDown`: a small sheet.
+- `Arrive`: parts rise 12 and fade in, 30 ms apart, all within 300 ms, after the opening. `ArriveOnce`, or `DesignPage(tab:)`: the same
+  the first time a tab is opened.
+- `RollingText`: digits roll to their new value. `CardRow(rolls: true)`: an estimate that a log has changed.
+- `FillFromBottom`: a calendar day. The ring fills a petal from its inner end outwards. `GrowOnce`: bars, once per session.
+- `Closing` and `ClosingRows`: a deleted row closes up, and Undo brings it back to its place. `DrawnTick`: a tick draws itself.
+- `Bounce`: a chosen face, a PIN dot. `CrossFade`: the ring's words, an icon that turns from lines to solid.
+
+Every drag has a tap that does the same: `CycleRing`, `WeekStrip`, `WeekOrMonth` with `PullToMonth`, `MarkByDragging`,
+`StrengthSlider`, `ChartDrag`, `SheetHandle`, `NumberWheel`. All can be caught while they move, and nothing waits for a movement.
 
 Nothing loops while idle. Every duration goes through `Motion.of`, which is zero with reduced motion. Save first, then animate.
 
 ## Haptics (`Haptics`)
-Named by meaning: `tick edge press fill1 fill2 fill3 empty periodLogged saved warning wrongPin opening`. Screens never call a
-platform haptic. The shared parts already play theirs, so do not add a second one. Pass the `context`, so that the plain
-colours after a pregnancy and `Quiet` (safety questions) keep them silent. The stronger effect wins, and ticks are 35 ms apart.
-These are starting values. Nobody has felt them yet. "Try every effect" on the Haptics page has the sliders (test builds).
+Named by meaning, one meaning each. Screens never call a platform haptic. The shared parts already play theirs, so do not add a
+second one. Pass the `context`: `Quiet` (safety questions) is silent, and after a loss every effect is a light tick. The stronger
+effect wins. Ticks are 40 ms apart at least, and lighter when they come fast. The Feel lab has a slider for each.
+
+| Effect | When |
+|---|---|
+| `tick` | A value of a wheel, a day, a petal of a chart, a stop of a slider, a choice made, another tab. Saving a hard day in Log |
+| `edge` | The ring passes today or the first day of a period |
+| `press` | A finger goes down on a main button |
+| `empty`, `soft` | A choice taken back, a sheet or month that comes to rest, Log saved |
+| `periodLogged` | A period is logged, with the liquid |
+| `saved` | Setup finished, a backup made, an import done. Nothing else |
+| `warning` | Before deleting |
+| `wrongPin`, `error` | A wrong PIN, something failed |
 
 | Effect | iPhone: intensity, sharpness | Android |
 |---|---|---|
 | `tick` | 0.35, 0.7 | LOW_TICK 0.4 |
 | `edge` | 0.6, 0.5 | TICK 0.8 |
 | `press` | 0.4, 0.5 | TICK 0.5 |
-| `fill1` `fill2` `fill3` | 0.4, 0.6, 0.85 with 0.4 | CLICK 0.4, 0.6, 0.9 |
 | `empty` | 0.3, 0.2 | LOW_TICK 0.6 |
 | `periodLogged` | buzz 0.2 to 0.6 for 180 ms, then 0.9, 0.4 | QUICK_RISE 0.5, THUD 0.7 |
 | `saved` | 0.5, then 0.8 after 90 ms | CLICK 0.5, CLICK 0.8 |
 | `warning` `wrongPin` | the system's own | REJECT or two clicks |
-| `opening` | 8 ticks 0.25 to 0.6, 80 ms apart, then 1.0, 0.3 at 850 ms, fading for 120 ms | LOW_TICK 0.25 to 0.6, THUD 0.8 |
+| `opening` | 0.45, 0.6 at 250 ms, a hum rising to 0.5, then 0.9, 0.3 at 650 ms | TICK, LOW_TICKs, THUD |
 
 ## Opening (`Opening`, `app/opening.dart`)
-32 petals 18 ms apart, 360 ms each. The bead falls from 660 to 1000 ms. At 1020 ms Summary takes over: petals become the
-user's days, parts rise 22 px, 45 ms apart, and the bead travels for 520 ms. It draws nothing about the user, and the lock
-comes after it. A tap ends it. Plain 200 ms fade: reduced motion, pregnancy, an ended one, paused estimates, setup. None: from a
-reminder or the widget, after moving old data, on an error. After 30 minutes away or unlocking, only the bead settles.
+The launch screen is plain plum `#3A1230` in both looks. A drop falls and lands at 250 ms, the moon draws itself round it, and at
+650 ms the logo pops. After 850 ms it hands over in 350 ms: the drop becomes the bead of the ring (`OpeningPlace.ring`), or the logo
+goes to its place on the lock or in setup (`OpeningPlace.mark`). If the page is not ready the logo waits without moving. It draws nothing about the user. A tap ends it.
+- `full`: everyone, also at the first launch and without data. `soft`: in a pregnancy the drop fades in and does not fall.
+- `plain`: a fade, for reduced motion and after a loss. After 30 minutes away or unlocking, a short fade.
+
+## Feel lab (`Lab`, `screens/feel_lab.dart`)
+You, Haptics, Feel lab, only in debug builds and with `--dart-define=FEEL_LAB=true`. One example of each interaction
+(`feel_examples.dart`, made-up data only), a slider for each spring and effect, slow motion, the 4 pt grid, and "Copy my settings".
+A new interaction gets an example here.
 
 ## Accessibility
 - Contrast 4.5:1 for text, 3:1 for large text and icons. `parts_test.dart` checks the palette.

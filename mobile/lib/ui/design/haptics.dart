@@ -77,27 +77,6 @@ class HapticEffect {
     beats: const [(at: 0, primitive: 'tick', scale: 0.5)],
     fallback: HapticFallback.tick,
   );
-  static final fill1 = HapticEffect(
-    'fill1',
-    strength: 3,
-    touches: [_hit(0.4, 0.4)],
-    beats: const [(at: 0, primitive: 'click', scale: 0.4)],
-    fallback: HapticFallback.tick,
-  );
-  static final fill2 = HapticEffect(
-    'fill2',
-    strength: 3,
-    touches: [_hit(0.6, 0.4)],
-    beats: const [(at: 0, primitive: 'click', scale: 0.6)],
-    fallback: HapticFallback.click,
-  );
-  static final fill3 = HapticEffect(
-    'fill3',
-    strength: 3,
-    touches: [_hit(0.85, 0.4)],
-    beats: const [(at: 0, primitive: 'click', scale: 0.9)],
-    fallback: HapticFallback.heavy,
-  );
   static final empty = HapticEffect(
     'empty',
     strength: 2,
@@ -210,9 +189,6 @@ class HapticEffect {
     tick,
     edge,
     press,
-    fill1,
-    fill2,
-    fill3,
     empty,
     periodLogged,
     saved,
@@ -307,14 +283,6 @@ abstract final class Haptics {
   /// A finger goes down on a main button.
   static void press([BuildContext? context]) =>
       play(HapticEffect.press, context);
-
-  /// A flow or symptom level goes up to 1, 2 or 3.
-  static void fill1([BuildContext? context]) =>
-      play(HapticEffect.fill1, context);
-  static void fill2([BuildContext? context]) =>
-      play(HapticEffect.fill2, context);
-  static void fill3([BuildContext? context]) =>
-      play(HapticEffect.fill3, context);
 
   /// A choice is made or taken back.
   static void chip(BuildContext context, {required bool on}) =>

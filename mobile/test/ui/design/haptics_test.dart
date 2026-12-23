@@ -27,9 +27,6 @@ void main() {
       ('tick', Haptics.tick),
       ('edge', Haptics.edge),
       ('press', Haptics.press),
-      ('fill1', Haptics.fill1),
-      ('fill2', Haptics.fill2),
-      ('fill3', Haptics.fill3),
       ('empty', Haptics.empty),
       ('periodLogged', Haptics.periodLogged),
       ('saved', Haptics.saved),
@@ -75,12 +72,12 @@ void main() {
         ((sent.last['touches']! as List).first as Map)['intensity'] as double;
     double scale() =>
         ((sent.last['beats']! as List).first as Map)['scale'] as double;
-    Haptics.fill3();
+    Haptics.press();
     expect(intensity(), 0.85);
     Haptics.stop();
     Haptics.level = HapticLevel.light;
     addTearDown(() => Haptics.level = HapticLevel.full);
-    Haptics.fill3();
+    Haptics.press();
     expect(intensity(), closeTo(0.51, 0.001));
     expect(scale(), closeTo(0.54, 0.001));
     Haptics.stop();

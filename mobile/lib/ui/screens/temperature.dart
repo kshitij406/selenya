@@ -69,6 +69,19 @@ class TemperatureScreen extends StatelessWidget {
                     values,
                     read: (index) =>
                         '${degrees(values[index])} °C, ${day(readings[index])}',
+                    below: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: Space.s12,
+                      children: [
+                        for (final point in [readings.first, readings.last])
+                          Text(
+                            day(point),
+                            style: TypeScale.small.copyWith(
+                              color: Palette.of(context).soft,
+                            ),
+                          ),
+                      ],
+                    ),
                     description:
                         'Basal temperature readings from '
                         '${degrees(values.first)} to ${degrees(values.last)} '
@@ -76,19 +89,6 @@ class TemperatureScreen extends StatelessWidget {
                         '${degrees(values.reduce((a, b) => a < b ? a : b))}, '
                         'highest '
                         '${degrees(values.reduce((a, b) => a > b ? a : b))}.',
-                  ),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: Space.s12,
-                    children: [
-                      for (final point in [readings.first, readings.last])
-                        Text(
-                          day(point),
-                          style: TypeScale.small.copyWith(
-                            color: Palette.of(context).soft,
-                          ),
-                        ),
-                    ],
                   ),
                 ],
               ],

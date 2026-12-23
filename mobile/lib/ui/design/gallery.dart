@@ -387,7 +387,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             level: level,
             selected: _flow == label,
             onTap: () {
-              Haptics.fill1();
+              Haptics.tick();
               setState(() => _flow = label);
             },
           ),
@@ -645,9 +645,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ('tick', Haptics.tick),
           ('edge', Haptics.edge),
           ('press', Haptics.press),
-          ('fill1', Haptics.fill1),
-          ('fill2', Haptics.fill2),
-          ('fill3', Haptics.fill3),
           ('empty', Haptics.empty),
           ('periodLogged', Haptics.periodLogged),
           ('saved', Haptics.saved),

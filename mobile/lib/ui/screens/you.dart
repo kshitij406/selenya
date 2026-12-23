@@ -245,7 +245,9 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s8,
         children: [
-          if (TypeScale.isLarge(context))
+          // Two beside each other would make the longest word tiny.
+          if (TypeScale.isLarge(context) ||
+              MediaQuery.sizeOf(context).width < 350)
             for (final index in [0, 1, 2, 3]) choice(index)
           else
             for (final index in [0, 2])

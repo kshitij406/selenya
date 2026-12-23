@@ -350,7 +350,7 @@ class PetalRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.titleText,
               children: [
-                Text(title, style: TypeScale.heading),
+                FitWords(title, style: TypeScale.heading),
                 if (text != null)
                   Text(text!, style: TypeScale.small.copyWith(color: p.soft)),
               ],

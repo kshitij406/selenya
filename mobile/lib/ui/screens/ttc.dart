@@ -250,7 +250,8 @@ class _Day extends StatelessWidget {
       value: fertile ? 'may be fertile, estimate' : 'outside the estimate',
       excludeSemantics: true,
       child: Padding(
-        padding: EdgeInsets.zero,
+        // Keeps large dates apart.
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
           spacing: Space.s8,
           children: [

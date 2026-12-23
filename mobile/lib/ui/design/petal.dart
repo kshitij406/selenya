@@ -1,5 +1,7 @@
 // The petal: a rounded capsule for one day or one amount. Solid is logged,
 // ribbed or outlined is an estimate.
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'glyphs.dart';
@@ -368,12 +370,16 @@ class StrengthPetal extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FillPetal(
-          level: strength.level,
-          tone: Tone.body,
-          glyph: glyph,
-          tinted: strength != Strength.off,
-          dot: strength == Strength.unrated,
+        LayoutBuilder(
+          builder: (context, constraints) => FillPetal(
+            // On a small phone the petals still stand apart.
+            width: math.min(64, constraints.maxWidth - Space.s8),
+            level: strength.level,
+            tone: Tone.body,
+            glyph: glyph,
+            tinted: strength != Strength.off,
+            dot: strength == Strength.unrated,
+          ),
         ),
         const SizedBox(height: Space.s8),
         // Two words go on two lines, so they need not shrink.
