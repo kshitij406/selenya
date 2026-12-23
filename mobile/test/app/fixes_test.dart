@@ -154,13 +154,20 @@ void main() {
     );
     await app.start();
     await app.open(Routes.contraception);
+    await app.tap(find.text('End or delete'));
     await app.tap(find.text('Delete'));
     expect(find.text('Delete this entry?'), findsOneWidget);
     await app.tap(find.text('Cancel'));
-    expect(find.text('1 active'), findsOneWidget);
+    expect(
+      (await app.tester.runAsync(app.store.contraceptionRegimens))!,
+      hasLength(1),
+    );
     await app.tap(find.text('Delete'));
     await app.tap(find.text('Delete').last);
-    expect(find.text('0 active'), findsOneWidget);
+    expect(
+      find.text('No current method or medicine recorded.'),
+      findsOneWidget,
+    );
   });
 
   testApp('nothing can be changed in a partner view', (app) async {
@@ -182,9 +189,10 @@ void main() {
     const readOnly = 'can only be read here';
     await app.open(Routes.contraception);
     expect(find.textContaining(readOnly), findsOneWidget);
-    for (final button in ['End', 'Delete', 'Add regimen']) {
+    for (final button in ['End or delete', 'End', 'Delete', 'Add']) {
       expect(find.text(button), findsNothing);
     }
+    expect(find.bySemanticsLabel('Add a method'), findsNothing);
     await app.open(Routes.trackers);
     expect(find.text('Save'), findsNothing);
     app.container.read(routerProvider).go(Routes.calendar);

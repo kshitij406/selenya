@@ -15,7 +15,7 @@ import '../ui/screens/appearance.dart';
 import '../ui/screens/article.dart';
 import '../ui/screens/assistant.dart';
 import '../ui/screens/calendar.dart';
-import '../ui/screens/contraception.dart';
+import '../ui/screens/medicine.dart';
 import '../ui/screens/cycle_length.dart';
 import '../ui/screens/cycle_report.dart';
 import '../ui/screens/cycles.dart';
