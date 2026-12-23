@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:selenya/domain/daily_log.dart';
-import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/ui/design/buttons.dart';
 import 'package:selenya/ui/design/cycle_ring.dart';
 import 'package:selenya/ui/design/log_screen.dart';
@@ -95,7 +94,7 @@ void main() {
         logs: [
           DailyLog({'date': sampleToday, 'discharge': 'spotting'}),
         ],
-        profile: createDefaultHealthProfile('2026-12-22T08:00:00.000Z'),
+        profile: SampleCase.reference.profile,
       );
       expect(model.cycleStart, isNull);
       expect(model.markOf(sampleToday), const DayMark.ordinary());

@@ -62,7 +62,13 @@ enum SampleCase {
     ],
   };
 
-  HealthProfile get profile => mergeHealthProfile(null, switch (this) {
+  /// Someone who has answered the question about contraception. Without an
+  /// answer every estimate is paused.
+  static final _answered = mergeHealthProfile(null, {
+    'reproductive': {'contraception': 'none'},
+  }, '2026-12-22T08:00:00.000Z');
+
+  HealthProfile get profile => mergeHealthProfile(_answered, switch (this) {
     pregnancy => {
       'goals': ['pregnancy'],
       'primaryGoal': 'pregnancy',
