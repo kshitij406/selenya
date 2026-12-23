@@ -8,7 +8,7 @@ fields that were already stored: nothing new is stored.
 |---|---|---|---|---|
 | 1 | Welcome | all | Nothing | Joined with consent, under an example ring that plays once |
 | 2 | Name | all | Only setup itself, to greet | Your details |
-| 3 | Birth year | all | Age check (13), assistant (18), doctor summary | **Kept**, as a wheel that starts on "Choose a year", or typed |
+| 3 | Birth year | all | Age check (certainly 13), assistant (18), doctor summary | **Kept**, as a wheel that starts on "Choose a year", or typed |
 | 4 | Privacy and consent | all | Consent to store health records | **Kept**, on the first page |
 | 5 | Goal | all | Everything | **Kept**, second page |
 | 6 | Contraception | cycle, trying, perimenopause | Hides or pauses estimates | **Kept** |

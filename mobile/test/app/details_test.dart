@@ -87,8 +87,8 @@ void main() {
     }
     await app.tap(find.text('Save'));
     final profile = await _profile(app);
-    // The wheel ends at the youngest age there is.
-    expect(profile.birthYear, 2013);
+    // The wheel ends at the youngest who is certainly 13.
+    expect(profile.birthYear, 2012);
     expect(profile.privacy.ageBand, '13-15');
   });
 
@@ -107,10 +107,10 @@ void main() {
     expect(find.byType(NumberWheel), findsOneWidget);
     expect((await _profile(app)).birthYear, isNull);
 
-    await app.tap(find.text('2013'));
+    await app.tap(find.text('2012'));
     await app.tap(find.text('Save'));
     expect(find.byType(NumberWheel), findsNothing);
-    expect((await _profile(app)).birthYear, 2013);
+    expect((await _profile(app)).birthYear, 2012);
   });
 
   for (final how in ['a tap', 'a screen reader']) {
@@ -124,8 +124,8 @@ void main() {
       await app.tap(find.text('Year of birth'));
       if (how == 'a tap') {
         final height = app.tester.getSize(find.byType(NumberWheel)).height / 5;
-        // From the words below 2013 to 1997.
-        await app.tester.drag(find.byType(NumberWheel), Offset(0, 17 * height));
+        // From the words below 2012 to 1997.
+        await app.tester.drag(find.byType(NumberWheel), Offset(0, 16 * height));
         await app.settle();
         await app.tap(find.text('1998'));
       } else {

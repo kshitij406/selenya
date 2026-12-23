@@ -115,7 +115,8 @@ class SetupFrame extends StatelessWidget {
   final String skip;
   final String? error;
 
-  /// What the answer means, always in view above the button.
+  /// What the answer means, in view above the button. Large text would cover
+  /// the answers there, so then it stands below them.
   final String? notice;
 
   /// The first page has nothing above it.
@@ -124,10 +125,28 @@ class SetupFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final below = error == null && TypeScale.isLarge(context);
+    final words = switch (error ?? notice) {
+      null => null,
+      final words => Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: Space.s4),
+          child: Text(
+            words,
+            textAlign: TextAlign.center,
+            style: TypeScale.small.copyWith(
+              color: error == null ? p.soft : p.period.text,
+            ),
+          ),
+        ),
+      ),
+    };
     final body = [
       PageHeader(title: title, note: note, wraps: true),
       const SizedBox(height: Space.s4),
       ...children,
+      if (below) ?words,
     ];
     return DesignPage(
       header: first ? null : const SizedBox(height: Space.smallButton),
@@ -136,20 +155,7 @@ class SetupFrame extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s8,
         children: [
-          if (error ?? notice case final words?)
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: Space.s4),
-                child: Text(
-                  words,
-                  textAlign: TextAlign.center,
-                  style: TypeScale.small.copyWith(
-                    color: error == null ? p.soft : p.period.text,
-                  ),
-                ),
-              ),
-            ),
+          if (!below) ?words,
           PillButton(action, onTap: onAction),
           if (onSkip != null)
             Tappable(

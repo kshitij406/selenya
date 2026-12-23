@@ -1,5 +1,7 @@
 // Your details: what setup no longer asks, and the answers it did ask. All of
 // it was already part of the stored profile.
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -453,17 +455,22 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
 
   Future<void> _birthYear(HealthProfile profile) {
     final year = int.parse(ref.read(todayProvider).substring(0, 4));
-    final known = validBirthYear(profile.birthYear, year);
+    final saved = keepsBirthYear(profile.birthYear, year)
+        ? profile.birthYear!.toInt()
+        : null;
+    final youngest = year - minimumAge - 1;
     return _wheel(
       title: 'What year were you born?',
       note: 'Cycles can change with age.',
       label: 'Year of birth',
       first: year - oldestAge,
-      last: year - minimumAge,
-      value: known ? profile.birthYear!.toInt() : null,
-      prompt: known ? null : 'Choose a year',
+      last: math.max(youngest, saved ?? youngest),
+      value: saved,
+      prompt: saved == null ? 'Choose a year' : null,
       typeIn: year,
       save: (born) async {
+        // Only the stored year can be one that nobody may choose any more.
+        if (!validBirthYear(born, year)) return;
         await _put({'birthYear': born, 'privacy': agePrivacy(born, year)});
         await ref.read(storeProvider).setSetting(SK.birthYear, '$born');
       },
@@ -663,6 +670,7 @@ class _WheelPageState extends State<_WheelPage> {
             if (widget.typeIn case final year?)
               TypeYearButton(
                 year: year,
+                saved: widget.value,
                 onYear: (born) => setState(() => _value = born),
               ),
           ],

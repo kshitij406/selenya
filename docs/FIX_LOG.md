@@ -127,6 +127,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - Erasing from the lock page: "Erase everything now" lay partly where "Continue to erase" had been, on most phone widths. Now "Keep my
   data" is there, so a double tap never erases.
 - Titles, text and buttons are a little smaller, so that the app does not feel zoomed in (`DESIGN.md`).
+- Who starts now must be certainly 13: this year minus the birth year is 14 or more. A phone that is set up keeps its saved year, and
+  "Save" on that year writes nothing. A newly chosen year follows the new rule.
 - The year of birth can also be typed, with "Type the year" under the wheel, in setup and in Your details. The age rule and its
   messages are the same as on the wheel (`domain/age.dart`).
 - The welcome page shows the ring with made-up days, marked "Example". It plays once in 4 seconds, saves nothing and does not vibrate.

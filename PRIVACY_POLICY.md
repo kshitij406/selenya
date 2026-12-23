@@ -1,6 +1,6 @@
 # Selenya Privacy Policy
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 Selenya is a local-first menstrual and reproductive health tracker. This policy
 says what data the app handles and where it goes. If anything here does not match
@@ -101,8 +101,9 @@ showing it, read-only, until its data is deleted.
 
 ## Children
 
-Selenya is not directed at children. Setup requires a birth year that makes you at
-least 13.
+Selenya is not directed at children. Setup needs a birth year that shows you are at
+least 13. Selenya goes by the year alone, so you can start in the year after you turn
+13.
 
 ## Open source
 

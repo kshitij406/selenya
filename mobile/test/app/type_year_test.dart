@@ -81,7 +81,12 @@ void main() {
     });
 
     for (final (name, text, message) in const [
-      ('too young', '2014', 'Selenya is for people aged 13 or older.'),
+      (
+        'too young',
+        '2013',
+        'Selenya is for people aged 13 or older. It goes by your birth year, '
+            'so you can start in the year after you turn 13.',
+      ),
       ('too old', '1905', 'Check the year. Selenya takes ages up to 120.'),
       ('incomplete', '199', 'Type all four digits of the year.'),
       ('empty', '', 'Type all four digits of the year.'),
@@ -101,8 +106,8 @@ void main() {
       await open(app);
       await _type(app, '1906');
       expect(_shown(app), '1906');
-      await _type(app, '2013');
-      expect(_shown(app), '2013');
+      await _type(app, '2012');
+      expect(_shown(app), '2012');
       expect(await goOn(app), isTrue);
     });
 

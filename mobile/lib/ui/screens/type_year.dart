@@ -7,11 +7,19 @@ import '../design/buttons.dart';
 
 /// Stands under the wheel. [onYear] gets a year that the age rule allows.
 class TypeYearButton extends StatelessWidget {
-  const TypeYearButton({super.key, required this.year, required this.onYear});
+  const TypeYearButton({
+    super.key,
+    required this.year,
+    required this.onYear,
+    this.saved,
+  });
 
   /// The year it is now.
   final int year;
   final ValueChanged<int> onYear;
+
+  /// The year that is stored. It can always be typed again.
+  final int? saved;
 
   @override
   Widget build(BuildContext context) => PillButton(
@@ -20,7 +28,7 @@ class TypeYearButton extends StatelessWidget {
     onTap: () async {
       final born = await showDialog<int>(
         context: context,
-        builder: (_) => _YearDialog(year),
+        builder: (_) => _YearDialog(year, saved),
       );
       if (born != null && context.mounted) onYear(born);
     },
@@ -28,8 +36,9 @@ class TypeYearButton extends StatelessWidget {
 }
 
 class _YearDialog extends StatefulWidget {
-  const _YearDialog(this.year);
+  const _YearDialog(this.year, this.saved);
   final int year;
+  final int? saved;
 
   @override
   State<_YearDialog> createState() => _YearDialogState();
@@ -49,6 +58,8 @@ class _YearDialogState extends State<_YearDialog> {
     final born = _text.text.length == 4 ? int.parse(_text.text) : null;
     final error = born == null
         ? 'Type all four digits of the year.'
+        : born == widget.saved
+        ? null
         : birthYearProblem(born, widget.year);
     error == null
         ? Navigator.pop(context, born)
@@ -72,7 +83,7 @@ class _YearDialogState extends State<_YearDialog> {
       decoration: InputDecoration(
         labelText: 'Year, four digits',
         errorText: _error,
-        errorMaxLines: 6,
+        errorMaxLines: 20,
       ),
     ),
     actions: [

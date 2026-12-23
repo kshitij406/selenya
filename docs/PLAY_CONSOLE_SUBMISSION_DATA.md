@@ -68,7 +68,8 @@ no `android.permission.health.*` permission and no Health Connect intent filter.
 
 ## Other forms
 
-- **Target audience:** 13 and over. Setup refuses a younger birth year.
+- **Target audience:** 13 and over. Setup goes by birth year, so it refuses anyone
+  who could still be 12.
 - **Ads:** none.
 - **Health apps declaration:** period tracking and reproductive health. Not a
   medical device.

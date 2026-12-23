@@ -33,7 +33,8 @@ void main() {
 
   test('the lowest and the highest age', () {
     expect(validBirthYear(year - 12, year), isFalse);
-    expect(validBirthYear(year - 13, year), isTrue);
+    expect(validBirthYear(year - 13, year), isFalse);
+    expect(validBirthYear(year - 14, year), isTrue);
     expect(validBirthYear(year - 120, year), isTrue);
     expect(validBirthYear(year - 121, year), isFalse);
     expect(certainlyAdult(year - 121, year), isFalse);

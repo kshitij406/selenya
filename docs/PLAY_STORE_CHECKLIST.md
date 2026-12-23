@@ -17,6 +17,8 @@ developer account, so the permissions and import button were removed
 2. **Host the privacy policy at a public URL.** For example
    `https://github.com/team-blackreef/selenya/blob/main/PRIVACY_POLICY.md`, or
    GitHub Pages. The page must show the current text before you submit.
+   At release, update the live policy page on the `gh-pages` branch with
+   `PRIVACY_POLICY.md`. Its line about age and its date have changed.
 3. **Create a Play Console developer account** ($25, identity verification can
    take days). A personal account is why Health Connect was rejected.
 4. **Create the listing:** name Selenya, category Health & Fitness, free.

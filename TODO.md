@@ -18,6 +18,7 @@ Known gaps, checked against the Flutter app on 2026-12-22. Order is rough priori
 ## Features
 
 - [ ] Creating cloud backups and sharing with a partner. Both were left out of the port.
+- [ ] Restore a backup before setup.
 - [ ] Missing flows: postpartum, pregnancy loss, appointments and tests, deeper trying to
       conceive guidance, perimenopause surgery and hormone therapy.
 - [ ] No history of edits to logged values.

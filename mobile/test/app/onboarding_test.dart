@@ -271,7 +271,7 @@ void main() {
       );
       // Certainly 18, and no year that setup refuses.
       expect(adult, born <= 2007 && born >= 1906, reason: '$born');
-      expect(validBirthYear(born, 2026), born <= 2013 && born >= 1906);
+      expect(validBirthYear(born, 2026), born <= 2012 && born >= 1906);
     }
   });
 
