@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glyphs.dart';
 import 'haptics.dart';
+import 'opening.dart';
 import 'petal.dart';
 import 'tokens.dart';
 
@@ -40,7 +41,6 @@ class CycleRing extends StatefulWidget {
     int? slots,
     this.maxSize = widest,
     this.entrance,
-    this.settles = 0,
     this.still = false,
   }) : slots = slots ?? days.length,
        assert(selected >= 0 && (days.length == 0 || selected < days.length)),
@@ -69,10 +69,6 @@ class CycleRing extends StatefulWidget {
   /// Runs once: the petals grow from the middle outwards, one after the other,
   /// and the bead travels from the top to [selected].
   final Animation<double>? entrance;
-
-  /// Goes up by one each time the bead should settle where it is, such as after
-  /// unlocking.
-  final int settles;
 
   /// Only to look at: no day can be chosen.
   final bool still;
@@ -103,16 +99,6 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
     super.initState();
     // Not a lazy value: the first change must find the day before it.
     _day = widget.selected;
-    widget.entrance?.addListener(_travels);
-  }
-
-  /// On its way from the top to the selected day.
-  bool _travelling = false;
-
-  void _travels() {
-    final travels = widget.entrance!.value < 1;
-    if (_travelling && !travels && widget.selected > 0) Haptics.tick(context);
-    _travelling = travels;
   }
 
   /// A period was added to this day or taken away.
@@ -149,19 +135,7 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(CycleRing old) {
     super.didUpdateWidget(old);
-    if (old.entrance != widget.entrance) {
-      old.entrance?.removeListener(_travels);
-      widget.entrance?.addListener(_travels);
-    }
     if (old.days != widget.days) _fillWhatChanged(old.days);
-    // Not behind another page.
-    if (old.settles != widget.settles &&
-        TickerMode.valuesOf(context).enabled &&
-        !Motion.reduced(context)) {
-      _size.value = 1.25;
-      _drop();
-      Haptics.tick(context);
-    }
     if (_dragging || widget.selected == _day && old.slots == widget.slots) {
       return;
     }
@@ -171,7 +145,6 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    widget.entrance?.removeListener(_travels);
     _fill.dispose();
     _size.dispose();
     _bead.dispose();
@@ -343,22 +316,24 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
     );
   }
 
-  Widget _picture(Palette palette, double size) => RepaintBoundary(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: RingPainter(
-        days: widget.days,
-        slots: widget.slots,
-        bead: _bead,
-        size: _size,
-        entrance: widget.entrance,
-        fill: _fill,
-        filling: _filling,
-        palette: palette,
-        focused:
-            _focused &&
-            FocusManager.instance.highlightMode ==
-                FocusHighlightMode.traditional,
+  Widget _picture(Palette palette, double size) => OpeningPlace.ring(
+    child: RepaintBoundary(
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: RingPainter(
+          days: widget.days,
+          slots: widget.slots,
+          bead: _bead,
+          size: _size,
+          entrance: widget.entrance,
+          fill: _fill,
+          filling: _filling,
+          palette: palette,
+          focused:
+              _focused &&
+              FocusManager.instance.highlightMode ==
+                  FocusHighlightMode.traditional,
+        ),
       ),
     ),
   );
@@ -506,7 +481,13 @@ class RingPainter extends CustomPainter {
     }
 
     if (days.isEmpty) return;
-    final place = bead.value * Motion.easeOut.transform(entered);
+    // The drop of the opening lands at the top first and becomes the bead.
+    const landed = 0.4;
+    final place =
+        bead.value *
+        Motion.easeOut.transform(
+          ((entered - landed) / (1 - landed)).clamp(0.0, 1.0),
+        );
     final angle = place * turn;
     final tone = days[place.round().clamp(0, days.length - 1)].tone;
     paintBead(
@@ -519,6 +500,7 @@ class RingPainter extends CustomPainter {
           ? p.idle
           : p.tone(tone).fill,
       scale: size.value,
+      opacity: (entered / landed).clamp(0.0, 1.0),
     );
   }
 
@@ -582,18 +564,6 @@ void paintGroove(Canvas canvas, Color color) {
   canvas
     ..drawCircle(Offset.zero, RingSize.middle, stroke(RingSize.groove, color))
     ..drawCircle(Offset.zero, 158, stroke(2, const Color(0x122A0010)));
-}
-
-/// The top petal of a ring of [count] in the opening.
-RRect openingPetal(int count) {
-  final width = RingSize.petalWidth(count);
-  return RRect.fromLTRBR(
-    -width / 2,
-    -RingSize.petalOuter,
-    width / 2,
-    -RingSize.petalInner,
-    Radius.circular(width / 2),
-  );
 }
 
 void paintBead(

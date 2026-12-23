@@ -6,6 +6,7 @@ import '../../design/card.dart';
 import '../../design/fields.dart';
 import '../../design/glyphs.dart';
 import '../../design/mark.dart';
+import '../../design/opening.dart';
 import '../../design/rows.dart';
 import '../../design/tokens.dart';
 import '../../design/wheel.dart';
@@ -27,7 +28,9 @@ class WelcomePage extends StatelessWidget {
         padding: EdgeInsets.only(top: Space.s32, bottom: Space.s8),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: SelenyaMark(size: 88, label: 'Selenya'),
+          child: OpeningPlace.mark(
+            child: SelenyaMark(size: 88, label: 'Selenya'),
+          ),
         ),
       ),
       title: 'Welcome to Selenya',

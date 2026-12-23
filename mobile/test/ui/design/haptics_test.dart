@@ -36,13 +36,14 @@ void main() {
       ('warning', Haptics.warning),
       ('wrongPin', Haptics.wrongPin),
       ('opening', Haptics.opening),
+      ('openingSoft', Haptics.openingSoft),
     ]) {
       Haptics.stop();
       play();
       expect(played.removeLast(), name);
       expect(played, isEmpty);
     }
-    expect(HapticEffect.all, hasLength(12));
+    expect(HapticEffect.all, hasLength(13));
   });
 
   testWidgets('a fast spin ticks at most every 35 ms', (tester) async {
@@ -155,13 +156,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('the thud comes exactly when the bead lands', () {
+  test('the opening feels like what it shows', () {
     final opening = HapticEffect.opening;
-    expect(opening.touches.where((touch) => touch.at < 640), hasLength(8));
-    expect(
-      opening.touches.where((touch) => touch.intensity == 1).single.at,
-      HapticEffect.landing,
-    );
-    expect(opening.beats.last, (at: 850, primitive: 'thud', scale: 0.8));
+    // The drop lands, the hum lasts while the moon is drawn, the logo pops.
+    expect(opening.touches.map((touch) => touch.at), [250, 270, 650]);
+    final hum = opening.touches[1];
+    expect(hum.at + hum.length, 600);
+    expect(opening.touches.last.intensity, 0.9);
+    expect(opening.beats.last.at, 650);
+    // Nothing falls in a pregnancy, so nothing lands.
+    expect(HapticEffect.openingSoft.touches, hasLength(2));
+    expect(HapticEffect.openingSoft.touches.last.intensity, 0.5);
   });
 }

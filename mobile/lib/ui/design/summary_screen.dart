@@ -41,18 +41,12 @@ class SummaryScreen extends StatefulWidget {
     this.onAnswer,
     this.onCloseQuestion,
     this.enters = false,
-    this.onEntered,
-    this.settles = 0,
   });
   final SummaryModel model;
 
   /// Turns true when the opening hands over: the petals on the ring become the
   /// user's own days and the rest of the page rises into place.
   final bool enters;
-  final VoidCallback? onEntered;
-
-  /// See [CycleRing.settles].
-  final int settles;
 
   /// Logs a period for today, or takes it away again.
   final VoidCallback onTogglePeriod;
@@ -90,33 +84,16 @@ class _SummaryScreenState extends State<SummaryScreen>
     duration: Motion.entry,
     value: widget.enters ? 0 : 1,
   );
-  late final _travel = CurvedAnimation(
-    parent: _entrance,
-    // 520 of the 780 ms.
-    curve: const Interval(0, 2 / 3, curve: Cubic(0.3, 0.8, 0.25, 1)),
-  );
-
-  /// Where the opening drew its ring. A notice above moves it down, and then
-  /// the whole page just rises.
-  bool get _ringInPlace =>
-      widget.partnerLabel == null &&
-      _model.model.safety.urgency == SafetyUrgency.none &&
-      _model.ended == null &&
-      _goal != 'pregnancy';
-
   @override
   void initState() {
     super.initState();
     if (widget.enters) _enter();
   }
 
-  void _enter() => _entrance
-      .forward(from: 0)
-      .whenCompleteOrCancel(() => widget.onEntered?.call());
+  void _enter() => _entrance.forward(from: 0);
 
   @override
   void dispose() {
-    _travel.dispose();
     _entrance.dispose();
     super.dispose();
   }
@@ -215,14 +192,15 @@ class _SummaryScreenState extends State<SummaryScreen>
     readingCard(_model.model, widget.onOpen),
   ];
 
-  Widget _cycle() =>
-      _ringInPlace ? Arrive.itself(_cycleCard(_entrance)) : _cycleCard(null);
+  /// The opening becomes its ring, so it does not rise like the other cards.
+  Widget _cycle() => Arrive.itself(_cycleCard());
 
-  Widget _cycleCard(Animation<double>? entrance) {
+  Widget _cycleCard() {
+    final entrance = _entrance;
     final known = _model.cycleStart != null;
     final selected = known ? _model.dateAt(_day) : _model.today;
     return DesignCard(
-      reveal: entrance?.drive(Arrive.fade(0)),
+      reveal: entrance.drive(Arrive.fade(0)),
       title: 'Cycle',
       glyph: Glyphs.flow,
       tone: Tone.period,
@@ -265,8 +243,7 @@ class _SummaryScreenState extends State<SummaryScreen>
                 id: '${known ? _model.answer(_day, _short).top : null}',
                 child: ringCentre(_model, _day, _short),
               ),
-              entrance: entrance == null ? null : _travel,
-              settles: widget.settles,
+              entrance: entrance,
             ),
           ),
           if (!_readOnly) const SizedBox(height: Space.s12),

@@ -79,6 +79,7 @@ Finder get _plus {
   final top = find.bySemanticsLabel('Add a method');
   return top.evaluate().isEmpty ? find.text('Add') : top;
 }
+
 final _add = find.text('Add');
 Finder _field(String label) => find.descendant(
   of: find.widgetWithText(LabelField, label),

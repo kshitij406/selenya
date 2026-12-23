@@ -14,6 +14,7 @@ import '../design/day_strip.dart';
 import '../design/glyphs.dart';
 import '../design/haptics.dart';
 import '../design/mark.dart';
+import '../design/opening.dart';
 import '../design/tappable.dart';
 import '../design/tokens.dart';
 
@@ -332,7 +333,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
 
   Widget _header(BuildContext context, bool short) => Column(
     children: [
-      SelenyaMark(size: short ? 64 : 96),
+      OpeningPlace.mark(child: SelenyaMark(size: short ? 64 : 96)),
       const SizedBox(height: Space.s16),
       Semantics(
         header: true,

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'glyphs.dart';
+import 'opening.dart';
 import 'tokens.dart';
 
 /// Petals of the weeks that are complete are solid. The bead stays on the week
@@ -38,9 +39,11 @@ class WeekRing extends StatelessWidget {
         final ring = Semantics(
           image: true,
           label: '$weeks of $total weeks',
-          child: CustomPaint(
-            size: Size.square(size),
-            painter: _WeekPainter(weeks, Palette.of(context), entrance),
+          child: OpeningPlace.ring(
+            child: CustomPaint(
+              size: Size.square(size),
+              painter: _WeekPainter(weeks, Palette.of(context), entrance),
+            ),
           ),
         );
         if (below) {

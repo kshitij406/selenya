@@ -5,38 +5,77 @@ import 'package:selenya/ui/design/tokens.dart';
 
 import 'support.dart';
 
-void main() {
-  final find0 = find.byWidgetPredicate(
-    (widget) => widget is CustomPaint && widget.painter is OpeningPainter,
-  );
+/// The page behind is built first, and then it starts.
+Future<void> _starts(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump();
+  }
+}
 
-  testWidgets('plays once, feels once and ends after a second', (tester) async {
+void main() {
+  testWidgets('plays once, feels once and ends on time', (tester) async {
     final haptics = recordHaptics(tester);
     var done = 0;
     await tester.pumpWidget(_app(OpeningStyle.full, () => done++));
-    await tester.pump();
+    await _starts(tester);
     expect(haptics, ['opening']);
-    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 800));
     expect(done, 0);
-    await tester.pump(const Duration(milliseconds: 40));
+    await tester.pump(const Duration(milliseconds: 60));
     await tester.pump();
     expect(done, 1);
     expect(haptics, ['opening']);
+  });
+
+  test('takes 1.2 seconds', () {
+    expect(
+      Opening.length + Opening.handOver,
+      const Duration(milliseconds: 1200),
+    );
   });
 
   testWidgets('waits for the data and then plays', (tester) async {
     final haptics = recordHaptics(tester);
     var done = 0;
     await tester.pumpWidget(_app(null, () => done++));
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(haptics, isEmpty);
+    await tester.pumpWidget(_app(OpeningStyle.full, () => done++));
+    await _starts(tester);
+    expect(haptics, ['opening']);
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump();
+    expect(done, 1);
+  });
+
+  testWidgets('slow loading holds the still logo and feels nothing', (
+    tester,
+  ) async {
+    final haptics = recordHaptics(tester);
+    var done = 0;
+    await tester.pumpWidget(_app(null, () => done++));
+    await tester.pump(Opening.patience);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final painter =
+        tester
+                .widget<CustomPaint>(
+                  find.byWidgetPredicate(
+                    (widget) =>
+                        widget is CustomPaint &&
+                        widget.painter is OpeningPainter,
+                  ),
+                )
+                .painter!
+            as OpeningPainter;
+    expect(painter.still.value, 1);
+    await tester.pump(const Duration(seconds: 5));
     expect(done, 0);
     await tester.pumpWidget(_app(OpeningStyle.full, () => done++));
     await tester.pump();
-    expect(haptics, ['opening']);
-    await tester.pump(const Duration(milliseconds: 1100));
     await tester.pump();
     expect(done, 1);
+    expect(haptics, isEmpty);
   });
 
   testWidgets('a tap ends it at once', (tester) async {
@@ -64,41 +103,28 @@ void main() {
     expect(done, 1);
   });
 
-  testWidgets('plain and reduced motion play and feel nothing', (tester) async {
-    for (final (style, reduced) in [
-      (OpeningStyle.plain, false),
-      (OpeningStyle.full, true),
-    ]) {
-      final haptics = recordHaptics(tester);
-      var done = 0;
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        _app(style, () => done++, reducedMotion: reduced),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(haptics, isEmpty);
-      expect(done, 1);
-    }
+  testWidgets('after a loss it fades and feels nothing', (tester) async {
+    final haptics = recordHaptics(tester);
+    var done = 0;
+    await tester.pumpWidget(_app(OpeningStyle.plain, () => done++));
+    await _starts(tester);
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(done, 1);
+    expect(haptics, isEmpty);
   });
 
-  testWidgets('no text can be read while it plays', (tester) async {
-    recordHaptics(tester);
-    await tester.pumpWidget(_app(OpeningStyle.full, () {}));
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(find0, findsOneWidget);
-    for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
-      final shown = find.ancestor(
-        of: find.byWidget(text),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Opacity && widget.opacity == 0 ||
-              widget is Visibility && !widget.visible,
-        ),
-      );
-      expect(shown, findsWidgets, reason: text.text.toPlainText());
-    }
-    await tester.pumpAndSettle();
+  testWidgets('with reduced motion it fades with one soft tap', (tester) async {
+    final haptics = recordHaptics(tester);
+    var done = 0;
+    await tester.pumpWidget(
+      _app(OpeningStyle.full, () => done++, reducedMotion: true),
+    );
+    await _starts(tester);
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(done, 1);
+    expect(haptics, ['empty']);
   });
 }
 

@@ -115,9 +115,9 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   /// The opening lies over whatever loads behind it, which stays unseen.
   @override
   Widget build(BuildContext context) {
-    final playing = ref.watch(
-      openingProvider.select((state) => state.phase == OpeningPhase.playing),
-    );
+    final opening = ref.watch(openingProvider);
+    final playing = opening.phase == OpeningPhase.playing;
+    final flow = ref.read(openingProvider.notifier);
     final app = _content(context, playing: playing);
     return Directionality(
       textDirection: ui.TextDirection.ltr,
@@ -125,28 +125,27 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
         fit: StackFit.expand,
         children: [
           app,
-          if (playing)
-            Localizations(
-              locale: const Locale('en', 'US'),
-              // At once, so the first frame has the groove.
-              delegates: const [
-                DefaultMaterialLocalizations.delegate,
-                DefaultWidgetsLocalizations.delegate,
-              ],
-              child: Theme(
-                data: designTheme(_brightness),
-                child: Opening(
-                  style: _opening,
-                  onDone: (skipped) => ref
-                      .read(openingProvider.notifier)
-                      .played(
+          if (playing || opening.phase == OpeningPhase.leaving)
+            Theme(
+              data: designTheme(_brightness),
+              child: opening.afterLock
+                  ? Opening.afterLock(
+                      key: const ValueKey('after lock'),
+                      from: opening.from,
+                      exit: opening.exit!,
+                      onGone: flow.gone,
+                    )
+                  : Opening(
+                      style: _opening,
+                      exit: opening.exit,
+                      onDone: (skipped) => flow.played(
                         plain:
                             skipped ||
                             _opening == OpeningStyle.plain ||
                             Motion.reduced(context),
                       ),
-                ),
-              ),
+                      onGone: flow.gone,
+                    ),
             ),
         ],
       ),
@@ -248,14 +247,7 @@ class _LockGate extends ConsumerWidget {
           offstage: unseen,
           child: TickerMode(
             enabled: !unseen,
-            child: ExcludeFocus(
-              excluding: unseen,
-              child: _FadeIn(
-                starts: phase == OpeningPhase.fading && !locked,
-                onEnd: () => ref.read(openingProvider.notifier).finished(),
-                child: child,
-              ),
-            ),
+            child: ExcludeFocus(excluding: unseen, child: child),
           ),
         ),
         // Its own messenger, or a note from the pages behind would show here.
@@ -263,49 +255,4 @@ class _LockGate extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// Fades [child] in once [starts] is true.
-class _FadeIn extends StatefulWidget {
-  const _FadeIn({
-    required this.starts,
-    required this.onEnd,
-    required this.child,
-  });
-  final bool starts;
-  final VoidCallback onEnd;
-  final Widget child;
-
-  @override
-  State<_FadeIn> createState() => _FadeInState();
-}
-
-class _FadeInState extends State<_FadeIn> with SingleTickerProviderStateMixin {
-  late final _fade = AnimationController(
-    vsync: this,
-    // With less motion a fade still plays at this length.
-    animationBehavior: AnimationBehavior.preserve,
-    duration: const Duration(milliseconds: 200),
-    value: 1,
-  );
-
-  @override
-  void didUpdateWidget(_FadeIn old) {
-    super.didUpdateWidget(old);
-    if (widget.starts && !old.starts) {
-      _fade.forward(from: 0).whenCompleteOrCancel(() {
-        if (mounted) widget.onEnd();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _fade.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: _fade, child: widget.child);
 }

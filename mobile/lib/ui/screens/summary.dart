@@ -12,6 +12,7 @@ import '../../domain/contraception.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/widget_snapshot.dart';
 import '../components/dialogs.dart';
+import '../design/opening.dart' show OpeningExit;
 import '../design/loading.dart';
 import '../design/summary_model.dart';
 import '../design/summary_screen.dart';
@@ -88,9 +89,9 @@ class SummaryPage extends ConsumerWidget {
             .read(storeProvider)
             .setSetting(SK.contraceptionQuestionClosed, '1'),
       ),
-      enters: opening.phase == OpeningPhase.entering,
-      onEntered: () => ref.read(openingProvider.notifier).finished(),
-      settles: opening.settles,
+      enters:
+          opening.phase == OpeningPhase.leaving &&
+          opening.exit == OpeningExit.ring,
       model: summary,
       scroll: scroll,
       partnerLabel: partner.active ? partner.label : null,

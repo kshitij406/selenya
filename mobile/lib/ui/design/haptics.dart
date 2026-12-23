@@ -161,25 +161,49 @@ class HapticEffect {
     fallback: HapticFallback.reject,
   );
 
-  /// When the bead lands, counted from the first tick of [opening].
-  static const landing = 850;
-  static final opening = HapticEffect(
-    'opening',
+  /// The drop lands, a hum rises while the moon is drawn, and the logo pops.
+  /// Counted from the first frame of the opening.
+  static const dropLands = 250;
+  static const logoPops = 650;
+  static HapticEffect _opening(
+    String name, {
+    required bool lands,
+    required double hum,
+    required double thud,
+  }) => HapticEffect(
+    name,
     strength: 7,
     main: true,
-    length: landing + 120,
+    length: logoPops + 80,
     touches: [
-      for (var i = 0; i < 8; i++) _hit(0.25 + i * 0.05, 0.7, i * 80),
-      _hit(1, 0.3, landing),
-      (at: landing, intensity: 0.6, sharpness: 0.3, length: 120),
+      if (lands) _hit(0.45, 0.6, dropLands),
+      (at: dropLands + 20, intensity: hum, sharpness: 0.15, length: 330),
+      _hit(thud, 0.3, logoPops),
     ],
-    fade: const [(0, 1), (landing, 1), (landing + 120, 0)],
+    fade: const [
+      (0, 1),
+      (dropLands + 10, 1),
+      (dropLands + 20, 0.2),
+      (dropLands + 345, 1),
+    ],
     beats: [
-      for (var i = 0; i < 8; i++)
-        (at: i * 80, primitive: 'lowTick', scale: 0.25 + i * 0.05),
-      (at: landing, primitive: 'thud', scale: 0.8),
+      if (lands) (at: dropLands, primitive: 'tick', scale: 0.6),
+      for (var i = 0; i < 6; i++)
+        (
+          at: dropLands + 60 + i * 50,
+          primitive: 'lowTick',
+          scale: hum * (0.3 + i * 0.12),
+        ),
+      (at: logoPops, primitive: 'thud', scale: thud * 0.8),
     ],
     fallback: HapticFallback.none,
+  );
+  static final opening = _opening('opening', lands: true, hum: 0.5, thud: 0.9);
+  static final openingSoft = _opening(
+    'openingSoft',
+    lands: false,
+    hum: 0.3,
+    thud: 0.5,
   );
 
   static final all = [
@@ -195,6 +219,7 @@ class HapticEffect {
     warning,
     wrongPin,
     opening,
+    openingSoft,
   ];
 
   /// The same effect with other values, for tuning on a real phone.
@@ -304,13 +329,24 @@ abstract final class Haptics {
   static void wrongPin([BuildContext? context]) =>
       play(HapticEffect.wrongPin, context);
 
-  /// All of the opening's ticks and its thud, as one pattern.
+  /// Something comes to rest: a sheet, a card, the logo with reduced motion.
+  static void soft([BuildContext? context]) =>
+      play(HapticEffect.empty, context);
+
+  /// All of the opening except its last tick, as one pattern.
   static void opening([BuildContext? context]) =>
       play(HapticEffect.opening, context);
+  static void openingSoft([BuildContext? context]) =>
+      play(HapticEffect.openingSoft, context);
 
-  /// Starts the phone's haptic engine, so the first effect is not late.
-  static void prepare() {
-    if (level != HapticLevel.off) _send('prepare');
+  /// Starts the phone's haptic engine, so the first effect is not late. Done
+  /// when it runs, or soon after when the phone does not answer.
+  static Future<void> prepare() async {
+    if (level == HapticLevel.off) return;
+    await _invoke(
+      'prepare',
+      null,
+    ).timeout(const Duration(milliseconds: 200), onTimeout: () {});
   }
 
   /// Ends what is playing, such as when the opening is skipped.

@@ -13,7 +13,7 @@ class SceneDelegate: FlutterSceneDelegate {
     guard SceneDelegate.hidesPages, cover == nil, let window else { return }
     let view = UIView(frame: window.bounds)
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    view.backgroundColor = UIColor(red: 0.984, green: 0.969, blue: 0.941, alpha: 1)
+    view.backgroundColor = UIColor(named: "LaunchBackground")
     window.addSubview(view)
     cover = view
   }

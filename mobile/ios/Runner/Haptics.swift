@@ -16,7 +16,8 @@ final class Haptics {
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "prepare":
-        shared.prepare()
+        // Answered when the engine runs, so the opening can wait for it.
+        return shared.prepare { DispatchQueue.main.async { result(nil) } }
       case "stop":
         try? shared.player?.stop(atTime: CHHapticTimeImmediate)
       case "play":
@@ -28,8 +29,11 @@ final class Haptics {
     }
   }
 
-  private func prepare() {
-    guard supported else { return }
+  private func prepare(_ done: (() -> Void)? = nil) {
+    guard supported else {
+      done?()
+      return
+    }
     if engine == nil {
       engine = try? CHHapticEngine()
       engine?.playsHapticsOnly = true
@@ -41,7 +45,11 @@ final class Haptics {
         DispatchQueue.main.async { self?.player = nil }
       }
     }
-    engine?.start(completionHandler: nil)
+    guard let engine else {
+      done?()
+      return
+    }
+    engine.start { _ in done?() }
   }
 
   private func play(_ effect: [String: Any]) {

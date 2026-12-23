@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launch screen: this colour and nothing else. -->
-    <color name="launch_background">#F5F1F3</color>
+    <!-- The launch screen: this colour and nothing else, by day and by night. The opening starts from it. -->
+    <color name="launch_background">#3A1230</color>
 </resources>
