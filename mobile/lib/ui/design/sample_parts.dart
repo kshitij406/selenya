@@ -2,8 +2,14 @@
 // gallery.
 import 'package:material_ui/material_ui.dart';
 
+import 'buttons.dart';
 import 'card.dart';
+import 'day_strip.dart';
+import 'fields.dart';
 import 'glyphs.dart';
+import 'history_row.dart';
+import 'line_chart.dart';
+import 'petal.dart';
 import 'petal_chart.dart';
 import 'rows.dart';
 import 'segments.dart';
@@ -24,6 +30,14 @@ class _SamplePartsState extends State<SampleParts> {
   bool _pin = true;
   bool _done = false;
   String _goal = 'My cycle';
+  String _date = '2026-12-11';
+  final _name = TextEditingController(text: 'Combined pill');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -127,6 +141,75 @@ class _SamplePartsState extends State<SampleParts> {
             unit: 'weeks, 2 days',
             note: 'Due 4 July',
           ),
+        ),
+      ),
+      RowsCard(
+        title: 'Form',
+        rows: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: LabelField(
+              label: 'Name',
+              controller: _name,
+              help: 'As it is written on the packet.',
+            ),
+          ),
+          DateRow(
+            title: 'Started',
+            value: _date,
+            today: '2026-12-22',
+            first: '2020-01-01',
+            last: '2026-12-22',
+            onChanged: (value) => setState(() => _date = value),
+          ),
+          LinkRow('Read source', text: 'nhs.uk', onTap: () {}),
+        ],
+      ),
+      PillButton(
+        'Share as PDF',
+        glyph: Glyphs.report,
+        look: ButtonLook.dark,
+        onTap: () {},
+      ),
+      const DesignCard(
+        title: 'Temperature',
+        trailing: '36.25°',
+        child: LineChart([
+          36.3,
+          36.2,
+          36.4,
+          36.3,
+          36.2,
+          36.4,
+          36.25,
+        ], description: 'Seven readings from 36.2 to 36.4 degrees'),
+      ),
+      DesignCard(
+        title: 'Days logged',
+        trailing: '11 of 14',
+        child: DayStrip([for (var i = 0; i < 14; i++) i % 5 != 3]),
+      ),
+      DesignCard(
+        title: 'History',
+        child: HistoryRow(
+          name: '12 June',
+          length: '29 days',
+          slots: 29,
+          days: [
+            for (var i = 0; i < 29; i++)
+              i < 5 ? const DayMark.period() : const DayMark.ordinary(),
+          ],
+        ),
+      ),
+      const DesignCard(
+        title: 'Steps',
+        child: Column(
+          spacing: 14,
+          children: [
+            StepPetals(step: 3, of: 5),
+            StepPetals(step: 7, of: 20),
+            CodePetals(filled: 2, of: 4),
+          ],
         ),
       ),
     ],

@@ -1,10 +1,40 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../design/tokens.dart';
 
-TextStyle get _action =>
-    AppText.sans(16, weight: 600, color: AppColors.period.text);
+/// One of the words at the end of a dialog. The main one is dark, and what
+/// cannot be undone is red.
+class _Action extends StatelessWidget {
+  const _Action(
+    this.label, {
+    required this.onTap,
+    this.quiet = false,
+    this.danger = false,
+  });
+  final String label;
+  final VoidCallback onTap;
+  final bool quiet;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return TextButton(
+      onPressed: onTap,
+      child: Text(
+        label,
+        style: TypeScale.heading.copyWith(
+          color: danger
+              ? p.period.text
+              : quiet
+              ? p.soft
+              : p.ink,
+        ),
+      ),
+    );
+  }
+}
 
 /// Asks a yes/no question. Closing the dialog counts as no.
 Future<bool> confirmDialog(
@@ -21,21 +51,15 @@ Future<bool> confirmDialog(
         content: Text(message),
         scrollable: true,
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              'Cancel',
-              style: _action.copyWith(color: AppColors.soft),
-            ),
+          _Action(
+            'Cancel',
+            quiet: true,
+            onTap: () => Navigator.pop(context, false),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              confirm,
-              style: danger
-                  ? _action.copyWith(color: AppColors.period.text)
-                  : _action,
-            ),
+          _Action(
+            confirm,
+            danger: danger,
+            onTap: () => Navigator.pop(context, true),
           ),
         ],
       ),
@@ -52,12 +76,7 @@ Future<void> messageDialog(
     title: Text(title),
     content: Text(message),
     scrollable: true,
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text('OK', style: _action),
-      ),
-    ],
+    actions: [_Action('OK', onTap: () => Navigator.pop(context))],
   ),
 );
 
@@ -152,14 +171,8 @@ class _PromptDialogState extends State<_PromptDialog> {
       ],
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text('Cancel', style: _action.copyWith(color: AppColors.soft)),
-      ),
-      TextButton(
-        onPressed: _submit,
-        child: Text(widget.confirm, style: _action),
-      ),
+      _Action('Cancel', quiet: true, onTap: () => Navigator.pop(context)),
+      _Action(widget.confirm, onTap: _submit),
     ],
   );
 }

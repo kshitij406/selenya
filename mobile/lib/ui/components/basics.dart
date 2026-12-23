@@ -8,6 +8,8 @@ import '../design/tokens.dart';
 import '../theme.dart';
 import 'icons.dart';
 
+export '../design/loading.dart';
+
 /// Shrinks slightly while pressed, as every button in the original does.
 class Pressable extends StatefulWidget {
   const Pressable({
@@ -141,43 +143,6 @@ class BrandTile extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
     child: const SelenyaMark(size: 26),
-  );
-}
-
-/// The quiet full-page wait state.
-class LoadingPage extends StatelessWidget {
-  const LoadingPage({super.key, required this.label, this.visible = false});
-  final String label;
-
-  /// Shows [label] as well. Otherwise only screen readers get it.
-  final bool visible;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: visible ? null : label,
-    child: PaperBackground(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 20,
-          children: [
-            const SelenyaMark(size: 64),
-            if (visible)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  // There is no Material above this page to do it.
-                  style: AppText.muted.copyWith(
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
   );
 }
 

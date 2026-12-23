@@ -52,6 +52,9 @@ abstract final class Glyphs {
   static const check = Glyph.line('M4.5 12.5l5 5 10-11', 3);
   static const back = Glyph.line('M15 5l-7 7 7 7', 3);
   static const next = Glyph.line('M9 5l7 7-7 7', 3);
+
+  /// Opens a web page or another app.
+  static const outside = Glyph.line('M8 5h11v11M19 5L5.5 18.5', 3);
   static const down = Glyph.line('M5 9l7 7 7-7', 3);
   static const settings = Glyph.line(
     'M3 7.5h7M17 7.5h4M3 16.5h4M14 16.5h7M13.5 4.5a3 3 0 1 0 .01 6 3 3 0 0 0-.01-6M10.5 13.5a3 3 0 1 0 .01 6 3 3 0 0 0-.01-6',

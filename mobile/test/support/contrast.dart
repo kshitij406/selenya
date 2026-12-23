@@ -17,6 +17,7 @@ Color? _fillOf(Widget widget) {
     ColoredBox(:final color) => color,
     DecoratedBox(:final decoration, position: DecorationPosition.background) =>
       of(decoration),
+    Ink(:final decoration) => of(decoration),
     Material(:final color, type: != MaterialType.transparency) => color,
     _ => null,
   };

@@ -293,6 +293,22 @@ abstract final class TypeScale {
       );
 }
 
+/// Text on what is chosen in a date or time picker, and on the rest.
+WidgetStateColor _picked(Palette p, {Color? off}) =>
+    WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? p.card
+          : states.contains(WidgetState.disabled)
+          ? off ?? p.ink
+          : p.ink,
+    );
+
+/// The fill behind [_picked].
+WidgetStateColor _filled(Palette p, {Color idle = Colors.transparent}) =>
+    WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? p.ink : idle,
+    );
+
 ThemeData designTheme(Brightness brightness, {bool plain = false}) {
   final colours = brightness == Brightness.light ? Palette.light : Palette.dark;
   final p = plain ? colours.toPlain() : colours;
@@ -340,6 +356,50 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       backgroundColor: p.card,
       titleTextStyle: TypeScale.cardTitle.copyWith(color: p.ink),
       contentTextStyle: TypeScale.small.copyWith(color: p.soft),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Space.cardRadius),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: p.ink,
+        textStyle: TypeScale.heading,
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(disabledForegroundColor: p.soft),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
+      headerForegroundColor: p.ink,
+      weekdayStyle: TypeScale.label.copyWith(color: p.soft),
+      dayStyle: TypeScale.small,
+      dayForegroundColor: _picked(p, off: p.soft),
+      dayBackgroundColor: _filled(p),
+      todayForegroundColor: _picked(p, off: p.soft),
+      todayBackgroundColor: _filled(p),
+      todayBorder: BorderSide(color: p.ink, width: 1.5),
+      yearForegroundColor: _picked(p, off: p.soft),
+      yearBackgroundColor: _filled(p),
+      subHeaderForegroundColor: p.ink,
+      dividerColor: p.line,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Space.cardRadius),
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: p.card,
+      helpTextStyle: TypeScale.small.copyWith(color: p.soft),
+      hourMinuteColor: _filled(p, idle: p.inset),
+      hourMinuteTextColor: _picked(p),
+      dayPeriodColor: _filled(p, idle: p.inset),
+      dayPeriodTextColor: _picked(p),
+      dayPeriodBorderSide: BorderSide(color: p.line),
+      dialBackgroundColor: p.inset,
+      dialHandColor: p.ink,
+      dialTextColor: _picked(p),
+      entryModeIconColor: p.ink,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Space.cardRadius),
       ),

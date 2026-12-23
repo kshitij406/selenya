@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:selenya/ui/design/buttons.dart';
 import 'package:selenya/ui/design/card.dart';
+import 'package:selenya/ui/design/fields.dart';
 import 'package:selenya/ui/design/floating_tab_bar.dart';
 import 'package:selenya/ui/design/glyphs.dart';
 import 'package:selenya/ui/design/petal_chart.dart';
@@ -64,6 +65,16 @@ _controls = {
       tone: tone,
       onTap: enabled ? _nothing : null,
     ),
+  'DateRow': ({required on, required enabled}) => DateRow(
+    title: 'Word',
+    value: on ? '2026-12-01' : '',
+    today: '2026-12-22',
+    first: '2026-01-01',
+    last: '2026-12-22',
+    onChanged: enabled ? _nothing : null,
+  ),
+  'LinkRow': ({required on, required enabled}) =>
+      LinkRow('Word', text: on ? 'More words' : null, onTap: _nothing),
   'DarkCard': ({required on, required enabled}) => DarkCard(
     title: 'Word',
     text: 'More words',
@@ -213,4 +224,27 @@ void main() {
     );
     expect(find.bySemanticsLabel('12 of 40 weeks'), findsOneWidget);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('The time picker can be read, ${brightness.name}', (
+      tester,
+    ) async {
+      await pumpPart(
+        tester,
+        Builder(
+          builder: (context) => PillButton(
+            'Time',
+            onTap: () => showTimePicker(
+              context: context,
+              initialTime: const TimeOfDay(hour: 9, minute: 30),
+            ),
+          ),
+        ),
+        brightness: brightness,
+      );
+      await tapOn(tester, find.text('Time'));
+      expect(find.text('OK'), findsOneWidget);
+      expect(unreadableTexts(tester), isEmpty);
+    });
+  }
 }

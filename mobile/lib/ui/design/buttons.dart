@@ -12,6 +12,9 @@ enum ButtonLook {
   /// The same action in a quiet place.
   tinted,
 
+  /// The main action of a neutral page: settings, medicine, sharing.
+  dark,
+
   /// Anything else.
   plain,
 }
@@ -43,6 +46,7 @@ class PillButton extends StatelessWidget {
       _ when onTap == null => (p.inset, p.soft),
       ButtonLook.main => (p.period.fill, p.period.onFill),
       ButtonLook.tinted => (p.period.tint, p.period.text),
+      ButtonLook.dark => (p.ink, p.card),
       ButtonLook.plain => (p.inset, p.ink),
     };
     return Tappable(
@@ -202,6 +206,7 @@ class RoundButton extends StatelessWidget {
     final (fill, ink) = switch (look) {
       ButtonLook.main => (p.period.fill, p.period.onFill),
       ButtonLook.tinted => (p.period.tint, p.period.text),
+      ButtonLook.dark => (p.ink, p.card),
       ButtonLook.plain => (p.inset, p.ink),
     };
     return Tappable(

@@ -20,8 +20,22 @@ class SubScreen extends StatelessWidget {
     this.trailing,
     this.plain = false,
     this.scroll,
+    this.note,
+    this.above,
+    this.aboveTone,
+    this.wraps = false,
+    this.bottom,
   });
   final String title;
+
+  /// See [PageHeader].
+  final String? note;
+  final String? above;
+  final Tone? aboveTone;
+  final bool wraps;
+
+  /// Stays below the cards, see [DesignPage.bottom].
+  final Widget? bottom;
   final List<Widget> children;
 
   /// Shows a cross, for a page that is not part of a longer path.
@@ -37,6 +51,7 @@ class SubScreen extends StatelessWidget {
       plain: plain,
       scroll: scroll,
       top: 20,
+      bottom: bottom,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -50,7 +65,13 @@ class SubScreen extends StatelessWidget {
             ?trailing,
           ],
         ),
-        PageHeader(title: title),
+        PageHeader(
+          title: title,
+          note: note,
+          above: above,
+          aboveTone: aboveTone,
+          wraps: wraps,
+        ),
         ...children,
       ],
     ),

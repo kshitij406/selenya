@@ -13,6 +13,7 @@ import '../../domain/engine/stats.dart';
 import '../../domain/taxonomy.dart';
 import 'card.dart';
 import 'glyphs.dart';
+import 'history_row.dart';
 import 'petal.dart';
 import 'rows.dart';
 import 'summary_model.dart';
@@ -263,7 +264,7 @@ class _BleedingCard extends StatelessWidget {
               spacing: 13,
               children: [
                 for (final episode in episodes)
-                  _HistoryRow(
+                  HistoryRow(
                     name: DateFormat.MMMMd(locale)
                         .format(dateOf(episode.start)),
                     length:
@@ -275,65 +276,6 @@ class _BleedingCard extends StatelessWidget {
             ),
     );
   }
-}
-
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({
-    required this.name,
-    required this.length,
-    required this.days,
-    required this.slots,
-  });
-  final String name;
-  final String length;
-  final List<DayMark> days;
-
-  /// Places in the row. Those after [days] stay empty.
-  final int slots;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 6,
-    children: [
-      MergeSemantics(
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
-          children: [
-            Text(
-              name,
-              style: TypeScale.small.copyWith(fontWeight: FontWeight.w600),
-            ),
-            Text(
-              length,
-              style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-            ),
-          ],
-        ),
-      ),
-      ExcludeSemantics(
-        child: Row(
-          spacing: slots > 45 ? 1 : 3,
-          children: [
-            for (var i = 0; i < slots; i++)
-              Expanded(
-                child: i < days.length
-                    ? DayCapsule(
-                        days[i],
-                        width: double.infinity,
-                        height: 24,
-                        radius: slots > 45 ? 2 : 4,
-                        outline: slots > 45 ? 1 : 1.5,
-                        showIdle: true,
-                      )
-                    : const SizedBox(),
-              ),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 class _HistoryCard extends StatelessWidget {
@@ -389,7 +331,7 @@ class _HistoryCard extends StatelessWidget {
         spacing: 13,
         children: [
           for (final row in rows)
-            _HistoryRow(
+            HistoryRow(
               name: row.name,
               length: row.length,
               days: row.days,

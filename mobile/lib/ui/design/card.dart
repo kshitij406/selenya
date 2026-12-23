@@ -15,6 +15,7 @@ class DesignPage extends StatelessWidget {
     this.header,
     this.scroll,
     this.top = 28,
+    this.bottom,
   });
 
   /// Above the first child, below the status bar.
@@ -25,13 +26,72 @@ class DesignPage extends StatelessWidget {
   final Widget? header;
   final ScrollController? scroll;
 
+  /// Stays below the cards, such as the main button of a step.
+  final Widget? bottom;
+
   /// Leaves the fade out: pregnancy loss, safety and self-harm pages.
   final bool plain;
 
   @override
   Widget build(BuildContext context) {
-    final p = Palette.of(context);
     final insets = MediaQuery.paddingOf(context);
+    return PageBackground(
+      plain: plain,
+      child: Column(
+        children: [
+          if (header != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                22 + insets.top,
+                Space.side + insets.right,
+                0,
+              ),
+              child: header,
+            ),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: scroll,
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                header == null ? top + insets.top : Space.gap,
+                Space.side + insets.right,
+                24 + (bottom == null ? insets.bottom : 0),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.gap,
+                children: children,
+              ),
+            ),
+          ),
+          if (bottom != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.side + insets.left,
+                8,
+                Space.side + insets.right,
+                16 + insets.bottom,
+              ),
+              child: bottom,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The page's colour, with the fade behind its top.
+class PageBackground extends StatelessWidget {
+  const PageBackground({super.key, required this.child, this.plain = false});
+  final Widget child;
+
+  /// Leaves the fade out.
+  final bool plain;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
     final light = p.brightness == Brightness.light;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -42,14 +102,13 @@ class DesignPage extends StatelessWidget {
       child: ColoredBox(
         color: p.page,
         child: Stack(
+          fit: StackFit.expand,
           children: [
             if (!plain && !p.plain)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: 300,
-                child: DecoratedBox(
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  height: 300,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -59,36 +118,7 @@ class DesignPage extends StatelessWidget {
                   ),
                 ),
               ),
-            Column(
-              children: [
-                if (header != null)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      Space.side + insets.left,
-                      22 + insets.top,
-                      Space.side + insets.right,
-                      0,
-                    ),
-                    child: header,
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: scroll,
-                    padding: EdgeInsets.fromLTRB(
-                      Space.side + insets.left,
-                      header == null ? top + insets.top : Space.gap,
-                      Space.side + insets.right,
-                      24 + insets.bottom,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: Space.gap,
-                      children: children,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child,
           ],
         ),
       ),
@@ -104,6 +134,9 @@ class PageHeader extends StatelessWidget {
     this.trailing,
     this.onTitle,
     this.titleHint,
+    this.note,
+    this.aboveTone,
+    this.wraps = false,
   });
   final String title;
 
@@ -111,6 +144,15 @@ class PageHeader extends StatelessWidget {
   final VoidCallback? onTitle;
   final String? titleHint;
   final String? above;
+
+  /// The colour of [above], for a page about one category.
+  final Tone? aboveTone;
+
+  /// One quiet line under the title.
+  final String? note;
+
+  /// For a sentence: it goes over several lines instead of shrinking.
+  final bool wraps;
   final Widget? trailing;
 
   @override
@@ -129,7 +171,9 @@ class PageHeader extends StatelessWidget {
                   above!,
                   style: TypeScale.small.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Palette.of(context).soft,
+                    color: aboveTone == null
+                        ? Palette.of(context).soft
+                        : Palette.of(context).tone(aboveTone!).text,
                   ),
                 ),
               if (onTitle == null)
@@ -140,6 +184,16 @@ class PageHeader extends StatelessWidget {
                   hint: titleHint,
                   focusRadius: 12,
                   child: _title(),
+                ),
+              if (note != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    note!,
+                    style: TypeScale.body.copyWith(
+                      color: Palette.of(context).soft,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -152,11 +206,16 @@ class PageHeader extends StatelessWidget {
   // One word that is too wide shrinks instead of breaking.
   Widget _title() => Semantics(
     header: true,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(title, style: TypeScale.largeTitle),
-    ),
+    child: wraps
+        ? Text(
+            title,
+            style: TypeScale.largeTitle.copyWith(fontSize: 32, height: 1.2),
+          )
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title, style: TypeScale.largeTitle),
+          ),
   );
 }
 
