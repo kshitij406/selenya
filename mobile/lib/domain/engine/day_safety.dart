@@ -38,6 +38,25 @@ String pregnancyStatusOn(
     ? 'possible'
     : 'none';
 
+/// Days without an entry that still belong to the same bleeding.
+const joinedGapDays = 2;
+
+/// How long the bleeding that reaches [date] has lasted, up to that day. Null
+/// when there was none on that day or the day before.
+int? bleedingLengthOn(ISODate date, Iterable<DailyLog> logs) {
+  final days = [
+    for (final log in logs)
+      if (log.flow != null && log.date.compareTo(date) <= 0) log.date,
+  ]..sort();
+  if (days.isEmpty || daysBetween(days.last, date) > 1) return null;
+  var first = days.last;
+  for (final day in days.reversed) {
+    if (daysBetween(day, first) > joinedGapDays + 1) break;
+    first = day;
+  }
+  return daysBetween(first, days.last) + 1;
+}
+
 /// What the rules say about [date]. [logs] is the whole history. [draft] is
 /// that day as it is being edited, and counts instead of the stored one.
 SafetyTriageResult safetyOn(
@@ -45,12 +64,26 @@ SafetyTriageResult safetyOn(
   HealthProfile? profile,
   Iterable<DailyLog> logs, {
   DailyLog? draft,
+  bool inPregnancy = false,
 }) {
   final all = draft == null ? logs : withDraft(logs, draft);
+  final status = inPregnancy
+      ? 'confirmed'
+      : pregnancyStatusOn(date, profile, all);
+  final length = bleedingLengthOn(date, all);
+  var answers = all.where((log) => log.date == date).firstOrNull?.safetyCheckIn;
+  // In a possible pregnancy long bleeding cannot wait for an appointment.
+  if (status != 'none' && length != null && length > 7) {
+    answers = SafetyCheckIn({
+      ...?answers?.json,
+      'pregnancyVaginalBleeding': true,
+    });
+  }
   return evaluateSafetyTriage(
     buildSafetyTriageInput(
-      all.where((log) => log.date == date).firstOrNull?.safetyCheckIn,
-      pregnancyStatus: pregnancyStatusOn(date, profile, all),
+      answers,
+      pregnancyStatus: status,
+      bleedingDurationDays: length,
     ),
   );
 }
@@ -58,21 +91,33 @@ SafetyTriageResult safetyOn(
 Iterable<DailyLog> withDraft(Iterable<DailyLog> logs, DailyLog draft) =>
     logs.where((log) => log.date != draft.date).followedBy([draft]);
 
-/// The days from [from] to [to] whose answers asked for care, newest first.
+/// The days from [from] to [to] that asked for care, newest first. Long
+/// bleeding without an answer is listed once, on its last day.
 List<(ISODate, SafetyTriageResult)> flaggedDays(
   ISODate from,
   ISODate to,
   HealthProfile? profile,
   List<DailyLog> logs,
-) => [
-  for (final log in logs)
-    if (log.safetyCheckIn != null &&
-        log.date.compareTo(from) >= 0 &&
-        log.date.compareTo(to) <= 0)
-      if (safetyOn(log.date, profile, logs) case final result
-          when result.urgency != SafetyUrgency.none)
-        (log.date, result),
-]..sort((a, b) => b.$1.compareTo(a.$1));
+) {
+  final days = <(ISODate, SafetyTriageResult)>[];
+  final flow = {
+    for (final log in logs)
+      if (log.flow != null && log.date.compareTo(to) <= 0) log.date,
+  };
+  bool endsBleeding(ISODate date) =>
+      flow.contains(date) &&
+      [for (var i = 1; i <= joinedGapDays + 1; i++) addDays(date, i)]
+          .every((next) => !flow.contains(next));
+  for (final log in logs) {
+    if (log.date.compareTo(from) < 0 || log.date.compareTo(to) > 0) continue;
+    if (log.safetyCheckIn == null && !endsBleeding(log.date)) continue;
+    if (safetyOn(log.date, profile, logs) case final result
+        when result.urgency != SafetyUrgency.none) {
+      days.add((log.date, result));
+    }
+  }
+  return days..sort((a, b) => b.$1.compareTo(a.$1));
+}
 
 /// The most urgent of [days], the newest first among equals.
 SafetyTriageResult? mostUrgent(List<(ISODate, SafetyTriageResult)> days) {

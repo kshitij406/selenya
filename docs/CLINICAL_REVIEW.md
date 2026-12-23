@@ -22,6 +22,9 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
   advice right away, even without bleeding. Use emergency services if you feel faint or very unwell." Source: NHS ectopic pregnancy.
 - [ ] **How long a positive or faint test counts.** It makes a pregnancy "possible" for the safety questions for 42 weeks, unless a negative
   test follows. Bleeding does not end it, because bleeding after a positive test can be a warning sign. The number is our own choice.
+- [ ] **Bleeding longer than seven days.** The rule and its text are the app's own, but nothing ever used them. Now the flow entries are
+  counted, with up to two days without an entry inside. In a possible or confirmed pregnancy the app shows "Contact a clinician
+  today" instead of the appointment.
 
 ## Assistant (`mobile/lib/domain/assistant_safety.dart`)
 

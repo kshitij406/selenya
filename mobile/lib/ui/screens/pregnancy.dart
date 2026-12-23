@@ -3,7 +3,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../domain/content/pregnancy_guide.dart';
 import '../../domain/dates.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/safety.dart';
 import '../components/dialogs.dart';
@@ -92,12 +92,11 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
       ref.watch(settingsProvider).requireValue,
     );
     final current = dating == null ? null : pregnancyTimeline(dating, today);
-    final log = ref
-        .watch(logsProvider)
-        .requireValue
-        .firstWhereOrNull((log) => log.date == today);
-    final safety = evaluateSafetyTriage(
-      buildSafetyTriageInput(log?.safetyCheckIn, pregnancyStatus: 'confirmed'),
+    final safety = safetyOn(
+      today,
+      null,
+      ref.watch(logsProvider).requireValue,
+      inPregnancy: true,
     );
     final readOnly = ref.watch(partnerViewProvider).active;
 

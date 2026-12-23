@@ -86,7 +86,7 @@ class SummaryModel {
   final Map<ISODate, DailyLog> _logs;
   final HealthProfile _profile;
 
-  /// The days in the last 90 whose safety answers asked for care.
+  /// The days in the last 90 that asked for care.
   late final flagged = flaggedDays(
     addDays(today, -89),
     today,
