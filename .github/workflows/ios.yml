@@ -32,27 +32,35 @@ jobs:
     if: >-
       github.event_name == 'push' && (github.ref_name == 'flutter' ||
       contains(github.event.head_commit.message, '[iphone]'))
-    runs-on: macos-26
+    # Temporary: GitHub has too few Apple Silicon Macs. Go back to macos-26 when
+    # it has enough again, because Flutter is phasing out Intel Macs.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      - name: Mac and Xcode
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
       - uses: actions/cache@v6
         with:
           path: |
             ${{ runner.temp }}/flutter
             ~/.pub-cache
             ~/Library/Caches/org.swift.swiftpm
-          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
-          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
+          key: ios-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-
       - name: Install Flutter
         working-directory: ${{ runner.temp }}
         run: |
           test -x flutter/bin/flutter || git clone --quiet --depth 1 \
             --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter --version
       - run: flutter pub get --enforce-lockfile
       # Builds from these branches have the Feel lab. A store build never does.
       - run: >-
@@ -69,6 +77,11 @@ jobs:
             plist "CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName"
           done
           test ! -d "$app/PlugIns"
+          test "$(plist DTPlatformName)" = iphoneos
+          for part in Runner Frameworks/App.framework/App Frameworks/Flutter.framework/Flutter; do
+            echo "$part: $(lipo -archs "$app/$part")"
+            test "$(lipo -archs "$app/$part")" = arm64
+          done
       - name: Package
         run: |
           mkdir -p build/ipa/Payload
@@ -99,8 +112,8 @@ jobs:
             ${{ runner.temp }}/flutter
             ~/.pub-cache
             ~/Library/Caches/org.swift.swiftpm
-          key: ios-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
-          restore-keys: ios-${{ env.FLUTTER_VERSION }}-
+          key: ios-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: ios-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-
       - name: Install Flutter
         working-directory: ${{ runner.temp }}
         run: |
