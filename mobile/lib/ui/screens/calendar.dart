@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../design/calendar_screen.dart';
 import 'log.dart';
 import 'summary.dart';

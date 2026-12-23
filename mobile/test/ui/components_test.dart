@@ -6,10 +6,9 @@ import 'package:selenya/data/health_store.dart';
 import 'package:selenya/data/legacy_migration.dart';
 import 'package:selenya/domain/engine/safety.dart';
 import 'package:selenya/domain/setting_keys.dart';
-import 'package:selenya/ui/components/basics.dart';
-import 'package:selenya/ui/components/icons.dart';
 import 'package:selenya/ui/components/safety_banner.dart';
 import 'package:selenya/ui/components/startup_error.dart';
+import 'package:selenya/ui/design/card.dart';
 import 'package:selenya/ui/design/tokens.dart' as tokens;
 import 'package:selenya/ui/screens/support_prompt.dart';
 import 'package:selenya/ui/screens/update_notice.dart';
@@ -17,64 +16,24 @@ import 'package:selenya/ui/screens/update_notice.dart';
 import '../support/contrast.dart';
 import '../support/ui.dart';
 
-Widget _gallery() => Scaffold(
-  body: PaperBackground(
-    child: AppPage(
-      gap: 18,
-      children: [
-        const Row(children: [SelenyaMark(size: 40, label: 'Selenya')]),
-        const PageTitleBlock(
-          kicker: 'Your patterns',
-          title: 'Trends, not verdicts',
-          text: 'Estimates from what you log. They change as you add more.',
-        ),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  AppChip('Cramps', selected: true, onTap: () {}),
-                  AppChip('Headache', selected: false, onTap: () {}),
-                  AppChip('Egg white', selected: true, onTap: () {}),
-                ],
-              ),
-              const AppField(
-                label: 'Weight',
-                child: TextField(decoration: InputDecoration(hintText: 'kg')),
-              ),
-              CtaButton('Log period', onTap: () {}),
-              CtaButton('Not now', tone: CtaTone.secondary, onTap: () {}),
-              const CtaButton('Disabled', onTap: null),
-              SettingRow(
-                title: 'Privacy',
-                trailing: const Text('›'),
-                onTap: () {},
-              ),
-            ],
-          ),
-        ),
-        const SafetyBanner(
-          SafetyTriageResult(urgency: SafetyUrgency.emergency, reasons: []),
-        ),
-      ],
-    ),
-  ),
-);
-
 void main() {
-  testWidgets('components lay out at normal and large text', (tester) async {
-    await pumpScreen(tester, _gallery());
-    expect(tester.takeException(), isNull);
-    const shot = String.fromEnvironment('SHOT');
-    if (shot.isNotEmpty) {
-      await expectLater(find.byType(Scaffold), matchesGoldenFile(shot));
+  testWidgets('a safety notice shows its care level at any text size', (
+    tester,
+  ) async {
+    const notice = SafetyTriageResult(
+      urgency: SafetyUrgency.emergency,
+      reasons: [],
+    );
+    for (final scale in [1.0, 2.0]) {
+      await pumpScreen(
+        tester,
+        const Scaffold(body: DesignPage(children: [SafetyBanner(notice)])),
+        textScale: scale,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(notice.headline), findsOneWidget);
+      expect(find.text(notice.action), findsOneWidget);
     }
-    await pumpScreen(tester, _gallery(), textScale: 2);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('startup error never shows the text of an unknown error', (

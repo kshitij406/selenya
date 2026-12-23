@@ -23,7 +23,6 @@ import '../design/loading.dart';
 import '../design/note.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
-import 'settings.dart';
 import 'settings_actions.dart';
 
 final _methods = [

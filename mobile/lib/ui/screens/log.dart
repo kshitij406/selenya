@@ -11,7 +11,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/log_draft.dart';
 import '../../domain/setting_keys.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../components/dialogs.dart';
 import '../design/log_screen.dart';
 import 'summary.dart';

@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../domain/widget_snapshot.dart';
-import '../components/basics.dart';
+import '../design/loading.dart';
 import '../design/summary_model.dart';
 import '../design/summary_screen.dart';
 import 'log.dart';

@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ui/components/basics.dart';
 import '../ui/components/startup_error.dart';
 import '../ui/screens/pin_lock.dart';
-import '../ui/theme.dart';
+import '../ui/design/loading.dart';
+import '../ui/design/tokens.dart';
 import 'providers.dart';
 import 'reminders.dart';
 import 'router.dart';
@@ -41,7 +40,6 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   @override
   void initState() {
     super.initState();
-    AppColors.brightness = _phoneBrightness;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -65,20 +63,13 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   static Brightness get _phoneBrightness =>
       WidgetsBinding.instance.platformDispatcher.platformBrightness;
 
-  /// Pages that read [AppColors] do not depend on the theme, so everything is
-  /// drawn again. What the user has typed stays.
+  /// Follows the phone until another choice has been read.
+  Brightness _brightness = _phoneBrightness;
+
   @override
   void didChangePlatformBrightness() {
     final brightness = _appearance?.read() ?? _phoneBrightness;
-    if (brightness == AppColors.brightness) return;
-    AppColors.brightness = brightness;
-    void redraw(Element element) {
-      element
-        ..markNeedsBuild()
-        ..visitChildren(redraw);
-    }
-
-    redraw(context as Element);
+    if (brightness != _brightness) setState(() => _brightness = brightness);
   }
 
   /// Back must not reach the pages behind the lock.
@@ -88,7 +79,7 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
   Widget _app({required Widget home}) => MaterialApp(
     title: 'Selenya',
     debugShowCheckedModeBanner: false,
-    theme: designTheme(AppColors.brightness),
+    theme: designTheme(_brightness),
     home: home,
   );
 
@@ -139,17 +130,14 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     return MaterialApp.router(
       title: 'Selenya',
       debugShowCheckedModeBanner: false,
-      theme: designTheme(AppColors.brightness),
+      theme: designTheme(_brightness),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: _locales,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
         // Dates written without a locale follow the reader's kind of English.
         Intl.defaultLocale = Localizations.localeOf(context).toString();
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: appSystemUi,
-          child: _LockGate(child: child!),
-        );
+        return _LockGate(child: child!);
       },
     );
   }

@@ -227,8 +227,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
   /// Nothing to count from yet, or a gap too long to count across.
   Widget _start() => NoticeCard(
-    title: _model.model.hero.title,
-    text: _model.model.hero.body,
+    title: _model.model.startNotice.title,
+    text: _model.model.startNotice.body,
     glyph: Glyphs.calendar,
   );
 
@@ -314,7 +314,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
         text: [_model.model.predictionBasis, ?reason?.message].join('. '),
         glyph: Glyphs.info,
         onTap: () =>
-            widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleReport),
+            widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleLength),
       ),
     );
   }
