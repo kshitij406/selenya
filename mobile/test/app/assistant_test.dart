@@ -11,6 +11,7 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/secure_vault.dart';
 
 import '../support/app.dart';
+import '../support/contrast.dart';
 
 const _testKey = 'sk-ant-api-test';
 
@@ -38,6 +39,11 @@ Future<void> _message(TestApp app, String text) async {
   await app.tap(find.bySemanticsLabel('Send message'));
 }
 
+/// The setup page, from the first page of the assistant.
+Future<void> _setUp(TestApp app) => app.tap(find.text('Set up the assistant'));
+
+Future<void> _back(TestApp app) => app.tap(find.bySemanticsLabel('Back'));
+
 Future<Map<String, String>> _settings(TestApp app) async =>
     (await app.tester.runAsync(app.store.settings))!;
 
@@ -48,7 +54,7 @@ void main() {
     await app.seed(settings: onboarded);
     await app.start();
     await app.open(Routes.assistant);
-    await app.shot('assistant_setup', height: 1200);
+    await _setUp(app);
     expect(find.text('Choose where answers come from'), findsOneWidget);
 
     await app.tap(find.text('Save connection'));
@@ -83,7 +89,6 @@ void main() {
     );
     await app.start();
     await app.open(Routes.assistant);
-    await app.shot('assistant_chat');
     expect(find.text('Nothing shared'), findsOneWidget);
 
     await app.tap(find.text('What can change cycle length?'));
@@ -92,11 +97,10 @@ void main() {
     expect(system, contains('has not shared tracker data'));
     expect(sent.last.body, isNot(contains('2026-07-01')));
 
-    await app.tap(find.text('Tracker context'));
-    await app.shot('assistant_context');
+    await app.tap(find.text('What to share'));
     await app.tap(find.text('Cycle summary'));
     expect(find.text('1 category selected'), findsOneWidget);
-    await app.tap(find.text('Tracker context'));
+    await _back(app);
     await _message(app, 'And mine?');
     system = (jsonDecode(sent.last.body) as JsonMap)['system']! as String;
     expect(system, contains('"sharedCategories":["cycle"]'));
@@ -117,7 +121,6 @@ void main() {
     await app.start();
     await app.open(Routes.assistant);
     await _message(app, 'I have severe chest pain');
-    await app.shot('assistant_reply');
     expect(
       find.textContaining('Those symptoms can require urgent'),
       findsOneWidget,
@@ -150,6 +153,7 @@ void main() {
     await app.start();
     await app.open(Routes.assistant);
     expect(find.textContaining('Claude subscription token'), findsOneWidget);
+    await _setUp(app);
     await app.tap(find.text('Remove saved credential'));
     await app.tester.enterText(find.byType(TextField).first, token);
     await app.tap(find.textContaining('Save').last);
@@ -191,14 +195,118 @@ void main() {
     expect((await _settings(app))[SK.aiKey], isNull);
   });
 
+  testApp('the first page says what leaves the phone and sends nothing', (
+    app,
+  ) async {
+    final sent = _answer(app, 'unreachable');
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    expect(find.textContaining('Nothing until you send'), findsOneWidget);
+    expect(find.textContaining('OpenRouter passes'), findsOneWidget);
+    expect(find.textContaining('not diagnosis or emergency'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(sent, isEmpty);
+  });
+
+  testApp('a request that fails for another reason says so', (app) async {
+    app.client = MockClient((_) async => throw http.ClientException('private'));
+    await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    await _message(app, 'Why is it late?');
+    // The client tries once more after half a second.
+    await app.tester.pump(const Duration(seconds: 1));
+    await app.settle();
+    expect(find.textContaining('Could not reach Anthropic'), findsOneWidget);
+    expect(find.textContaining('private'), findsNothing);
+  });
+
+  testApp('a partner phone can stop sharing but not add to it', (app) async {
+    await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
+    await app.seed(
+      settings: {
+        ...onboarded,
+        SK.partnerViewerMode: 'true',
+        SK.aiConsent: '{"cycle":true}',
+      },
+    );
+    await app.start();
+    await app.open(Routes.assistant);
+    await app.tap(find.text('What to share'));
+    expect(find.textContaining('can only be turned off'), findsOneWidget);
+    await app.tap(find.text('Private notes'));
+    expect((await _settings(app))[SK.aiConsent], '{"cycle":true}');
+    await app.tap(find.text('Cycle summary'));
+    expect(find.text('Nothing shared'), findsOneWidget);
+    expect((await _settings(app))[SK.aiConsent], contains('"cycle":false'));
+  });
+
+  testApp('sharing is also reached from the settings page', (app) async {
+    await app.vault.write(SecureSecretKeys.openAiApiKey, 'sk-proj-test');
+    await app.seed(settings: {...onboarded, SK.aiProvider: 'openai'});
+    await app.start();
+    await app.open(Routes.assistant);
+    await app.tap(find.bySemanticsLabel('Open AI settings'));
+    await app.tap(find.text('What to share'));
+    await app.tap(find.text('Private notes'));
+    expect(find.text('1 category selected'), findsOneWidget);
+    await _back(app);
+    await app.tester.enterText(find.byType(TextField).last, 'my-model');
+    await app.tap(find.text('Save connection'));
+    expect((await _settings(app))[SK.aiModel], 'my-model');
+    expect(find.text('Answers come from OpenAI'), findsOneWidget);
+    expect(find.text('1 category selected'), findsOneWidget);
+  });
+
+  for (final dark in [false, true]) {
+    for (final narrow in [false, true]) {
+      testApp('readable: dark $dark, narrow large $narrow', (app) async {
+        final platform = app.tester.platformDispatcher;
+        platform.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        addTearDown(platform.clearPlatformBrightnessTestValue);
+        _answer(app, 'A general answer about cycle length.', 200);
+        await app.seed(settings: onboarded, logs: periodLogs);
+        await app.start(textScale: narrow ? 2 : 1);
+        if (narrow) app.tester.view.physicalSize = const Size(320, 700);
+
+        void check(String page) {
+          expect(app.tester.takeException(), isNull, reason: page);
+          expect(unreadableTexts(app.tester), isEmpty, reason: page);
+        }
+
+        await app.open(Routes.assistant);
+        check('introduction');
+        await _setUp(app);
+        check('settings');
+        await app.tester.enterText(find.byType(TextField), 'nonsense');
+        await app.tap(find.text('Save connection'));
+        check('settings error');
+        await app.tester.enterText(find.byType(TextField), _testKey);
+        await app.tap(find.text('Save connection'));
+        check('chat');
+        await app.tap(find.text('What to share'));
+        check('sharing');
+        await _back(app);
+        await _message(app, 'What can change it?');
+        check('answer');
+        await _message(app, 'I have severe chest pain');
+        check('safety reply');
+      });
+    }
+  }
+
   testApp('fits at double text size', (app) async {
     await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
     await app.seed(settings: onboarded);
     await app.start(textScale: 2);
     await app.open(Routes.assistant);
-    await app.tap(find.text('Tracker context'));
-    await app.shot('assistant_large');
+    await app.tap(find.text('What to share'));
     expect(app.tester.takeException(), isNull);
+    await _back(app);
     await app.tap(find.bySemanticsLabel('Open AI settings'));
     expect(app.tester.takeException(), isNull);
   });

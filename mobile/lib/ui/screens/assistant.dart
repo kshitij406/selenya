@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device_facts.dart';
 import '../../app/providers.dart';
 import '../../data/assistant_client.dart';
 import '../../domain/assistant_context.dart';
@@ -13,64 +13,66 @@ import '../../domain/assistant_safety.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/secure_vault.dart';
-import '../components/basics.dart';
-import '../components/icons.dart';
-import '../theme.dart';
+import '../components/dialogs.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/fields.dart';
+import '../design/glyphs.dart';
+import '../design/loading.dart';
+import '../design/rows.dart';
+import '../design/tokens.dart';
+import 'page_actions.dart';
 
 typedef _Provider = ({
   String name,
-  String icon,
   String detail,
   String keyName,
   String keyPrefix,
   String keyLabel,
   String keyHint,
+  String? keyHelp,
   String wrongKey,
   String missingKey,
-  String missingForMessage,
   String removed,
 });
 
 const Map<String, _Provider> _providers = {
   'anthropic': (
     name: 'Anthropic',
-    icon: '✳\uFE0E',
     detail: 'Cloud · your key',
     keyName: SecureSecretKeys.anthropicApiKey,
     keyPrefix: 'sk-ant-',
     keyLabel: 'Anthropic API key',
     keyHint: 'sk-ant-api…',
+    keyHelp: 'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.',
     wrongKey: 'Anthropic API keys start with sk-ant-.',
     missingKey: 'Add an Anthropic API key, or choose another provider.',
-    missingForMessage: 'Add an Anthropic key before sending a message.',
     removed: 'Anthropic credential removed from this device. Revoke it in the Anthropic console to invalidate it everywhere.',
   ),
   'openai': (
     name: 'OpenAI',
-    icon: '✦',
     detail: 'Cloud · your key',
     keyName: SecureSecretKeys.openAiApiKey,
     keyPrefix: 'sk-',
     keyLabel: 'OpenAI project API key',
     keyHint: 'sk-proj-…',
+    keyHelp: null,
     wrongKey: 'That does not look like an OpenAI API key.',
     missingKey: 'Add an OpenAI project key, or choose another provider.',
-    missingForMessage: 'Add an OpenAI key before sending a message.',
-    removed: 'OpenAI key removed.',
+    removed: 'OpenAI key removed from secure storage.',
   ),
   'openrouter': (
     name: 'OpenRouter',
-    icon: '⟡',
     detail: 'Many models · your key',
     keyName: SecureSecretKeys.openRouterApiKey,
     keyPrefix: 'sk-or-',
     keyLabel: 'OpenRouter API key',
     keyHint: 'sk-or-v1-…',
+    keyHelp: 'Get a key at openrouter.ai/keys. Only free-tier models are offered here, so this never bills your OpenRouter account.',
     wrongKey:
         'That does not look like an OpenRouter API key (expected sk-or-…).',
     missingKey: 'Add an OpenRouter API key, or choose another provider.',
-    missingForMessage: 'Add an OpenRouter key before sending a message.',
-    removed: 'OpenRouter key removed.',
+    removed: 'OpenRouter key removed from secure storage.',
   ),
 };
 
@@ -78,22 +80,27 @@ const _categories = [
   (
     key: 'cycle',
     title: 'Cycle summary',
-    detail: 'Period starts and current prediction',
+    detail: 'Period start dates and the current estimate',
+    glyph: Glyphs.cycles,
   ),
   (
     key: 'symptoms',
-    title: 'Symptoms & mood',
+    title: 'Symptoms and mood',
     detail: 'Up to 30 recent logged days',
+    glyph: Glyphs.cramps,
   ),
   (
     key: 'fertility',
-    title: 'Fertility & intimacy',
-    detail: 'BBT, tests, discharge, sex, and pregnancy timing · Sensitive',
+    title: 'Fertility and intimacy',
+    detail:
+        'Temperature, tests, discharge, sex and pregnancy timing · Sensitive',
+    glyph: Glyphs.fertile,
   ),
   (
     key: 'notes',
     title: 'Private notes',
     detail: 'Up to 12 recent notes · Sensitive',
+    glyph: Glyphs.edit,
   ),
 ];
 
@@ -103,6 +110,60 @@ const _starters = [
   'Explain my fertile-window estimate.',
 ];
 
+const _disclaimer =
+    'Educational support only · not diagnosis or emergency care';
+const _loadFailure = 'Could not load AI settings.';
+
+typedef _Connection = ({String provider, String model, String? key});
+
+/// A saved model that is no longer offered falls back to the default.
+String _offeredModel(String provider, String model) {
+  final offered = switch (provider) {
+    'anthropic' => anthropicModels,
+    'openrouter' => openRouterFreeModels,
+    _ => null,
+  };
+  if (model.isEmpty) return defaultModelFor(provider);
+  return offered == null || offered.any((item) => item.id == model)
+      ? model
+      : defaultModelFor(provider);
+}
+
+Future<String?> _savedKey(SecureVault vault, String provider) async {
+  final key = await vault.read(_providers[provider]!.keyName);
+  return key == null || key.isEmpty ? null : key;
+}
+
+Future<_Connection> _readConnection(WidgetRef ref) async {
+  final store = ref.read(storeProvider);
+  final vault = ref.read(vaultProvider);
+  final settings = await store.settings();
+  final saved = settings[SK.aiProvider];
+  final provider = _providers.containsKey(saved) ? saved! : 'anthropic';
+  // Early versions kept the OpenAI key in the database.
+  if (settings[SK.aiKey] case final legacy? when legacy.isNotEmpty) {
+    await vault.write(SecureSecretKeys.openAiApiKey, legacy);
+    await store.removeSetting(SK.aiKey);
+  }
+  return (
+    provider: provider,
+    model: _offeredModel(provider, settings[SK.aiModel] ?? ''),
+    key: await _savedKey(vault, provider),
+  );
+}
+
+String _sharedSummary(AssistantConsent consent) {
+  final shared = consent.toJson().values.where((on) => on).length;
+  return shared == 0
+      ? 'Nothing shared'
+      : '$shared categor${shared == 1 ? 'y' : 'ies'} selected';
+}
+
+/// Gives back what the page has to say once it is closed.
+Future<String?> _push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<String>(builder: (_) => page));
+
+/// The chat, or what the assistant is until there is a key to chat with.
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
   @override
@@ -110,26 +171,24 @@ class AssistantScreen extends ConsumerStatefulWidget {
 }
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
-  final _keyInput = TextEditingController();
-  final _modelInput = TextEditingController();
   final _message = TextEditingController();
   final _scroll = ScrollController();
 
-  String _provider = 'anthropic';
-  String _model = defaultAnthropicModel;
-  String? _key;
+  _Connection? _connection;
   AssistantConsent _consent = AssistantConsent.none;
-  String _vaultLabel = 'secure storage';
   List<ChatMessage> _messages = const [];
   bool _loading = true;
+
+  /// A question is on its way.
   bool _busy = false;
-  bool _setupOpen = false;
-  bool _contextOpen = false;
+
+  /// Another page may have changed the connection, so nothing is sent yet.
+  bool _away = false;
+
+  /// A safety message is on the page, which then stays plain.
+  bool _urgent = false;
   String? _error;
   String? _notice;
-
-  SecureVault get _vault => ref.read(vaultProvider);
-  _Provider get _info => _providers[_provider]!;
 
   @override
   void initState() {
@@ -139,8 +198,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   void dispose() {
-    _keyInput.dispose();
-    _modelInput.dispose();
     _message.dispose();
     _scroll.dispose();
     super.dispose();
@@ -148,147 +205,44 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _load() async {
     try {
-      final store = ref.read(storeProvider);
-      final settings = await store.settings();
-      final saved = settings[SK.aiProvider];
-      final provider = _providers.containsKey(saved) ? saved! : 'anthropic';
-      // Early versions kept the OpenAI key in the database.
-      if (settings[SK.aiKey] case final legacy? when legacy.isNotEmpty) {
-        await _vault.write(SecureSecretKeys.openAiApiKey, legacy);
-        await store.removeSetting(SK.aiKey);
-      }
-      final key = await _vault.read(_providers[provider]!.keyName);
-      final status = await _vault.status();
+      final connection = await _readConnection(ref);
+      final settings = await ref.read(storeProvider).settings();
       if (!mounted) return;
-      final model = settings[SK.aiModel] ?? '';
       setState(() {
-        _provider = provider;
-        _useModel(model.isEmpty ? defaultModelFor(provider) : model);
+        _connection = connection;
         _consent = parseAssistantConsent(settings[SK.aiConsent]);
-        _key = _orNull(key);
-        _vaultLabel = status.persistence == 'memory'
-            ? 'memory only until the app closes'
-            : '${status.persistence}${status.hardwareBacked ? ' · hardware protected' : ''}';
-        _setupOpen = _key == null;
-        // Saved by the original app, which accepted these.
-        if (isSubscriptionToken(key ?? '')) {
-          _setupOpen = true;
-          _error = subscriptionTokenMessage;
-        }
         _loading = false;
+        _away = false;
       });
     } on Object {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load AI settings.';
+        _connection = null;
+        _error = _loadFailure;
         _loading = false;
-        _setupOpen = true;
+        _away = false;
       });
     }
   }
 
-  static String? _orNull(String? text) =>
-      text == null || text.isEmpty ? null : text;
-
-  /// A saved model that is no longer offered falls back to the default.
-  void _useModel(String model) {
-    final offered = switch (_provider) {
-      'anthropic' => anthropicModels,
-      'openrouter' => openRouterFreeModels,
-      _ => null,
-    };
-    _model = offered == null || offered.any((item) => item.id == model)
-        ? model
-        : defaultModelFor(_provider);
-    _modelInput.text = _model;
-  }
-
-  Future<void> _choose(String provider) async {
-    final key = await _vault.read(_providers[provider]!.keyName);
+  Future<void> _open(Widget page) async {
+    setState(() => _away = true);
+    final said = await _push(context, page);
     if (!mounted) return;
     setState(() {
-      _provider = provider;
-      _useModel(defaultModelFor(provider));
       _error = null;
-      _notice = null;
-      _key = _orNull(key);
-      _keyInput.clear();
+      _notice = said;
     });
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _error = null;
-      _notice = null;
-    });
-    try {
-      final supplied = _keyInput.text.trim();
-      if (supplied.isNotEmpty) {
-        if (!supplied.startsWith(_info.keyPrefix)) {
-          setState(() => _error = _info.wrongKey);
-          return;
-        }
-        if (isSubscriptionToken(supplied)) {
-          setState(() => _error = subscriptionTokenMessage);
-          return;
-        }
-        await _vault.write(_info.keyName, supplied);
-      }
-      final model = _model.trim().isEmpty
-          ? defaultModelFor(_provider)
-          : _model.trim();
-      final store = ref.read(storeProvider);
-      await store.setSetting(SK.aiProvider, _provider);
-      await store.setSetting(SK.aiModel, model);
-      if (!mounted) return;
-      setState(() {
-        _useModel(model);
-        if (supplied.isNotEmpty) {
-          _key = supplied;
-          _keyInput.clear();
-        }
-        if (_key == null) {
-          _error = _info.missingKey;
-        } else {
-          _setupOpen = false;
-          _notice = 'AI connection settings saved.';
-        }
-      });
-    } on Object {
-      if (mounted) setState(() => _error = 'Could not save AI settings.');
-    }
-  }
-
-  Future<void> _removeKey() async {
-    try {
-      await _vault.delete(_info.keyName);
-      if (!mounted) return;
-      setState(() {
-        _key = null;
-        _keyInput.clear();
-        _error = null;
-        _notice = _info.removed;
-      });
-    } on Object {
-      if (mounted) {
-        setState(() => _error = 'The credential could not be removed.');
-      }
-    }
-  }
-
-  Future<void> _toggleConsent(String category) async {
-    final next = _consent.toJson();
-    next[category] = !next[category]!;
-    setState(() => _consent = AssistantConsent.fromJson(next));
-    await ref.read(storeProvider).setSetting(SK.aiConsent, jsonEncode(next));
+    await _load();
   }
 
   /// Only the ticked categories. Read from the store at the moment of sending.
   Future<JsonMap> _approvedContext() async {
-    if (!_consent.any) return const {};
     final store = ref.read(storeProvider);
-    final logs = await store.dailyLogs();
     final settings = await store.settings();
+    final consent = parseAssistantConsent(settings[SK.aiConsent]);
+    if (!consent.any) return const {};
+    final logs = await store.dailyLogs();
     final length = num.tryParse(settings[SK.cycleLength] ?? '');
     return buildApprovedAssistantContext(
       AssistantContextSource(
@@ -300,19 +254,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         pregnancyLMP: settings[SK.pregnancyLMP],
         baselineCycleLength: length == 0 ? null : length,
       ),
-      _consent,
+      consent,
     );
   }
 
   Future<void> _send([String? starter]) async {
     final text = (starter ?? _message.text).trim();
-    if (text.isEmpty || _busy) return;
-    final key = _key;
-    if (key == null) {
-      setState(() {
-        _setupOpen = true;
-        _error = _info.missingForMessage;
-      });
+    final connection = _connection;
+    final key = connection?.key;
+    if (text.isEmpty || _busy || _away || connection == null || key == null) {
       return;
     }
     final urgent = screenAssistantUrgency(text);
@@ -326,6 +276,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _error = null;
       _notice = urgent == null ? null : 'This safety message was generated on device; no provider request was made.';
       _busy = urgent == null;
+      _urgent = _urgent || urgent != null;
     });
     _scrollToEnd();
     if (urgent != null) return;
@@ -336,9 +287,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       reply = await ref
           .read(assistantProvider)
           .ask(
-            provider: _provider,
+            provider: connection.provider,
             key: key,
-            model: _model,
+            model: connection.model,
             history: _messages,
             context: await _approvedContext(),
           );
@@ -362,750 +313,188 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _scrollToEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!_scroll.hasClients) return;
     final end = _scroll.position.maxScrollExtent;
-    MediaQuery.disableAnimationsOf(context)
+    Motion.reduced(context)
         ? _scroll.jumpTo(end)
-        : _scroll.animateTo(
-            end,
-            duration: const Duration(milliseconds: 320),
-            curve: AppMotion.easeOut,
-          );
+        : _scroll.animateTo(end, duration: Motion.level, curve: Motion.easeOut);
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: PaperBackground(
-      child: Column(
-        children: [
-          _header(context),
-          if (_loading)
-            const Expanded(
-              child: Center(child: Text('Preparing your private space…')),
-            )
-          else if (_setupOpen)
-            Expanded(child: _setup())
-          else ...[
-            _contextPanel(),
-            Expanded(child: _thread()),
-            _Composer(
-              controller: _message,
-              busy: _busy,
-              onSend: () => unawaited(_send()),
+  Widget build(BuildContext context) {
+    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    final connection = _connection;
+    final key = connection?.key;
+    // The original app saved subscription tokens, which no longer work.
+    final token = key != null && isSubscriptionToken(key);
+    return connection == null || key == null || token
+        ? _introduction(token: token)
+        : _chat(connection);
+  }
+
+  Widget _introduction({required bool token}) => SubScreen(
+    title: 'Assistant',
+    close: true,
+    note: 'Ask questions about cycles and health.',
+    bottom: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        PillButton(
+          'Set up the assistant',
+          look: ButtonLook.dark,
+          onTap: () => _open(const _SettingsPage()),
+        ),
+        const _Disclaimer(),
+      ],
+    ),
+    children: [
+      if (token)
+        const NoticeCard(
+          title: 'Add a new key',
+          text: subscriptionTokenMessage,
+          glyph: Glyphs.warning,
+        ),
+      if (_error case final error?)
+        NoticeCard(title: 'Not loaded', text: error, glyph: Glyphs.warning),
+      const RowsCard(
+        rows: [
+          TextRow(
+            title: 'What it is',
+            text: 'An AI model that answers your questions. It is not part of Selenya: a company you choose runs it, and you use your own key from that company.',
+          ),
+          TextRow(
+            title: 'What leaves this phone',
+            text: 'Nothing until you send a question. Then the question, the recent chat and your key are sent. Your tracker data is added only if you turn it on.',
+          ),
+          TextRow(
+            title: 'Who gets it',
+            text: 'Anthropic, OpenAI or OpenRouter, whichever you choose. OpenRouter passes your question to the model you pick.',
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _chat(_Connection connection) {
+    final soft = Palette.of(context).soft;
+    return SubScreen(
+      title: 'Assistant',
+      close: true,
+      plain: _urgent,
+      scroll: _scroll,
+      note: 'Answers come from ${_providers[connection.provider]!.name}',
+      trailing: RoundButton(
+        color: Palette.of(context).card,
+        glyph: Glyphs.settings,
+        label: 'Open AI settings',
+        onTap: () => _open(const _SettingsPage()),
+      ),
+      bottom: _Composer(
+        controller: _message,
+        busy: _busy,
+        onSend: () => unawaited(_send()),
+      ),
+      children: [
+        RowsCard(
+          rows: [
+            CardRow(
+              title: 'What to share',
+              text: _sharedSummary(_consent),
+              glyph: Glyphs.share,
+              onTap: () => _open(const _SharingPage()),
             ),
           ],
-        ],
-      ),
-    ),
-  );
-
-  Widget _header(BuildContext context) => Container(
-    padding: EdgeInsets.fromLTRB(
-      16,
-      8 + MediaQuery.paddingOf(context).top,
-      16,
-      10,
-    ),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border(bottom: BorderSide(color: AppColors.line)),
-    ),
-    child: Row(
-      spacing: 10,
-      children: [
-        BackSquare(label: 'Close', onTap: () => Navigator.of(context).pop()),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 9,
-            children: [
-              const SelenyaMark(size: 25),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Kicker('Private companion', AppColors.soft),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Selenya AI',
-                        style: AppText.display(20, weight: 500, height: 1.1),
-                      ),
-                    ),
-                  ],
+        ),
+        if (_messages.isEmpty) ...[
+          const SectionTitle('What would you like to understand?'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              'Ask a general question, or share some tracker data for a more personal answer.',
+              style: TypeScale.small.copyWith(color: soft),
+            ),
+          ),
+          RowsCard(
+            rows: [
+              for (final starter in _starters)
+                CardRow(
+                  title: starter,
+                  glyph: Glyphs.help,
+                  onTap: () => unawaited(_send(starter)),
                 ),
-              ),
             ],
           ),
-        ),
-        Pressable(
-          label: _setupOpen ? 'Close AI settings' : 'Open AI settings',
-          selected: _setupOpen,
-          scale: 0.94,
-          onTap: () => setState(() => _setupOpen = !_setupOpen),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: _setupOpen ? AppColors.period.tint : AppColors.card,
-              border: Border.all(
-                color: _setupOpen ? AppColors.period.tint : AppColors.line,
-              ),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(
-              Icons.more_horiz,
-              size: 22,
-              color: _setupOpen ? AppColors.period.text : AppColors.ink,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _centred(
-    double width,
-    Widget child, {
-    Alignment alignment = Alignment.center,
-  }) => Align(
-    alignment: alignment,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: child,
-    ),
-  );
-
-  Widget _setup() => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      18,
-      20,
-      18,
-      28 + MediaQuery.paddingOf(context).bottom,
-    ),
-    child: _centred(
-      540,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 15,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 6,
-            children: [
-              const SectionLabel('Connection'),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Choose where answers come from',
-                  style: AppText.display(
-                    29,
-                    weight: 500,
-                    height: 1.04,
-                    tracking: -0.035,
-                  ),
-                ),
-              ),
-              Text(
-                'Your key stays on this device. Selenya never ships a shared key.',
-                style: AppText.sans(11, color: AppColors.soft, height: 1.5),
-              ),
-              const SizedBox(height: 4),
-              for (final id in _providers.keys) _providerCard(id),
-            ],
-          ),
-          _credentials(),
-          if (_notice case final notice?) _Banner(notice),
-          if (_error case final error?) _Banner(error, error: true),
-          CtaButton('Save connection', onTap: () => unawaited(_save())),
         ],
-      ),
-    ),
-  );
-
-  Widget _providerCard(String id) {
-    final info = _providers[id]!;
-    final selected = id == _provider;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Pressable(
-        label: '${info.name}, ${info.detail}',
-        excludeChildSemantics: true,
-        selected: selected,
-        scale: 0.985,
-        onTap: () => unawaited(_choose(id)),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 82),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.period.tint : AppColors.card,
-            border: Border.all(
-              color: selected ? AppColors.period.fill : AppColors.line,
-            ),
-            borderRadius: BorderRadius.circular(17),
-          ),
-          child: Row(
-            spacing: 9,
-            children: [
-              Container(
-                width: 35,
-                height: 35,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.period.fill
-                      : AppColors.period.tint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  info.icon,
-                  textScaler: TextScaler.noScaling,
-                  style: AppText.sans(
-                    17,
-                    color: selected
-                        ? AppColors.period.onFill
-                        : AppColors.period.text,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
-                  children: [
-                    Text(info.name, style: AppText.sans(12, weight: 700)),
-                    Text(
-                      info.detail,
-                      style: AppText.sans(9, color: AppColors.soft),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _credentials() {
-    final hint = AppText.sans(10, color: AppColors.soft, height: 1.5);
-    final models = switch (_provider) {
-      'anthropic' => anthropicModels,
-      'openrouter' => openRouterFreeModels,
-      _ => null,
-    };
-    return AppCard(
-      radius: 20,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 13,
-        children: [
-          AppField(
-            label: _info.keyLabel,
-            child: TextField(
-              controller: _keyInput,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                hintText: _key == null
-                    ? _info.keyHint
-                    : 'Saved securely · enter to replace',
-              ),
-            ),
-          ),
-          if (_provider == 'anthropic')
-            Text(
-              'Create a key for Selenya at console.anthropic.com. A Claude subscription does not include API use.',
-              style: hint,
-            ),
-          if (_provider == 'openrouter')
-            Text(
-              'Get a key at openrouter.ai/keys. Only free-tier models are offered here, so this never bills your OpenRouter account.',
-              style: hint,
-            ),
-          AppField(
-            label: 'Model',
-            child: models == null
-                ? TextField(
-                    controller: _modelInput,
-                    autocorrect: false,
-                    onChanged: (value) => _model = value,
-                  )
-                : DropdownButtonFormField<String>(
-                    key: ValueKey(_provider),
-                    initialValue: _model,
-                    isExpanded: true,
-                    items: [
-                      for (final model in models)
-                        DropdownMenuItem(
-                          value: model.id,
-                          child: Text(
-                            model.label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) => _model = value!,
-                  ),
-          ),
-          Text(
-            'Storage: $_vaultLabel. Credentials never enter the cycle database or a backup.',
-            style: hint,
-          ),
-          if (_key != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Pressable(
-                onTap: () => unawaited(_removeKey()),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'Remove saved credential',
-                    style: AppText.sans(
-                      11,
-                      weight: 700,
-                      color: AppColors.period.text,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _contextPanel() {
-    final shared = _consent.toJson().values.where((on) => on).length;
-    final summary = shared == 0
-        ? 'Nothing shared'
-        : '$shared categor${shared == 1 ? 'y' : 'ies'} selected';
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 9, 14, 0),
-      constraints: const BoxConstraints(maxWidth: 552),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(
-          color: _contextOpen ? AppColors.line : AppColors.line,
-        ),
-        borderRadius: BorderRadius.circular(19),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        for (final (index, message) in _messages.indexed)
           Semantics(
-            expanded: _contextOpen,
-            child: Pressable(
-              label: 'Tracker context for ${_info.name}. $summary',
-              excludeChildSemantics: true,
-              scale: 1,
-              onTap: () => setState(() => _contextOpen = !_contextOpen),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 10,
-                ),
-                child: Row(
-                  spacing: 9,
-                  children: [
-                    const _MarkTile(36, radius: 12, mark: 18),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            'Tracker context',
-                            style: AppText.sans(12, weight: 700),
-                          ),
-                          Text(
-                            summary,
-                            style: AppText.sans(9.5, color: AppColors.soft),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.period.tint,
-                        border: Border.all(color: AppColors.line),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: _Kicker(_info.name, AppColors.period.text),
-                    ),
-                    Icon(
-                      _contextOpen
-                          ? Icons.keyboard_arrow_up
-                          : Icons.keyboard_arrow_down,
-                      size: 20,
-                      color: AppColors.soft,
-                    ),
-                  ],
+            liveRegion: index == _messages.length - 1,
+            child: _Bubble(message),
+          ),
+        if (_busy)
+          Semantics(
+            label: 'Selenya is thinking',
+            liveRegion: true,
+            excludeSemantics: true,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _BubbleBox(
+                mine: false,
+                child: Text(
+                  'Thinking…',
+                  style: TypeScale.body.copyWith(color: soft),
                 ),
               ),
             ),
           ),
-          if (_contextOpen)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.4,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(9, 0, 9, 9),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 6,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
-                      child: Text.rich(
-                        TextSpan(
-                          text: 'Choose what travels with your next message. ',
-                          style: AppText.sans(
-                            10,
-                            weight: 700,
-                            color: AppColors.ink,
-                            height: 1.4,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: 'Nothing is attached unless you select it here.',
-                              style: AppText.sans(9, color: AppColors.soft),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    for (final category in _categories)
-                      _ConsentRow(
-                        title: category.title,
-                        detail: category.detail,
-                        value: _consent.toJson()[category.key]!,
-                        onTap: () => unawaited(_toggleConsent(category.key)),
-                      ),
-                  ],
-                ),
-              ),
+        if (_notice case final notice?)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
             ),
-        ],
-      ),
+          ),
+        if (_error case final error?)
+          Semantics(
+            liveRegion: true,
+            child: NoticeCard(
+              title: 'No answer',
+              text: error,
+              glyph: Glyphs.warning,
+            ),
+          ),
+      ],
     );
   }
-
-  Widget _thread() => LayoutBuilder(
-    builder: (context, box) => SingleChildScrollView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: math.max(0, box.maxHeight - 38)),
-        child: _centred(
-          544,
-          Column(
-            spacing: 11,
-            children: [
-              if (_messages.isEmpty)
-                _Empty(onPick: (text) => unawaited(_send(text))),
-              for (final (index, message) in _messages.indexed)
-                Semantics(
-                  liveRegion: index == _messages.length - 1,
-                  child: _Bubble(message),
-                ),
-              if (_busy) const _Thinking(),
-              if (_notice case final notice?) _Banner(notice),
-              if (_error case final error?) _Banner(error, error: true),
-            ],
-          ),
-          alignment: _messages.isEmpty ? Alignment.center : Alignment.topCenter,
-        ),
-      ),
-    ),
-  );
 }
 
-class _Kicker extends StatelessWidget {
-  const _Kicker(this.text, this.color);
-  final String text;
-  final Color color;
+class _Disclaimer extends StatelessWidget {
+  const _Disclaimer();
+
   @override
   Widget build(BuildContext context) => Text(
-    text,
-    semanticsLabel: text,
-    style: AppText.sans(
-      8,
-      weight: 850,
-      color: color,
-      tracking: 0.1,
-      height: 1.2,
-    ),
+    _disclaimer,
+    textAlign: TextAlign.center,
+    style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
   );
 }
 
-class _MarkTile extends StatelessWidget {
-  const _MarkTile(this.size, {required this.radius, required this.mark});
-  final double size;
-  final double radius;
-  final double mark;
+class _BubbleBox extends StatelessWidget {
+  const _BubbleBox({required this.mine, required this.child});
+  final bool mine;
+  final Widget child;
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.inset,
-        borderRadius: BorderRadius.circular(radius),
+        color: mine ? p.ink : p.card,
+        borderRadius: BorderRadius.circular(22),
       ),
-      child: SelenyaMark(size: mark),
-    ),
-  );
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner(this.text, {this.error = false});
-  final String text;
-  final bool error;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 460),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: error ? AppColors.card : AppColors.inset,
-        border: Border.all(color: error ? AppColors.line : AppColors.line),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: AppText.sans(
-          10.5,
-          color: error ? AppColors.period.text : AppColors.ink,
-          height: 1.45,
-        ),
-      ),
-    ),
-  );
-}
-
-class _ConsentRow extends StatelessWidget {
-  const _ConsentRow({
-    required this.title,
-    required this.detail,
-    required this.value,
-    required this.onTap,
-  });
-  final String title;
-  final String detail;
-  final bool value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: '$title. $detail',
-    excludeChildSemantics: true,
-    toggled: value,
-    scale: 0.985,
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: value ? AppColors.inset : AppColors.card,
-        border: Border.all(color: value ? AppColors.line : AppColors.clear),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(title, style: AppText.sans(11, weight: 700)),
-                Text(
-                  detail,
-                  style: AppText.sans(9, color: AppColors.soft, height: 1.4),
-                ),
-              ],
-            ),
-          ),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 38,
-            height: 22,
-            padding: const EdgeInsets.all(3),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(
-              color: value ? AppColors.ink : AppColors.line,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: CircleAvatar(radius: 7.5, backgroundColor: AppColors.card),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.onPick});
-  final ValueChanged<String> onPick;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 430),
-    child: Column(
-      children: [
-        const SizedBox(height: 12),
-        ExcludeSemantics(
-          child: CustomPaint(
-            foregroundPainter: _OrbPainter(),
-            child: SizedBox.square(
-              dimension: 68,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.period.tint,
-                  borderRadius: BorderRadius.all(Radius.circular(23)),
-                ),
-                child: Center(child: SelenyaMark(size: 38)),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        _Kicker('Private by design', AppColors.ink),
-        const SizedBox(height: 7),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.textScalerOf(context).scale(230),
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(
-              'What would you like to understand?',
-              textAlign: TextAlign.center,
-              style: AppText.display(
-                28,
-                weight: 500,
-                height: 1.05,
-                tracking: -0.035,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
-          child: Text(
-            'Ask a general question, or selectively share tracker context for a more personal answer.',
-            textAlign: TextAlign.center,
-            style: AppText.sans(11, color: AppColors.soft, height: 1.5),
-          ),
-        ),
-        const SizedBox(height: 18),
-        for (final starter in _starters)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 7),
-            child: Pressable(
-              onTap: () => onPick(starter),
-              scale: 0.985,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.line),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  spacing: 9,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        starter,
-                        style: AppText.sans(
-                          11.5,
-                          weight: 700,
-                          color: AppColors.ink,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 30,
-                      height: 30,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.period.tint,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: LineIcon(
-                        'M7 17 17 7M9 7h8v8',
-                        size: 16,
-                        strokeWidth: 1.75,
-                        color: AppColors.period.fill,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// Two rings and two dots around the mark.
-class _OrbPainter extends CustomPainter {
-  const _OrbPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    void ring(double degrees, Size oval, Color color) {
-      canvas
-        ..save()
-        ..translate(size.width / 2, size.height / 2)
-        ..rotate(degrees * math.pi / 180)
-        ..drawOval(
-          Rect.fromCenter(
-            center: Offset.zero,
-            width: oval.width,
-            height: oval.height,
-          ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..color = color,
-        )
-        ..restore();
-    }
-
-    ring(-22, Size(size.width - 10, size.height + 16), AppColors.line);
-    ring(17, Size(size.width + 18, size.height - 14), AppColors.line);
-    canvas
-      ..drawCircle(
-        Offset(size.width - 3, -1),
-        3.5,
-        Paint()..color = AppColors.body.fill,
-      )
-      ..drawCircle(
-        Offset(size.width - 62, 47),
-        2.5,
-        Paint()..color = AppColors.ink,
-      );
+      child: child,
+    );
   }
-
-  @override
-  bool shouldRepaint(_OrbPainter old) => false;
 }
 
 class _Bubble extends StatelessWidget {
@@ -1114,79 +503,22 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     final mine = message.fromUser;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: 0.86,
-        child: Align(
-          alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-          heightFactor: 1,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 430),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(
-              color: mine ? AppColors.period.fill : AppColors.card,
-              border: Border.all(color: mine ? AppColors.line : AppColors.line),
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(mine ? 18 : 6),
-                bottomRight: Radius.circular(mine ? 6 : 18),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                if (!mine) const _MarkTile(22, radius: 8, mark: 14),
-                Flexible(
-                  child: SelectableText(
-                    message.content,
-                    style: AppText.sans(
-                      13,
-                      color: mine ? AppColors.period.onFill : AppColors.ink,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return Padding(
+      padding: EdgeInsets.only(left: mine ? 40 : 0, right: mine ? 0 : 24),
+      child: Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: _BubbleBox(
+          mine: mine,
+          child: SelectableText(
+            message.content,
+            style: TypeScale.body.copyWith(color: mine ? p.card : p.ink),
           ),
         ),
       ),
     );
   }
-}
-
-class _Thinking extends StatelessWidget {
-  const _Thinking();
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Selenya is thinking',
-    liveRegion: true,
-    excludeSemantics: true,
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.line),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            const _MarkTile(22, radius: 8, mark: 14),
-            Text('Thinking…', style: AppText.sans(11, color: AppColors.soft)),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class _Composer extends StatelessWidget {
@@ -1200,90 +532,359 @@ class _Composer extends StatelessWidget {
   final VoidCallback onSend;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.fromLTRB(
-      14,
-      8,
-      14,
-      9 + MediaQuery.paddingOf(context).bottom,
-    ),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border(top: BorderSide(color: AppColors.line)),
-    ),
-    child: Column(
-      spacing: 5,
-      children: [
-        Container(
-          constraints: const BoxConstraints(maxWidth: 552, minHeight: 50),
-          padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 7,
-            children: [
-              Expanded(
-                child: Semantics(
-                  label: 'Message Selenya',
-                  child: TextField(
-                    controller: controller,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    textCapitalization: TextCapitalization.sentences,
-                    onSubmitted: (_) => onSend(),
-                    style: AppText.sans(16, height: 1.35),
-                    decoration: const InputDecoration(
-                      hintText: 'Message Selenya…',
-                      filled: false,
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Palette.of(context).card,
+          borderRadius: BorderRadius.circular(Space.cardRadius),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 6,
+          children: [
+            Expanded(
+              child: Semantics(
+                label: 'Message Selenya',
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: TypeScale.isLarge(context) ? 2 : 4,
+                  textInputAction: TextInputAction.send,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: (_) => onSend(),
+                  decoration: const InputDecoration(
+                    hintText: 'Message Selenya…',
+                    hintMaxLines: 1,
                   ),
                 ),
               ),
-              ValueListenableBuilder(
-                valueListenable: controller,
-                builder: (context, value, _) {
-                  final ready = !busy && value.text.trim().isNotEmpty;
-                  return Pressable(
-                    label: 'Send message',
-                    scale: 0.92,
-                    onTap: ready ? onSend : null,
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ready ? AppColors.period.fill : AppColors.inset,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: LineIcon(
-                        'M12 18V6m-5 5 5-5 5 5',
-                        size: 21,
-                        strokeWidth: 2,
-                        color: ready ? AppColors.period.onFill : AppColors.soft,
-                      ),
-                    ),
-                  );
-                },
+            ),
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) {
+                final ready = !busy && value.text.trim().isNotEmpty;
+                return RoundButton(
+                  glyph: Glyphs.next,
+                  label: 'Send message',
+                  size: 48,
+                  look: ready ? ButtonLook.dark : ButtonLook.plain,
+                  onTap: ready ? onSend : null,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      const _Disclaimer(),
+    ],
+  );
+}
+
+/// Provider, key, model, what is shared and removing the saved key.
+class _SettingsPage extends ConsumerStatefulWidget {
+  const _SettingsPage();
+  @override
+  ConsumerState<_SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
+  final _keyInput = TextEditingController();
+  final _modelInput = TextEditingController();
+  String _provider = 'anthropic';
+  String _model = defaultAnthropicModel;
+  String? _key;
+  SecureVaultStatus? _status;
+  bool _loading = true;
+  String? _error;
+  String? _notice;
+
+  _Provider get _info => _providers[_provider]!;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _keyInput.dispose();
+    _modelInput.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final connection = await _readConnection(ref);
+      final status = await ref.read(vaultProvider).status();
+      if (!mounted) return;
+      setState(() {
+        _provider = connection.provider;
+        _model = _modelInput.text = connection.model;
+        _key = connection.key;
+        _status = status;
+        if (isSubscriptionToken(_key ?? '')) _error = subscriptionTokenMessage;
+        _loading = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _modelInput.text = _model;
+        _error = _loadFailure;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _choose(String provider) async {
+    final key = await _savedKey(ref.read(vaultProvider), provider);
+    if (!mounted) return;
+    setState(() {
+      _provider = provider;
+      _model = _modelInput.text = defaultModelFor(provider);
+      _error = null;
+      _notice = null;
+      _key = key;
+      _keyInput.clear();
+    });
+  }
+
+  Future<void> _save() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      _error = null;
+      _notice = null;
+    });
+    String? error;
+    try {
+      final supplied = _keyInput.text.trim();
+      if (supplied.isNotEmpty) {
+        if (!supplied.startsWith(_info.keyPrefix)) {
+          error = _info.wrongKey;
+        } else if (isSubscriptionToken(supplied)) {
+          error = subscriptionTokenMessage;
+        } else {
+          await ref.read(vaultProvider).write(_info.keyName, supplied);
+        }
+      }
+      if (error == null) {
+        final typed = _provider == 'openai' ? _modelInput.text.trim() : _model;
+        final store = ref.read(storeProvider);
+        await store.setSetting(SK.aiProvider, _provider);
+        await store.setSetting(
+          SK.aiModel,
+          typed.isEmpty ? defaultModelFor(_provider) : typed,
+        );
+        if (supplied.isNotEmpty) _key = supplied;
+        if (_key == null) error = _info.missingKey;
+        ref.invalidate(deviceFactsProvider);
+      }
+    } on Object {
+      error = 'Could not save AI settings.';
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      _error = error;
+    });
+    if (error != null) return;
+    Navigator.of(context).pop('AI connection settings saved.');
+  }
+
+  Future<void> _removeKey() => run(() async {
+    final info = _info;
+    await ref.read(vaultProvider).delete(info.keyName);
+    await ref.read(storeProvider).removeSetting(SK.aiKey);
+    ref.invalidate(deviceFactsProvider);
+    if (mounted) {
+      setState(() {
+        _key = null;
+        _keyInput.clear();
+        _error = null;
+        _notice = info.removed;
+      });
+    }
+    return null;
+  }, failure: 'The credential could not be removed.');
+
+  String get _storage {
+    final status = _status;
+    final kept = status?.persistence == 'memory'
+        ? 'Secure storage is not working on this phone, so your key is kept only until the app closes.'
+        : 'Your key is kept in this phone’s secure storage${status?.hardwareBacked ?? false ? ', protected by its hardware' : ''}.';
+    return '$kept It is never saved in your cycle records or a backup.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    final soft = Palette.of(context).soft;
+    final models = switch (_provider) {
+      'anthropic' => anthropicModels,
+      'openrouter' => openRouterFreeModels,
+      _ => null,
+    };
+    final consent = parseAssistantConsent(
+      ref.watch(settingsProvider).value?[SK.aiConsent],
+    );
+    return SubScreen(
+      title: 'Assistant settings',
+      bottom: PillButton(
+        'Save connection',
+        look: ButtonLook.dark,
+        onTap: _save,
+      ),
+      children: [
+        const SectionTitle('Choose where answers come from'),
+        RowsCard(
+          rows: [
+            for (final MapEntry(key: id, value: info) in _providers.entries)
+              CheckRow(
+                title: info.name,
+                text: info.detail,
+                selected: id == _provider,
+                onTap: () => unawaited(_choose(id)),
               ),
+          ],
+        ),
+        DesignCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              LabelField(
+                label: _info.keyLabel,
+                controller: _keyInput,
+                secret: true,
+                hint: _key == null ? _info.keyHint : 'Saved, type to replace',
+                help: _info.keyHelp,
+              ),
+              Text(_storage, style: TypeScale.small.copyWith(color: soft)),
+              if (_key != null)
+                PillButton(
+                  'Remove saved credential',
+                  look: ButtonLook.plain,
+                  small: true,
+                  onTap: _removeKey,
+                ),
             ],
           ),
         ),
-        Text(
-          'Educational support only · not diagnosis or emergency care',
-          textAlign: TextAlign.center,
-          style: AppText.sans(8.5, weight: 650, color: AppColors.soft),
+        if (_notice case final notice?)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
+            ),
+          ),
+        if (_error case final error?)
+          Semantics(
+            liveRegion: true,
+            child: NoticeCard(
+              title: 'Check this',
+              text: error,
+              glyph: Glyphs.warning,
+            ),
+          ),
+        if (models == null)
+          DesignCard(
+            child: LabelField(label: 'Model', controller: _modelInput),
+          )
+        else
+          RowsCard(
+            title: 'Model',
+            rows: [
+              for (final model in models)
+                CheckRow(
+                  title: model.label,
+                  selected: model.id == _model,
+                  onTap: () => setState(() => _model = model.id),
+                ),
+            ],
+          ),
+        RowsCard(
+          rows: [
+            CardRow(
+              title: 'What to share',
+              text: _sharedSummary(consent),
+              glyph: Glyphs.share,
+              onTap: () => _push(context, const _SharingPage()),
+            ),
+          ],
         ),
       ],
-    ),
-  );
+    );
+  }
+}
+
+/// Which tracker data goes with a question. A tick is saved at once.
+class _SharingPage extends ConsumerStatefulWidget {
+  const _SharingPage();
+  @override
+  ConsumerState<_SharingPage> createState() => _SharingPageState();
+}
+
+class _SharingPageState extends ConsumerState<_SharingPage> {
+  /// What was last ticked here, ahead of the stored copy.
+  AssistantConsent? _ticked;
+
+  Future<void> _toggle(AssistantConsent consent, String category) async {
+    final next = consent.toJson();
+    next[category] = !next[category]!;
+    setState(() => _ticked = AssistantConsent.fromJson(next));
+    final saved = await trySave(
+      context,
+      () => ref.read(storeProvider).setSetting(SK.aiConsent, jsonEncode(next)),
+    );
+    if (!saved && mounted) setState(() => _ticked = consent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider).value;
+    if (settings == null) return const LoadingPage(label: 'Loading settings');
+    final consent = _ticked ?? parseAssistantConsent(settings[SK.aiConsent]);
+    final values = consent.toJson();
+    // Someone else's data is never newly shared, but sharing can be stopped.
+    final readOnly = ref.watch(partnerViewProvider).active;
+    return SubScreen(
+      title: 'What to share',
+      note: _sharedSummary(consent),
+      children: [
+        if (readOnly)
+          const NoticeCard(
+            title: 'Partner view',
+            text: 'This phone shows someone else’s data, so sharing can only be turned off here.',
+            glyph: Glyphs.lock,
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Choose what goes with your next message. Nothing is added unless you turn it on here.',
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+        ),
+        RowsCard(
+          rows: [
+            for (final category in _categories)
+              SwitchRow(
+                title: category.title,
+                text: category.detail,
+                glyph: category.glyph,
+                on: values[category.key]!,
+                onChanged: readOnly && !values[category.key]!
+                    ? null
+                    : (_) => _toggle(consent, category.key),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
