@@ -15,6 +15,9 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 ## Start
 - `feel` at b67dcf1: format and analysis clean, 5,318 tests passed, 2 skipped (they were skipped before too).
 
+## End
+- 23 December 2026: analysis and format clean, 5,411 tests passed, the same 2 skipped, in one run.
+
 ## Fixed
 | Problem | What changed |
 |---|---|

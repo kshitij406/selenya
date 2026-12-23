@@ -1,12 +1,12 @@
 # A push builds an unsigned iPhone app for installing with Sideloadly. It has no
 # widget and no Apple Health. The simulator tests run only when started by hand:
 #   gh workflow run ios.yml --ref flutter
-# On design and feel only a push whose last commit message has [iphone] in it builds.
+# On design, feel and fixes only a push whose last commit message has [iphone] in it builds.
 name: iPhone build
 
 on:
   push:
-    branches: [flutter, design, feel]
+    branches: [flutter, design, feel, fixes]
     paths:
       - mobile/**
       - "!mobile/**.md"
@@ -53,10 +53,10 @@ jobs:
             --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      # Builds from feel have the sliders for tuning the haptics.
+      # Builds from feel and fixes have the sliders for tuning the haptics.
       - run: >-
           flutter build ios --release --no-codesign
-          --dart-define=HAPTIC_TUNER=${{ github.ref_name == 'feel' }}
+          --dart-define=HAPTIC_TUNER=${{ github.ref_name == 'feel' || github.ref_name == 'fixes' }}
       - name: Check the app
         run: |
           app=build/ios/iphoneos/Runner.app
