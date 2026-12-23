@@ -64,25 +64,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await press('Build my baseline  →');
+    await press('Get started');
     await press('Continue');
-    await tester.enterText(find.byType(TextFormField), '1994');
+    await tester.enterText(find.byType(TextField), '1994');
     await tester.pumpAndSettle();
     await press('Continue');
     await press('Store my selected health information locally');
-    await press('Continue privately');
+    await press('Continue');
     await press('Understand my cycle');
-    await press('Shape my setup');
+    await press('Continue');
     await press('None');
-    await press('Continue');
-    await press('Continue');
-    await press('Personalize my tracker');
-    for (var i = 0; i < 6; i++) {
+    // Every other question can be passed over.
+    for (var i = 0; i < 30; i++) {
+      if (find.text('Connect later').evaluate().isNotEmpty) break;
       await press('Continue');
     }
-    await press('Continue to optional AI');
     await press('Connect later');
-    await press('Enter Selenya');
+    await press('Open Selenya');
     await _waitFor(tester, find.text('Log period'));
 
     // An earlier period, then today's through Log.

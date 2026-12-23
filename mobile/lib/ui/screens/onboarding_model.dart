@@ -50,17 +50,17 @@ const goalOptions = [
     'ttc',
     'Try to conceive',
     icon: '✦',
-    detail: 'A cautious fertile window with OPK and temperature context',
+    detail: 'A cautious fertile window, with ovulation tests and temperature',
   ),
   ObOption(
     'pregnancy',
     'Follow my pregnancy',
     icon: '◡',
-    detail: 'Provisional dating, weekly context, and a private journal',
+    detail: 'Estimated dates, weekly information and a private journal',
   ),
   ObOption(
     'peri',
-    'Navigate perimenopause',
+    'Follow perimenopause',
     icon: '≈',
     detail: 'Changing cycles, hot flashes, sleep, and symptom trends',
   ),
@@ -162,9 +162,9 @@ String datingDateLabel(String method) => switch (method) {
 };
 
 const trackingAreas = [
-  ObOption('periods', 'Periods & spotting', icon: '◒'),
-  ObOption('symptoms', 'Symptoms & pain', icon: '✣'),
-  ObOption('mood', 'Mood & energy', icon: '◡'),
+  ObOption('periods', 'Periods and spotting', icon: '◒'),
+  ObOption('symptoms', 'Symptoms and pain', icon: '✣'),
+  ObOption('mood', 'Mood and energy', icon: '◡'),
   ObOption('discharge', 'Discharge', icon: '◌'),
   ObOption('sleep', 'Sleep', icon: '☾'),
   ObOption('movement', 'Movement', icon: '↗'),
@@ -409,7 +409,7 @@ class ObDraft {
     }
     if (hormonal) return 'Bleeding tracking; fertility forecast paused';
     return count > 0
-        ? '$count observed start${count == 1 ? '' : 's'}; still learning'
+        ? '$count period start${count == 1 ? '' : 's'} added; still learning'
         : 'No forecast until you log a real period';
   }
 
