@@ -145,19 +145,48 @@ void main() {
           path: 'cycleContext ${item['date']}',
         );
       }
+      // Without the chance rule (FIX_LOG.md, 10) all is as it was.
+      List<Map<String, Object?>> asBefore(List<PatternInsight> found) => [
+        for (final item in all(found))
+          {
+            ...item,
+            'explanation': '${item['explanation']}'.replaceFirst(
+              ' $chanceText',
+              '',
+            ),
+          },
+      ];
+      const off = double.infinity;
       expectJsonMatches(
-        all(analyzePatterns(s.logs, s.periodStarts)),
+        asBefore(analyzePatterns(s.logs, s.periodStarts, chance: off)),
         want['patterns'],
         path: 'patterns',
       );
+      // With it cards only go away.
+      final every = {
+        for (final item in all(
+          analyzePatterns(
+            s.logs,
+            s.periodStarts,
+            maxInsights: 100000,
+            chance: off,
+          ),
+        ))
+          item['id']: item,
+      };
+      final kept = all(analyzePatterns(s.logs, s.periodStarts));
+      for (final item in kept) {
+        expectJsonMatches(item, every[item['id']], path: 'kept');
+      }
       expectJsonMatches(
-        all(
+        asBefore(
           analyzePatterns(
             s.logs,
             s.periodStarts,
             minOccurrences: 2,
             minCycles: 1,
             maxInsights: 40,
+            chance: off,
           ),
         ),
         want['loosePatterns'],
@@ -169,7 +198,7 @@ void main() {
         path: 'phaseSummaries',
       );
       final report = buildCycleReport(s.logs, s.periodStarts, s.today).toJson();
-      expectJsonMatches(report.remove('patterns'), want['patterns']);
+      expectJsonMatches(report.remove('patterns'), kept);
       expectJsonMatches(
         report.remove('fertilitySignals'),
         stats[index]['fertilitySignals'],

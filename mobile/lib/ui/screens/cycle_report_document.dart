@@ -14,6 +14,7 @@ import '../../domain/js_math.dart';
 import '../../domain/js_text.dart';
 import '../../domain/taxonomy.dart';
 import '../../services/report_document.dart';
+import 'repeats.dart' show confidenceText;
 
 /// Everything the report shows.
 class CycleReportData {
@@ -136,7 +137,7 @@ ReportDocument cycleReportDocument(CycleReportData data, ISODate today) {
         for (final pattern in report.patterns)
           ReportParagraph(
             '${pattern.summary}\n${pattern.explanation}',
-            title: '${pattern.title} · ${pattern.confidence.name} confidence',
+            title: '${pattern.title} · ${confidenceText(pattern.confidence)}',
           ),
       const ReportHeading('Symptoms by phase'),
       if (report.symptomPhaseSummaries.isEmpty)

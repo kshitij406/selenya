@@ -185,13 +185,19 @@ void main() {
       ...complete,
       'symptoms': ['Cramps', 'Headache'],
     };
-    final logs = [
+    final few = [
       log('2026-01-10', calm),
       log('2026-01-25', cramps),
       log('2026-02-07', calm),
       log('2026-02-22', cramps),
       log('2026-03-08', calm),
       log('2026-03-22', cramps),
+    ];
+    // Six days can be chance (FIX_LOG.md, 10), so there are more to compare.
+    final logs = [
+      ...few,
+      for (final start in periods.take(3))
+        for (final day in [5, 6, 7, 8, 11, 12]) log(addDays(start, day), calm),
     ];
     PatternInsight find(PatternKind kind) => analyzePatterns(
       logs,
@@ -218,6 +224,9 @@ void main() {
         start: 25,
         end: 25,
       ));
+    });
+    test('three entries among six days are too few', () {
+      expect(analyzePatterns(few, periods), isEmpty);
     });
     test('finds same-day associations without claiming causation', () {
       final pair = find(PatternKind.coOccurrence);

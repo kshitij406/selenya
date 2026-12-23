@@ -19,6 +19,7 @@ enum CyclePhase {
   final String label;
 }
 
+/// How much data a pattern rests on, not how sure it is.
 enum PatternConfidence { early, developing, established }
 
 enum PatternKind {
@@ -260,6 +261,36 @@ PatternConfidence _confidenceFor(int occurrences, int cycles) =>
     ? PatternConfidence.developing
     : PatternConfidence.early;
 
+/// How likely chance alone gives at least [both], when [first] and [second] of
+/// [days] days are drawn without any link. The hypergeometric upper tail.
+double chanceOfOverlap({
+  required int days,
+  required int first,
+  required int second,
+  required int both,
+}) {
+  final factorials = List.filled(days + 1, 0.0);
+  for (var i = 1; i <= days; i++) {
+    factorials[i] = factorials[i - 1] + math.log(i);
+  }
+  double choose(int n, int k) =>
+      factorials[n] - factorials[k] - factorials[n - k];
+  var sum = 0.0;
+  final least = math.max(both, math.max(0, first + second - days));
+  for (var k = least; k <= math.min(first, second); k++) {
+    sum += math.exp(
+      choose(first, k) +
+          choose(days - first, second - k) -
+          choose(days, second),
+    );
+  }
+  return math.min(sum, 1);
+}
+
+const chanceText =
+    'Selenya shows it only when chance alone would rarely give a link this '
+    'strong, and asks for more the more you log.';
+
 int _percentile(List<int> values, double p) {
   if (values.isEmpty) return 0;
   final sorted = [...values]..sort();
@@ -295,13 +326,18 @@ class _Pair {
 /// Finds descriptive patterns. It never infers a condition and never treats an
 /// unlogged day as a symptom-free day: every comparison is among days on which
 /// the user completed a check-in.
+///
+/// [chance] is how often someone whose entries have no link at all may still see
+/// a card. The three kinds share it, and so do all the comparisons in a kind.
 List<PatternInsight> analyzePatterns(
   List<DailyLog> logs,
   List<ISODate> periodStarts, {
   int minOccurrences = 3,
   int minCycles = 2,
   int maxInsights = 12,
+  double chance = 0.05,
 }) {
+  final chancePerKind = chance / 3;
   final eligibleDays = _completedDays(logs, periodStarts);
   final bySignal = <String, List<CycleContext>>{};
   final phaseDayCounts = <CyclePhase, int>{};
@@ -313,6 +349,13 @@ List<PatternInsight> analyzePatterns(
   }
 
   final insights = <PatternInsight>[];
+  final total = eligibleDays.length;
+  final phaseLimit =
+      chancePerKind / math.max(bySignal.length * CyclePhase.values.length, 1);
+  final loggedCycleDays = [for (final day in eligibleDays) day.context.day];
+  final clusterLimit =
+      chancePerKind /
+      math.max(bySignal.length * loggedCycleDays.toSet().length, 1);
   for (final MapEntry(key: signal, value: observations) in bySignal.entries) {
     final cycles = observations.map((item) => item.key).toSet().length;
     final occurrences = observations.length;
@@ -344,7 +387,14 @@ List<PatternInsight> analyzePatterns(
     if (peak.count >= 2 &&
         peak.days >= 3 &&
         peak.rate >= baselineRate * 1.35 &&
-        peak.rate - baselineRate >= 0.08) {
+        peak.rate - baselineRate >= 0.08 &&
+        chanceOfOverlap(
+              days: total,
+              first: occurrences,
+              second: peak.days,
+              both: peak.count,
+            ) <=
+            phaseLimit) {
       insights.add(
         PatternInsight(
           id: 'phase-${_safeId(signal)}-${peak.phase.name}',
@@ -368,7 +418,8 @@ List<PatternInsight> analyzePatterns(
               'Selenya compared $occurrences ${signal.toLowerCase()} entries '
               'across $cycles completed cycles, using only check-ins you marked '
               'complete. The card appears because the complete-check-in rate in '
-              'one phase was at least 35% higher than its overall rate.',
+              'one phase was at least 35% higher than its overall rate. '
+              '$chanceText',
         ),
       );
     }
@@ -376,7 +427,16 @@ List<PatternInsight> analyzePatterns(
     final days = [for (final observation in observations) observation.day];
     final q1 = _percentile(days, 0.25);
     final q3 = _percentile(days, 0.75);
-    if (cycles >= math.max(3, minCycles) && q3 - q1 <= 4) {
+    bool inRange(int day) => day >= q1 && day <= q3;
+    if (cycles >= math.max(3, minCycles) &&
+        q3 - q1 <= 4 &&
+        chanceOfOverlap(
+              days: total,
+              first: occurrences,
+              second: loggedCycleDays.where(inRange).length,
+              both: days.where(inRange).length,
+            ) <=
+            clusterLimit) {
       insights.add(
         PatternInsight(
           id: 'cluster-${_safeId(signal)}',
@@ -393,7 +453,10 @@ List<PatternInsight> analyzePatterns(
             loggedDaysCompared: eligibleDays.length,
             cycleDayRange: (start: q1, end: q3),
           ),
-          explanation: 'This uses the interquartile range, which ignores the earliest and latest quarter of entries so one unusual day does not move the pattern much.',
+          explanation:
+              'This uses the interquartile range, which ignores the earliest '
+              'and latest quarter of entries so one unusual day does not move '
+              'the pattern much. $chanceText',
         ),
       );
     }
@@ -414,6 +477,9 @@ List<PatternInsight> analyzePatterns(
       }
     }
   }
+  final signalCount = bySignal.length;
+  final pairLimit =
+      chancePerKind / math.max(signalCount * (signalCount - 1) ~/ 2, 1);
   for (final pair in pairs.values) {
     final rarer = math.min(
       bySignal[pair.left]?.length ?? 0,
@@ -422,7 +488,14 @@ List<PatternInsight> analyzePatterns(
     final support = pair.count / math.max(rarer, 1);
     if (pair.count < minOccurrences ||
         pair.cycles.length < minCycles ||
-        support < 0.5) {
+        support < 0.5 ||
+        chanceOfOverlap(
+              days: total,
+              first: bySignal[pair.left]!.length,
+              second: bySignal[pair.right]!.length,
+              both: pair.count,
+            ) >
+            pairLimit) {
       continue;
     }
     insights.add(
@@ -441,7 +514,11 @@ List<PatternInsight> analyzePatterns(
           loggedDaysCompared: eligibleDays.length,
           pairedSignal: pair.right,
         ),
-        explanation: 'The pair appeared together on at least half of the logged days containing the less-frequent signal. This is an association in your entries, not evidence that one causes the other.',
+        explanation:
+            'The pair appeared together on at least half of the logged days '
+            'containing the less-frequent signal. $chanceText This is an '
+            'association in your entries, not evidence that one causes the '
+            'other.',
       ),
     );
   }

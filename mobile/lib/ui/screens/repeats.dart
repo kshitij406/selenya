@@ -8,9 +8,9 @@ import '../design/rows.dart';
 import 'cycle_details.dart';
 
 String confidenceText(PatternConfidence confidence) => switch (confidence) {
-  PatternConfidence.early => 'Early: only a few entries so far',
-  PatternConfidence.developing => 'Developing: seen several times',
-  PatternConfidence.established => 'Established: seen many times',
+  PatternConfidence.early => 'Based on a few entries',
+  PatternConfidence.developing => 'Based on several entries',
+  PatternConfidence.established => 'Based on many entries',
 };
 
 void openPattern(BuildContext context, PatternInsight pattern) =>

@@ -39,6 +39,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 19. Import replaced newer days | Every import and restore first says how many days it adds and replaces, and offers to stop. Nothing is written before the yes. How a day is merged is unchanged and is a question. |
 | 20. Damaged date broke Summary | Import refuses days that do not exist and unusable pregnancy dates. One that is already stored reads as no date and stays stored. |
 | 22. "0 days left" after the due date | Summary, Pregnancy and the widget count the days past it. The pages say when the weeks stop. |
+| 10. Patterns found in chance | A pattern shows only when chance alone would rarely give it, stricter with more symptoms. In 300 made-up people without any link, fewer than 1 in 10 now see one (96 in 100 before). The label says how many entries it rests on. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -59,3 +60,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The petals still show six fertile days. Filling the whole range would mark most of a cycle and hide what is most likely.
 - "Done" and "Snooze" on a repeating reminder count for its latest turn, because the phone does not say which day it was for.
 - The period reminder adds one entry to the reminder list in the settings record. An older version of the app ignores it. Its date is never stored.
+- Patterns: the limit is 5 in 100 for all cards of one person together. Days in a row are counted as separate days, so a symptom that lasts several days can still look stronger than it is.
