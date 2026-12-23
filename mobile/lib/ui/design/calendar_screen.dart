@@ -316,7 +316,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                 ),
               ),
-              if (!widget.readOnly)
+              // A period still to come cannot be logged. One entered by mistake
+              // can be taken away.
+              if (!widget.readOnly &&
+                  (logged || _day.compareTo(_model.today) <= 0))
                 RoundButton(
                   glyph: Glyphs.drop,
                   label: logged

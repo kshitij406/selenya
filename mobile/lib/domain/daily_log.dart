@@ -137,8 +137,9 @@ bool dailyLogHasEntry(DailyLog log) =>
     _filled(log.notes?.trim()) ||
     (log.safetyCheckIn?.json.values.any((value) => value == true) ?? false);
 
-/// First day of each run of consecutive flow-logged days.
-List<ISODate> periodStartsFromLogs(Iterable<DailyLog> logs) {
+/// First day of each run of consecutive flow-logged days. Days after [today]
+/// can be logged by mistake and do not count.
+List<ISODate> periodStartsFromLogs(Iterable<DailyLog> logs, {ISODate? today}) {
   final flowLogs = logs.where((log) => log.flow != null).toList()
     ..sort((a, b) => a.date.compareTo(b.date));
   final starts = <ISODate>{};
@@ -150,7 +151,10 @@ List<ISODate> periodStartsFromLogs(Iterable<DailyLog> logs) {
     }
     previous = epoch;
   }
-  return starts.toList();
+  return [
+    for (final start in starts)
+      if (today == null || start.compareTo(today) <= 0) start,
+  ];
 }
 
 /// Retrospective temperature-shift estimates. A positive ovulation test only

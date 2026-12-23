@@ -81,7 +81,7 @@ class PerimenopauseScreen extends ConsumerWidget {
     if (logs == null) {
       return const LoadingPage(label: 'Reading your private log');
     }
-    final starts = periodStartsFromLogs(logs);
+    final starts = periodStartsFromLogs(logs, today: today);
     final summary = buildPerimenopauseSummary(logs, starts, today);
     final current = summary.current;
 

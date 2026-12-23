@@ -23,7 +23,7 @@ class CycleReportData {
     ISODate today,
     HealthProfile profile,
   ) {
-    final periodStarts = periodStartsFromLogs(logs);
+    final periodStarts = periodStartsFromLogs(logs, today: today);
     final windowStart = addDays(today, -89);
 
     report = buildCycleReport(logs, periodStarts, today);

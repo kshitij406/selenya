@@ -609,7 +609,7 @@ class _DoctorModel {
       for (final log in logs)
         if (isWithinRange(log.date, range)) log,
     ];
-    final allPeriodStarts = periodStartsFromLogs(logs);
+    final allPeriodStarts = periodStartsFromLogs(logs, today: today);
     final periodStarts = filterDatesByRange(allPeriodStarts, range);
 
     // The forecast keeps the full history, so a narrow report window does not

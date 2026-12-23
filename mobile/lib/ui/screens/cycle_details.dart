@@ -34,7 +34,7 @@ final cycleDetailsProvider = Provider.autoDispose<CycleDetails?>((ref) {
     logs: logs,
     report: buildCycleReport(
       logs,
-      periodStartsFromLogs(logs),
+      periodStartsFromLogs(logs, today: ref.watch(todayProvider)),
       ref.watch(todayProvider),
     ),
   );
