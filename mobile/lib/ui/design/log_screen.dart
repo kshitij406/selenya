@@ -12,13 +12,13 @@ import '../../domain/content/tracker_catalog.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
 import '../../domain/limits.dart';
 import '../../domain/log_draft.dart';
 import '../../domain/taxonomy.dart';
-import '../screens/today_model.dart' show pregnancySafetyStatus;
 import 'buttons.dart';
 import 'card.dart';
 import '../components/dialogs.dart';
@@ -95,6 +95,7 @@ class LogScreen extends StatefulWidget {
     required this.onClose,
     this.cycleDay,
     this.profile,
+    this.history = const [],
     this.openSafety = false,
     this.safetyShown = false,
     this.onSafetyShown,
@@ -108,8 +109,11 @@ class LogScreen extends StatefulWidget {
   final Future<void> Function(DailyLog log) onSave;
   final VoidCallback onClose;
 
-  /// Decides, with the pregnancy test of the day, which safety questions show.
+  /// Decides, with [history], which safety questions show.
   final HealthProfile? profile;
+
+  /// Every stored day. A positive test counts for the days after it too.
+  final List<DailyLog> history;
 
   /// Starts with the safety questions open.
   final bool openSafety;
@@ -182,16 +186,14 @@ class _LogScreenState extends State<LogScreen> {
     super.dispose();
   }
 
-  String _pregnancyStatus(DailyLog log) => widget.profile == null
-      ? 'none'
-      : pregnancySafetyStatus(widget.profile!, log.pregnancyTest);
-
-  SafetyTriageResult _triage(DailyLog log) => evaluateSafetyTriage(
-    buildSafetyTriageInput(
-      log.safetyCheckIn,
-      pregnancyStatus: _pregnancyStatus(log),
-    ),
+  String _pregnancyStatus(DailyLog log) => pregnancyStatusOn(
+    log.date,
+    widget.profile,
+    withDraft(widget.history, log),
   );
+
+  SafetyTriageResult _triage(DailyLog log) =>
+      safetyOn(log.date, widget.profile, widget.history, draft: log);
 
   void _edit(DailyLog next) {
     final opens = !_safetyOpen && _opensItself(next);

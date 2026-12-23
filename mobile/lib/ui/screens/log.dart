@@ -103,6 +103,7 @@ class _LogPageState extends ConsumerState<LogPage> {
       log: log,
       today: ref.watch(todayProvider),
       profile: ref.watch(profileProvider).value,
+      history: ref.watch(logsProvider).value ?? const [],
       cycleDay: summary.cycleDayOf(widget.date),
       customization: normalizeTrackerCustomization(
         _decoded(settings[trackerCustomizationKey]),

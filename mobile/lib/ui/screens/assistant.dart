@@ -11,6 +11,7 @@ import '../../domain/assistant_context.dart';
 import '../../domain/assistant_models.dart';
 import '../../domain/assistant_safety.dart';
 import '../../domain/daily_log.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/secure_vault.dart';
 import '../components/dialogs.dart';
@@ -262,9 +263,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
-  /// From the goal, or from what was said before in this chat.
+  /// From the goal and the logged tests, or from what was said before in this chat.
   bool _pregnancyKnown() =>
-      ref.read(profileProvider).value?.primaryGoal == 'pregnancy' ||
+      pregnancyStatusOn(
+            ref.read(todayProvider),
+            ref.read(profileProvider).value,
+            ref.read(logsProvider).value ?? const [],
+          ) !=
+          'none' ||
       _messages.any(
         (message) => message.fromUser && mentionsPregnancy(message.content),
       );

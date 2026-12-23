@@ -20,6 +20,8 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
   assessment, even without bleeding or pain." Sources: CDC urgent maternal warning signs, MedlinePlus.
 - [ ] **Shoulder pain alone in a possible or confirmed pregnancy: today.** "Shoulder pain when you are or may be pregnant needs medical
   advice right away, even without bleeding. Use emergency services if you feel faint or very unwell." Source: NHS ectopic pregnancy.
+- [ ] **How long a positive or faint test counts.** It makes a pregnancy "possible" for the safety questions for 42 weeks, unless a negative
+  test follows. Bleeding does not end it, because bleeding after a positive test can be a warning sign. The number is our own choice.
 
 ## Assistant (`mobile/lib/domain/assistant_safety.dart`)
 

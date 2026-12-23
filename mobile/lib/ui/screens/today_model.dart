@@ -4,6 +4,7 @@ import '../../app/providers.dart' show storedPregnancyDating;
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/cycle_forecast.dart';
+import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/perimenopause.dart';
 import '../../domain/engine/prediction_context.dart';
@@ -18,15 +19,6 @@ const Map<String, String> pregnancyDatingLabels = {
   'ivf-day-3': 'day-3 embryo transfer',
   'ivf-day-5': 'day-5 embryo transfer',
 };
-
-/// How certain the app is about pregnancy, for the safety rules.
-String pregnancySafetyStatus(HealthProfile profile, String? pregnancyTest) =>
-    profile.primaryGoal == 'pregnancy' ||
-        profile.reproductive.pregnancyDating != null
-    ? 'confirmed'
-    : pregnancyTest == 'positive' || pregnancyTest == 'faint'
-    ? 'possible'
-    : 'none';
 
 class TodayModel {
   TodayModel._({
@@ -94,12 +86,7 @@ class TodayModel {
       pregnancy: dating == null ? null : pregnancyTimeline(dating, date),
       periScore: periWindowSummary(recent, date).score,
       patterns: analyzePatterns(history, periodStarts),
-      safety: evaluateSafetyTriage(
-        buildSafetyTriageInput(
-          log?.safetyCheckIn,
-          pregnancyStatus: pregnancySafetyStatus(profile, log?.pregnancyTest),
-        ),
-      ),
+      safety: safetyOn(date, profile, logs),
     );
   }
 
