@@ -8,6 +8,7 @@ on:
   push:
     branches: [flutter, design, feel, fixes]
     paths:
+      - .github/workflows/ios.yml
       - mobile/**
       - "!mobile/**.md"
       - "!mobile/port_status.json"
