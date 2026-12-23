@@ -16,6 +16,7 @@ import '../../domain/setting_keys.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
+import '../design/haptics.dart';
 import '../design/tokens.dart';
 import 'onboarding_model.dart';
 import 'settings.dart' show privacyPolicyUri;
@@ -112,9 +113,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ref.read(clockProvider)(),
       );
       await _summaryIsReady();
-      if (mounted) ref.read(sessionProvider.notifier).finishOnboarding();
+      if (!mounted) return;
+      Haptics.saved(context);
+      ref.read(sessionProvider.notifier).finishOnboarding();
     } on Object {
       if (!mounted) return;
+      Haptics.error(context);
       setState(() {
         _saving = false;
         _saveError = 'Could not finish setup. Please try again.';

@@ -228,3 +228,53 @@ class CrossFade extends StatelessWidget {
     child: KeyedSubtree(key: ValueKey(id), child: child),
   );
 }
+
+/// Closes up when [open] turns false and opens again when it turns true.
+class Closing extends StatefulWidget {
+  const Closing({
+    super.key,
+    required this.open,
+    required this.child,
+    this.onClosed,
+  });
+  final bool open;
+  final VoidCallback? onClosed;
+  final Widget child;
+
+  @override
+  State<Closing> createState() => _ClosingState();
+}
+
+class _ClosingState extends State<Closing> with SingleTickerProviderStateMixin {
+  late final _size =
+      AnimationController(vsync: this, value: widget.open ? 1 : 0)
+        ..addStatusListener((status) {
+          if (status.isDismissed) widget.onClosed?.call();
+        });
+
+  @override
+  void didUpdateWidget(Closing old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    final duration = Motion.time(context, Motion.quick);
+    widget.open
+        ? _size.animateTo(1, duration: duration, curve: Motion.easeOut)
+        : _size.animateBack(0, duration: duration, curve: Motion.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _size.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _size,
+    alignment: Alignment.topCenter,
+    child: FadeTransition(
+      opacity: _size,
+      child: ExcludeSemantics(excluding: !widget.open, child: widget.child),
+    ),
+  );
+}

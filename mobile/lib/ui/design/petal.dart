@@ -300,14 +300,18 @@ class FillPetal extends StatelessWidget {
             ),
             child: glyph == null
                 ? null
-                : GlyphIcon(
-                    glyph!,
-                    size: glyphSize,
-                    color: level > 0.5
-                        ? colors.onFill
-                        : onTint
-                        ? colors.text
-                        : p.ink,
+                : CrossFade(
+                    id: '$onTint',
+                    child: GlyphIcon(
+                      glyph!,
+                      size: glyphSize,
+                      outline: !onTint,
+                      color: level > 0.5
+                          ? colors.onFill
+                          : onTint
+                          ? colors.text
+                          : p.ink,
+                    ),
                   ),
           ),
         ),
@@ -358,16 +362,7 @@ class StrengthPetal extends StatelessWidget {
     value: strength == Strength.off ? 'Not logged' : strength.word,
     onTap: () {
       final next = strength.next;
-      switch (next) {
-        case Strength.off || Strength.unrated:
-          Haptics.empty(context);
-        case Strength.mild:
-          Haptics.fill1(context);
-        case Strength.medium:
-          Haptics.fill2(context);
-        case Strength.strong:
-          Haptics.fill3(context);
-      }
+      Haptics.chip(context, on: next != Strength.off);
       onChanged(next);
     },
     child: Column(
@@ -479,11 +474,15 @@ class FaceChoice extends StatelessWidget {
         children: [
           Bounce(
             on: selected,
-            child: GlyphIcon(
-              glyph,
-              size: 50,
-              color: selected ? p.mood.fill : p.inset,
-              cutColor: selected ? p.mood.onFill : p.ink,
+            child: CrossFade(
+              id: '$selected',
+              child: GlyphIcon(
+                glyph,
+                size: 50,
+                outline: !selected,
+                color: selected ? p.mood.fill : p.ink,
+                cutColor: selected ? p.mood.onFill : null,
+              ),
             ),
           ),
           _ChoiceLabel(label, selected: selected),

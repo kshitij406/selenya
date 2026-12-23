@@ -25,9 +25,11 @@ import 'chip_flow.dart';
 import '../components/dialogs.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
+import 'motion.dart';
 import 'petal.dart';
 import 'sheet_route.dart';
 import 'safety_check.dart';
+import 'strength_slider.dart';
 import 'summary_model.dart' show flowLevels;
 import 'tokens.dart';
 
@@ -41,6 +43,16 @@ const _firstSymptoms = [
   'Acne',
   'Nausea',
 ];
+const _lowMoods = {
+  'Sad',
+  'Anxious',
+  'Irritable',
+  'Mood swings',
+  'Low energy',
+  'Stressed',
+  'Apathetic',
+  'Restless',
+};
 const _firstMoods = ['Happy', 'Calm', 'Sad', 'Irritable', 'Anxious'];
 
 /// The words Log uses for a stored [id], or the id itself if it is unknown.
@@ -145,6 +157,9 @@ class _LogScreenState extends State<LogScreen> {
   String _query = '';
   bool _allSymptoms = false;
   bool _allMoods = false;
+
+  /// The symptom touched last. The slider under the symptoms is for it.
+  String? _rated;
 
   /// Open from the start when the day already has such an answer.
   late bool _showImpact =
@@ -271,10 +286,18 @@ class _LogScreenState extends State<LogScreen> {
     if (mounted) widget.onClose();
   }
 
+  /// Nothing on such a day should feel like more than a light tick.
+  bool _hard(DailyLog log) =>
+      log.flow == 'heavy' ||
+      log.flow == 'clots' ||
+      (log.moods?.any(_lowMoods.contains) ?? false) ||
+      _triage(log).urgency != SafetyUrgency.none ||
+      tickedSafetyAnswers(log).isNotEmpty;
+
   Future<void> _save() async {
     if (_state == _SaveState.saving) return;
     if (newNumberErrors(_stored, _draft).isNotEmpty) {
-      Haptics.warning(context);
+      Haptics.error(context);
       setState(() {
         _checked = true;
         _state = _SaveState.refused;
@@ -287,14 +310,16 @@ class _LogScreenState extends State<LogScreen> {
       await widget.onSave(saving);
       _stored = saving;
       _checked = false;
-      if (!mounted) return Haptics.saved();
-      Haptics.saved(context);
+      // It settles. Whatever was logged, it is not a success.
+      if (!mounted) return Haptics.tick();
+      _hard(saving) ? Haptics.tick(context) : Haptics.soft(context);
       // An edit made while saving still has to be saved.
       if (_state == _SaveState.saving) {
         setState(() => _state = _SaveState.saved);
       }
     } on Object {
-      if (!mounted) return;
+      if (!mounted) return Haptics.error();
+      Haptics.error(context);
       setState(() => _state = _SaveState.failed);
       _showTop();
     }
@@ -559,9 +584,7 @@ class _LogScreenState extends State<LogScreen> {
                     glyph: option.id == 'clots' ? Glyphs.clots : null,
                     selected: flow == option.id,
                     onTap: () {
-                      flow == option.id
-                          ? Haptics.empty(context)
-                          : Haptics.fill1(context);
+                      Haptics.chip(context, on: flow != option.id);
                       _edit(toggleValue(_draft, 'flow', option.id));
                     },
                   ),
@@ -622,11 +645,14 @@ class _LogScreenState extends State<LogScreen> {
                     label: name,
                     glyph: Glyphs.symptoms[name] ?? Glyphs.info,
                     strength: strengthOf(_draft, name),
-                    onChanged: (strength) =>
-                        _edit(withStrength(_draft, name, strength)),
+                    onChanged: (strength) {
+                      _rated = strength == Strength.off ? null : name;
+                      _edit(withStrength(_draft, name, strength));
+                    },
                   ),
               ],
             ),
+          if (!_plain) _strengthSlider(names),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: Space.s8,
@@ -647,6 +673,26 @@ class _LogScreenState extends State<LogScreen> {
           if (_showImpact && shownLogged.isNotEmpty) _impact(shownLogged),
         ],
       ),
+    );
+  }
+
+  /// For the symptom that was touched last.
+  Widget _strengthSlider(List<String> names) {
+    final name = _rated;
+    final shown =
+        name != null &&
+        names.contains(name) &&
+        strengthOf(_draft, name) != Strength.off;
+    return Closing(
+      open: shown,
+      child: name == null
+          ? const SizedBox(width: double.infinity)
+          : StrengthSlider(
+              name: name,
+              strength: strengthOf(_draft, name),
+              onChanged: (strength) =>
+                  _edit(withStrength(_draft, name, strength)),
+            ),
     );
   }
 
@@ -755,9 +801,7 @@ class _LogScreenState extends State<LogScreen> {
                     glyph: Glyphs.moods[name] ?? Glyphs.good,
                     selected: logged.contains(name),
                     onTap: () {
-                      logged.contains(name)
-                          ? Haptics.empty(context)
-                          : Haptics.fill1(context);
+                      Haptics.chip(context, on: !logged.contains(name));
                       _edit(
                         _draft.copyWith({'moods': toggled(_draft.moods, name)}),
                       );

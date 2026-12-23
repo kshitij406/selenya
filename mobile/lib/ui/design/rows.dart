@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'buttons.dart';
 import 'card.dart';
 import 'fit_words.dart';
+import 'drawn_tick.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'tappable.dart';
@@ -149,8 +150,13 @@ class PetalSwitch extends StatelessWidget {
         duration: duration,
         curve: Motion.easeOut,
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: 22,
+        child: AnimatedContainer(
+          duration: Motion.time(context, Motion.press),
+          curve: Motion.press.curve,
+          // Stretches a little towards the other side while it is held.
+          width: enabled && Pressed.of(context) && !Motion.reduced(context)
+              ? 28
+              : 22,
           height: 26,
           decoration: BoxDecoration(
             color: enabled && on ? p.card : p.soft,
@@ -276,7 +282,8 @@ class CheckRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected) GlyphIcon(Glyphs.check, size: 22, color: p.ink),
+              // Keeps its place, so the words do not move.
+              DrawnTick(on: selected, size: 22, color: p.ink),
             ],
           ),
         ),

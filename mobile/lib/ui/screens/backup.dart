@@ -28,34 +28,38 @@ class BackupScreen extends ConsumerStatefulWidget {
 }
 
 class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
-  Future<void> _export({required bool encrypted}) => run(() async {
-    final store = ref.read(storeProvider);
-    final device = ref.read(deviceProvider);
-    final today = ref.read(todayProvider);
-    const type = 'application/json';
-    if (!encrypted) {
+  Future<void> _export({required bool encrypted}) => run(
+    () async {
+      final store = ref.read(storeProvider);
+      final device = ref.read(deviceProvider);
+      final today = ref.read(todayProvider);
+      const type = 'application/json';
+      if (!encrypted) {
+        await device.shareFile(
+          'lunara-backup-$today.json',
+          await exportFile(store),
+          type,
+        );
+        return 'Exported. Save it somewhere safe.';
+      }
+      final passphrase = await promptDialog(
+        context,
+        title: 'Choose a passphrase',
+        message: 'It encrypts this file. You will need it to import, and it cannot be recovered.',
+        confirm: 'Export',
+        secret: true,
+      );
+      if (passphrase == null) return null;
       await device.shareFile(
-        'lunara-backup-$today.json',
-        await exportFile(store),
+        'lunara-encrypted-$today.json',
+        await encryptedExportFile(store, passphrase),
         type,
       );
-      return 'Exported. Save it somewhere safe.';
-    }
-    final passphrase = await promptDialog(
-      context,
-      title: 'Choose a passphrase',
-      message: 'It encrypts this file. You will need it to import, and it cannot be recovered.',
-      confirm: 'Export',
-      secret: true,
-    );
-    if (passphrase == null) return null;
-    await device.shareFile(
-      'lunara-encrypted-$today.json',
-      await encryptedExportFile(store, passphrase),
-      type,
-    );
-    return 'Encrypted export saved.';
-  }, failure: 'The export could not be created.');
+      return 'Encrypted export saved.';
+    },
+    failure: 'The export could not be created.',
+    celebrates: true,
+  );
 
   /// A file can be older than what is on the phone.
   Future<ImportChoice?> _confirmImport(ImportPreview preview) async {
@@ -114,61 +118,69 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
         : 'There is no import to undo.';
   }, failure: 'The import could not be undone. Nothing changed.');
 
-  Future<void> _import() => run(() async {
-    final text = await ref.read(deviceProvider).pickTextFile();
-    if (text == null || !mounted) return null;
-    final file = parseExportFile(text);
-    final store = ref.read(storeProvider);
-    if (!isEncryptedExport(file)) {
-      final days = await applyImport(
+  Future<void> _import() => run(
+    () async {
+      final text = await ref.read(deviceProvider).pickTextFile();
+      if (text == null || !mounted) return null;
+      final file = parseExportFile(text);
+      final store = ref.read(storeProvider);
+      if (!isEncryptedExport(file)) {
+        final days = await applyImport(
+          store,
+          file,
+          confirm: _confirmImport,
+          confirmDeleted: _confirmDeleted,
+        );
+        return 'Imported ${_days(days)}.';
+      }
+      final passphrase = await promptDialog(
+        context,
+        title: 'Passphrase for this file',
+        confirm: 'Import',
+        secret: true,
+      );
+      if (passphrase == null) return null;
+      final days = await decryptImport(
         store,
         file,
+        passphrase,
         confirm: _confirmImport,
         confirmDeleted: _confirmDeleted,
       );
-      return 'Imported ${_days(days)}.';
-    }
-    final passphrase = await promptDialog(
-      context,
-      title: 'Passphrase for this file',
-      confirm: 'Import',
-      secret: true,
-    );
-    if (passphrase == null) return null;
-    final days = await decryptImport(
-      store,
-      file,
-      passphrase,
-      confirm: _confirmImport,
-      confirmDeleted: _confirmDeleted,
-    );
-    return 'Imported ${_days(days)} from encrypted file.';
-  }, failure: 'Import failed.');
+      return 'Imported ${_days(days)} from encrypted file.';
+    },
+    failure: 'Import failed.',
+    celebrates: true,
+  );
 
-  Future<void> _restore(Map<String, String> settings) => run(() async {
-    final endpoint = await promptDialog(
-      context,
-      title: 'Backup server address',
-      message: 'The address you used when the backup was created.',
-      initial: settings[SK.backupEndpoint] ?? '',
-      keyboardType: TextInputType.url,
-    );
-    if (endpoint == null || !mounted) return null;
-    final code = await promptDialog(
-      context,
-      title: 'Recovery code',
-      confirm: 'Restore',
-    );
-    if (code == null) return null;
-    return restoreCloudBackup(
-      ref.read(storeProvider),
-      ref.read(relayProvider),
-      endpoint,
-      code,
-      confirm: _confirmImport,
-      confirmDeleted: _confirmDeleted,
-    );
-  }, failure: 'Restore failed.');
+  Future<void> _restore(Map<String, String> settings) => run(
+    () async {
+      final endpoint = await promptDialog(
+        context,
+        title: 'Backup server address',
+        message: 'The address you used when the backup was created.',
+        initial: settings[SK.backupEndpoint] ?? '',
+        keyboardType: TextInputType.url,
+      );
+      if (endpoint == null || !mounted) return null;
+      final code = await promptDialog(
+        context,
+        title: 'Recovery code',
+        confirm: 'Restore',
+      );
+      if (code == null) return null;
+      return restoreCloudBackup(
+        ref.read(storeProvider),
+        ref.read(relayProvider),
+        endpoint,
+        code,
+        confirm: _confirmImport,
+        confirmDeleted: _confirmDeleted,
+      );
+    },
+    failure: 'Restore failed.',
+    celebrates: true,
+  );
 
   Future<void> _clearImports() => run(
     () async =>

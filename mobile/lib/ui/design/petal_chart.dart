@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'chart_drag.dart';
+import 'haptics.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -76,80 +78,88 @@ class PetalChart extends StatelessWidget {
         : petals.length > 4
         ? 30.0
         : 46.0;
-    return Stack(
-      children: [
-        if (band case (final low, final high))
-          Positioned(
-            left: 0,
-            right: 0,
-            top: height - tall(high),
-            // A band without a height would not be seen.
-            height: math.max(8, tall(high) - tall(low)),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.inset,
-                borderRadius: BorderRadius.circular(Corner.control),
+    return ChartDrag(
+      count: petals.length,
+      selected: selected,
+      onSelect: onSelect,
+      child: Stack(
+        children: [
+          if (band case (final low, final high))
+            Positioned(
+              left: 0,
+              right: 0,
+              top: height - tall(high),
+              // A band without a height would not be seen.
+              height: math.max(8, tall(high) - tall(low)),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.inset,
+                  borderRadius: BorderRadius.circular(Corner.control),
+                ),
               ),
             ),
-          ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (index, petal) in petals.indexed)
-              Expanded(
-                child: Tappable(
-                  label: petal.description,
-                  selected: onSelect == null ? null : index == selected,
-                  focusRadius: Corner.control,
-                  onTap: onSelect == null
-                      ? null
-                      : () => onSelect!(index == selected ? null : index),
-                  child: Column(
-                    spacing: Space.s8,
-                    children: [
-                      SizedBox(
-                        height: height,
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: AnimatedContainer(
-                            duration: Motion.time(context, Motion.standard),
-                            curve: Motion.easeOut,
-                            width: width,
-                            height: math.max(width, tall(petal.value)),
-                            decoration: BoxDecoration(
-                              color:
-                                  petal.estimate ||
-                                      selected != null && selected != index
-                                  ? colors.tint
-                                  : colors.fill,
-                              border: petal.estimate
-                                  ? Border.all(color: colors.fill, width: 2)
-                                  : null,
-                              borderRadius: BorderRadius.circular(width / 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (index, petal) in petals.indexed)
+                Expanded(
+                  child: Tappable(
+                    label: petal.description,
+                    selected: onSelect == null ? null : index == selected,
+                    focusRadius: Corner.control,
+                    onTap: onSelect == null
+                        ? null
+                        : () {
+                            Haptics.chip(context, on: index != selected);
+                            onSelect!(index == selected ? null : index);
+                          },
+                    child: Column(
+                      spacing: Space.s8,
+                      children: [
+                        SizedBox(
+                          height: height,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: AnimatedContainer(
+                              duration: Motion.time(context, Motion.standard),
+                              curve: Motion.easeOut,
+                              width: width,
+                              height: math.max(width, tall(petal.value)),
+                              decoration: BoxDecoration(
+                                color:
+                                    petal.estimate ||
+                                        selected != null && selected != index
+                                    ? colors.tint
+                                    : colors.fill,
+                                border: petal.estimate
+                                    ? Border.all(color: colors.fill, width: 2)
+                                    : null,
+                                borderRadius: BorderRadius.circular(width / 2),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          petal.label,
-                          maxLines: 1,
-                          style: TypeScale.tiny.copyWith(
-                            fontWeight: index == selected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: index == selected ? p.ink : p.soft,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            petal.label,
+                            maxLines: 1,
+                            style: TypeScale.tiny.copyWith(
+                              fontWeight: index == selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: index == selected ? p.ink : p.soft,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -162,6 +162,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         );
     return DesignPage(
       scroll: widget.scroll,
+      tab: 'calendar',
       smallTitle: _picking
           ? '${start.year}'
           : DateFormat.yMMMM(_locale).format(start),

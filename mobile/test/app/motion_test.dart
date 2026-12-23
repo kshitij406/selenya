@@ -96,10 +96,10 @@ void main() {
     expect(await felt(find.text('Calendar')), ['tick']);
     expect(await felt(find.text('Summary').last), ['tick']);
     await app.openLog();
-    expect(await felt(_mood('Calm')), ['fill1']);
+    expect(await felt(_mood('Calm')), ['tick']);
     expect(await felt(_mood('Calm')), ['empty']);
     await app.tap(_mood('Calm'));
-    expect(await felt(find.text('Save')), ['press', 'saved']);
+    expect(await felt(find.text('Save')), ['press', 'empty']);
   });
 
   testApp('Haptics can be made light or turned off, on this phone', (

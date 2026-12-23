@@ -157,7 +157,7 @@ void main() {
         isSemantics(isButton: true, value: said),
       );
     }
-    expect(haptics, ['fill1', 'fill2', 'fill3', 'empty']);
+    expect(haptics, ['tick', 'tick', 'tick', 'empty']);
     semantics.dispose();
   });
 

@@ -138,11 +138,13 @@ void main() {
       ),
     );
     Haptics.press(inside);
-    // After a pregnancy has ended every page has the plain colours.
-    Haptics.press(ended);
     expect(played, isEmpty);
+    // After a pregnancy has ended every page has the plain colours, and nothing
+    // feels like more than a light tick.
+    Haptics.periodLogged(ended);
+    expect(played, ['tick']);
     Haptics.press(outside);
-    expect(played, ['press']);
+    expect(played, ['tick', 'press']);
   });
 
   testWidgets('a phone without the engine is not an error', (tester) async {

@@ -3,8 +3,21 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/engine/cycle.dart' show addDays, daysBetween;
+import '../../domain/engine/cycle.dart' show ISODate, addDays, daysBetween;
+import '../design/arrive.dart';
 import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/closing_rows.dart';
+import '../design/day_strip.dart';
+import '../design/glyphs.dart';
+import '../design/grow_route.dart';
+import '../design/info.dart';
+import '../design/note.dart';
+import '../design/petal_chart.dart';
+import '../design/rows.dart';
+import '../design/sheet_route.dart';
+import '../design/strength_slider.dart';
+import '../design/week_or_month.dart';
 import '../design/cycle_ring.dart';
 import '../design/haptics.dart';
 import '../design/motion.dart';
@@ -15,6 +28,7 @@ import '../design/rolling_text.dart';
 import '../design/tokens.dart';
 import '../design/week_strip.dart';
 import '../design/wheel.dart';
+import 'setup/frame.dart';
 
 class FeelExample {
   const FeelExample(this.number, this.name, this.how, this.build);
@@ -105,6 +119,84 @@ final feelExamples = [
     ),
   ),
   FeelExample(
+    7,
+    'A card grows into its page',
+    'Tap the row, then go back.',
+    (context) => RowsCard(
+      rows: [
+        CardRow(
+          title: 'Open a page',
+          glyph: Glyphs.article,
+          onTap: () => Navigator.of(context).push(
+            GrowRoute<void>(
+              builder: (_) => const SubScreen(
+                title: 'A page',
+                children: [DesignCard(child: Text('It goes back to its row.'))],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+  FeelExample(
+    8,
+    'A sheet with two heights',
+    'Drag its top up and down, flick it away, or tap beside its buttons.',
+    (context) => PillButton(
+      'Open a sheet',
+      look: ButtonLook.dark,
+      onTap: () => _openSheet(context),
+    ),
+  ),
+  FeelExample(
+    9,
+    'Symptom and strength',
+    'Tap the symptom, then drag along the slider or tap a stop.',
+    (_) => _Held(
+      Strength.off,
+      (strength, set) => Column(
+        children: [
+          StrengthPetal(
+            label: 'Example',
+            glyph: Glyphs.cramps,
+            strength: strength,
+            onChanged: set,
+          ),
+          Closing(
+            open: strength != Strength.off,
+            child: StrengthSlider(
+              name: 'Example',
+              strength: strength,
+              onChanged: set,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    10,
+    'Reading a chart',
+    'Drag along it, or tap a petal.',
+    (_) => _Held<int?>(
+      null,
+      (at, set) => PetalChart(
+        tone: Tone.period,
+        selected: at,
+        onSelect: set,
+        petals: [
+          for (final (index, days) in const [27, 29, 28, 31, 26, 28].indexed)
+            ChartPetal(
+              value: days,
+              label: '${index + 1}',
+              description: 'Made-up cycle ${index + 1}, $days days',
+            ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
     11,
     'Wheel',
     'Spin it, or tap a number.',
@@ -120,6 +212,181 @@ final feelExamples = [
         rows: 3,
       ),
     ),
+  ),
+  FeelExample(
+    12,
+    'Cards come in',
+    'Tap the button. In the app this is once for each tab.',
+    (_) => const _Again(_cards),
+  ),
+  FeelExample(
+    13,
+    'A petal fills outwards',
+    'Tap the button.',
+    (_) => _Held(
+      false,
+      (on, set) => Column(
+        spacing: Space.s12,
+        children: [
+          CycleRing(
+            days: [
+              for (final (index, day) in _cycle.indexed)
+                on && index == _today ? const DayMark.period() : day,
+            ],
+            selected: _today,
+            today: _today,
+            onSelected: (_) {},
+            dateOf: (day) => addDays(_start, day),
+            centre: const RingCentre(top: 'Day', value: '13', unit: 'made up'),
+          ),
+          PillButton(
+            on ? 'Take the day away' : 'Add a day',
+            small: true,
+            look: ButtonLook.plain,
+            onTap: () => set(!on),
+          ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    14,
+    'The plus turns into a sheet',
+    'Tap it, then close the sheet.',
+    (context) => RoundButton(
+      glyph: Glyphs.plus,
+      label: 'Open a sheet from the plus',
+      look: ButtonLook.main,
+      size: 60,
+      iconSize: 28,
+      onTap: () => _openSheet(context),
+    ),
+  ),
+  FeelExample(
+    15,
+    'Switch and tick',
+    'Hold the switch for a moment. Tap the choices.',
+    (_) => _Held(
+      (on: false, choice: 0),
+      (value, set) => RowsCard(
+        rows: [
+          SwitchRow(
+            title: 'A switch',
+            glyph: Glyphs.settings,
+            on: value.on,
+            onChanged: (on) => set((on: on, choice: value.choice)),
+          ),
+          for (var i = 0; i < 2; i++)
+            CheckRow(
+              title: i == 0 ? 'First choice' : 'Second choice',
+              selected: value.choice == i,
+              onTap: () => set((on: value.on, choice: i)),
+            ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    16,
+    'Setup tiles',
+    'Tap a tile. The chosen one lifts and the others dim.',
+    (_) => _Held<int?>(
+      null,
+      (at, set) => Column(
+        spacing: Space.s8,
+        children: [
+          for (var i = 0; i < 3; i++)
+            GoalTile(
+              'Answer ${i + 1}',
+              glyph: [Glyphs.flow, Glyphs.fertile, Glyphs.good][i],
+              selected: at == i,
+              dimmed: at != null && at != i,
+              onTap: () => set(i),
+            ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    17,
+    'An explanation',
+    'Tap the button. Close it with a flick down or the button.',
+    (_) => const InfoButton(
+      Info('An explanation', 'It grows from the button and goes back to it.'),
+      round: true,
+    ),
+  ),
+  FeelExample(
+    18,
+    'Deleting',
+    'Tap a row to delete it, then tap Undo.',
+    (context) => _Held(
+      const [1, 2, 3],
+      (items, set) => ClosingRows(
+        items: items,
+        idOf: (item) => item,
+        builder: (item) => CardRow(
+          title: 'Row $item',
+          glyph: Glyphs.delete,
+          onTap: () {
+            Haptics.warning(context);
+            set([...items]..remove(item));
+            showNote(context, 'Row deleted.', onUndo: () => set(items));
+          },
+        ),
+      ),
+    ),
+  ),
+  FeelExample(
+    19,
+    'PIN dots',
+    'Tap to enter digits.',
+    (_) => _Held(
+      0,
+      (count, set) => Column(
+        spacing: Space.s12,
+        children: [
+          CodePetals(filled: count, of: 4),
+          PillButton(
+            count == 4 ? 'Start again' : 'Enter a digit',
+            small: true,
+            look: ButtonLook.plain,
+            onTap: () => set((count + 1) % 5),
+          ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    20,
+    'An estimate changes',
+    'Tap the button. The dates roll to the new ones.',
+    (_) => _Held(
+      21,
+      (day, set) => Column(
+        spacing: Space.s12,
+        children: [
+          CardRow(
+            title: 'Made-up estimate $day–${day + 6} Jan',
+            glyph: Glyphs.calendar,
+            rolls: true,
+          ),
+          PillButton(
+            'Log something',
+            small: true,
+            look: ButtonLook.plain,
+            onTap: () => set(day == 21 ? 18 : 21),
+          ),
+        ],
+      ),
+    ),
+  ),
+  FeelExample(
+    21,
+    'Week into month',
+    'Tap the button, and push the month up to close it. On Summary you can '
+        'also pull the page down.',
+    (_) => const _Stretch(),
   ),
 ];
 
@@ -234,4 +501,134 @@ class _MonthState extends State<_Month> {
       day >= math.min(from, to) && day <= math.max(from, to),
     null => false,
   };
+}
+
+void _openSheet(BuildContext context) => Navigator.of(context).push(
+  SheetRoute<void>(
+    builder: (context) => Scaffold(
+      body: DesignPage(
+        headerTop: Space.s16 - SheetHandle.barHeight(context),
+        header: SheetHandle(
+          asks: false,
+          onClose: () async => Navigator.of(context).pop(),
+          child: Row(
+            children: [
+              RoundButton(
+                glyph: Glyphs.close,
+                label: 'Close',
+                iconSize: 18,
+                color: Palette.of(context).card,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+              Expanded(
+                child: Text(
+                  'A sheet',
+                  textAlign: TextAlign.center,
+                  style: TypeScale.heading,
+                ),
+              ),
+              const SizedBox(width: Space.smallButton),
+            ],
+          ),
+        ),
+        children: [
+          for (var i = 1; i < 8; i++) DesignCard(child: Text('Example $i')),
+        ],
+      ),
+    ),
+  ),
+);
+
+const _cards = Column(
+  spacing: Space.s8,
+  children: [
+    DesignCard(
+      child: SizedBox(width: double.infinity, child: Text('One')),
+    ),
+    DesignCard(
+      child: SizedBox(width: double.infinity, child: Text('Two')),
+    ),
+    DesignCard(
+      child: SizedBox(width: double.infinity, child: Text('Three')),
+    ),
+  ],
+);
+
+/// Lets [cards] come in again with each tap.
+class _Again extends StatefulWidget {
+  const _Again(this.cards);
+  final Column cards;
+  @override
+  State<_Again> createState() => _AgainState();
+}
+
+class _AgainState extends State<_Again> with SingleTickerProviderStateMixin {
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: Motion.entry,
+    value: 1,
+  );
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: Space.s12,
+    children: [
+      ...Arrive.each(_entrance, widget.cards.children),
+      PillButton(
+        'Again',
+        small: true,
+        look: ButtonLook.plain,
+        onTap: () => Motion.reduced(context)
+            ? _entrance.value = 1
+            : _entrance.forward(from: 0),
+      ),
+    ],
+  );
+}
+
+class _Stretch extends StatefulWidget {
+  const _Stretch();
+  @override
+  State<_Stretch> createState() => _StretchState();
+}
+
+class _StretchState extends State<_Stretch> {
+  final _month = GlobalKey<WeekOrMonthState>();
+  ISODate _day = addDays(_start, _today);
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: Space.s12,
+    children: [
+      WeekOrMonth(
+        key: _month,
+        onOpen: (open) => setState(() => _open = open),
+        strip: WeekStrip(
+          selected: _day,
+          first: _start,
+          last: addDays(_start, _cycle.length - 1),
+          markOf: (date) {
+            final day = daysBetween(_start, date);
+            return day < 0 || day >= _cycle.length
+                ? const DayMark.upcoming()
+                : _cycle[day];
+          },
+          onSelected: (date) => setState(() => _day = date),
+        ),
+      ),
+      PillButton(
+        _open ? 'Show the week' : 'Show the month',
+        small: true,
+        look: ButtonLook.plain,
+        onTap: () => _month.currentState?.toggle(),
+      ),
+    ],
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'chip_flow.dart';
+import 'drawn_tick.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'tappable.dart';
@@ -89,7 +90,10 @@ class ChoicePill extends StatelessWidget {
     final p = Palette.of(context);
     final ink = selected ? p.card : p.ink;
     return Tappable(
-      onTap: onTap,
+      onTap: () {
+        if (!still) Haptics.chip(context, on: !selected);
+        onTap();
+      },
       scale: still ? 1 : Motion.pressed,
       hint: hint,
       selected: selected,
@@ -113,15 +117,14 @@ class ChoicePill extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              if (selected)
-                Positioned(
-                  left: -Space.s16,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: GlyphIcon(Glyphs.check, size: 12, color: ink),
-                  ),
+              Positioned(
+                left: -Space.s16,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: DrawnTick(on: selected, size: 12, color: ink),
                 ),
+              ),
               Text(
                 label,
                 textAlign: TextAlign.center,

@@ -1,7 +1,10 @@
 // Page, cards and the small pieces inside them.
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'arrive.dart';
 import 'edges.dart';
 import 'fit_words.dart';
 import 'glyphs.dart';
@@ -21,6 +24,7 @@ class DesignPage extends StatelessWidget {
     this.scroll,
     this.bottom,
     this.smallTitle,
+    this.tab,
   });
 
   final List<Widget> children;
@@ -34,6 +38,9 @@ class DesignPage extends StatelessWidget {
 
   /// Stays below the cards, such as the main button of a step.
   final Widget? bottom;
+
+  /// The name of a tab, whose cards come in the first time it is opened.
+  final String? tab;
 
   /// Shows in the middle of the top once the large title has scrolled away.
   final String? smallTitle;
@@ -74,10 +81,15 @@ class DesignPage extends StatelessWidget {
                   Space.side + insets.right,
                   Space.s24 + (bottom == null ? insets.bottom : 0),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.gap,
-                  children: children,
+                child: ArriveOnce(
+                  id: tab,
+                  builder: (entrance) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.gap,
+                    children: entrance == null
+                        ? children
+                        : Arrive.each(entrance, children),
+                  ),
                 ),
               ),
             ),
@@ -286,6 +298,9 @@ class DesignCard extends StatelessWidget {
     this.glyph,
     this.tone,
     this.trailing,
+    this.onTrailing,
+    this.trailingOpen,
+    this.trailingLabel,
     this.info,
     this.rowsFirst = false,
     this.rowsLast = false,
@@ -297,6 +312,12 @@ class DesignCard extends StatelessWidget {
 
   /// Short grey text at the end of the heading.
   final String? trailing;
+
+  /// Makes [trailing] a button with an arrow that turns over with
+  /// [trailingOpen]. [trailingLabel] says what it does.
+  final VoidCallback? onTrailing;
+  final bool? trailingOpen;
+  final String? trailingLabel;
 
   /// Behind an info button at the end of the heading.
   final Info? info;
@@ -332,51 +353,125 @@ class DesignCard extends StatelessWidget {
                   .copyWith(color: color),
             ),
           );
+    final line = math.max(
+      21.0,
+      MediaQuery.textScalerOf(context)
+          .scale(TypeScale.heading.fontSize! * TypeScale.heading.height!),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.card.withValues(alpha: shown),
         borderRadius: BorderRadius.circular(Corner.card),
       ),
-      child: Padding(
-        padding: Space.cardPadding.copyWith(
-          top: rowsFirst && heading == null ? Space.rowsEdge : null,
-          bottom: rowsLast ? Space.rowsEdge : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (heading != null) ...[
-              // The trailing text goes below when both do not fit.
-              Opacity(
-                opacity: shown,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: Space.s8,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: Space.iconText,
-                      children: [
-                        if (glyph != null) GlyphIcon(glyph!, color: color),
-                        Flexible(child: heading),
-                        if (info case final info?) InfoButton(info),
-                      ],
-                    ),
-                    if (trailing != null)
-                      Text(
-                        trailing!,
-                        style: TypeScale.smallStrong.copyWith(color: p.soft),
+      child: _overlay(
+        context,
+        shown: shown,
+        middle: Space.cardPadding.top + line / 2,
+        child: Padding(
+          padding: Space.cardPadding.copyWith(
+            top: rowsFirst && heading == null ? Space.rowsEdge : null,
+            bottom: rowsLast ? Space.rowsEdge : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (heading != null) ...[
+                // The trailing text goes below when both do not fit.
+                Opacity(
+                  opacity: shown,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Space.s8,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: Space.iconText,
+                        children: [
+                          if (glyph != null) GlyphIcon(glyph!, color: color),
+                          Flexible(child: heading),
+                          if (info case final info?) InfoButton(info),
+                        ],
                       ),
-                  ],
+                      // Otherwise the button lies over the card, so that the
+                      // heading stays low.
+                      if (trailing != null && !_overlaid(context))
+                        _trailing(context),
+                    ],
+                  ),
                 ),
-              ),
-              if (!rowsFirst) const SizedBox(height: Space.gap),
+                if (!rowsFirst) const SizedBox(height: Space.gap),
+              ],
+              child,
             ],
-            child,
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// Large text can put it on a line of its own, where it has room.
+  bool _overlaid(BuildContext context) =>
+      onTrailing != null && !TypeScale.isLarge(context);
+
+  Widget _overlay(
+    BuildContext context, {
+    required double shown,
+    required double middle,
+    required Widget child,
+  }) => !_overlaid(context) || trailing == null
+      ? child
+      : Stack(
+          children: [
+            child,
+            Positioned(
+              top: middle - Space.target / 2,
+              right: 0,
+              height: Space.target,
+              child: Opacity(opacity: shown, child: _button(context)),
+            ),
+          ],
+        );
+
+  Widget _button(BuildContext context) => Tappable(
+    label: trailingLabel,
+    value: trailing,
+    expanded: trailingOpen,
+    focusRadius: Corner.control,
+    onTap: onTrailing,
+    child: Padding(
+      padding: EdgeInsets.only(
+        left: Space.s16,
+        right: _overlaid(context) ? Space.cardPadding.right : 0,
+      ),
+      child: _words(context),
+    ),
+  );
+
+  Widget _trailing(BuildContext context) =>
+      onTrailing == null || _overlaid(context)
+      ? _words(context)
+      : _button(context);
+
+  Widget _words(BuildContext context) {
+    final p = Palette.of(context);
+    final text = Text(
+      trailing!,
+      style: TypeScale.smallStrong.copyWith(color: p.soft),
+    );
+    if (onTrailing == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Space.s4,
+      children: [
+        text,
+        AnimatedRotation(
+          turns: trailingOpen ?? false ? 0.5 : 0,
+          duration: Motion.time(context, Motion.quick),
+          curve: Motion.easeOut,
+          child: GlyphIcon(Glyphs.down, size: 14, color: p.soft),
+        ),
+      ],
     );
   }
 }
@@ -420,8 +515,12 @@ class CardRow extends StatelessWidget {
     this.tone,
     this.trailing,
     this.onTap,
+    this.rolls = false,
   });
   final String title;
+
+  /// The digits of [title] roll when it changes, such as for an estimate.
+  final bool rolls;
   final String? text;
   final Glyph glyph;
   final Tone? tone;
@@ -454,7 +553,13 @@ class CardRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.titleText,
               children: [
-                Text(title, style: TypeScale.heading),
+                if (rolls && !TypeScale.isLarge(context))
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RollingText(title, style: TypeScale.heading),
+                  )
+                else
+                  Text(title, style: TypeScale.heading),
                 if (text != null)
                   Text(text!, style: TypeScale.small.copyWith(color: p.soft)),
               ],

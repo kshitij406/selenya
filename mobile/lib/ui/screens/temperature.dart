@@ -67,6 +67,8 @@ class TemperatureScreen extends StatelessWidget {
                 if (readings.length >= 3) ...[
                   LineChart(
                     values,
+                    read: (index) =>
+                        '${degrees(values[index])} °C, ${day(readings[index])}',
                     description:
                         'Basal temperature readings from '
                         '${degrees(values.first)} to ${degrees(values.last)} '

@@ -405,6 +405,9 @@ class _TemperatureCard extends StatelessWidget {
           if (values.isNotEmpty)
             LineChart(
               values,
+              read: (index) =>
+                  '${degrees(values[index])}, '
+                  '${DateFormat.MMMd(Localizations.localeOf(context).toString()).format(dateOf(readings[index].date))}',
               description:
                   'Temperature. First ${degrees(values.first)}, latest '
                   '${degrees(values.last)}, lowest '

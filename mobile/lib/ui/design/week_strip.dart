@@ -30,12 +30,19 @@ class WeekStrip extends StatefulWidget {
   final ISODate? last;
   final ValueChanged<ISODate> onSelected;
 
+  static const circle = 36.0;
+
+  bool canSelect(ISODate date) =>
+      first != null &&
+      last != null &&
+      date.compareTo(first!) >= 0 &&
+      date.compareTo(last!) <= 0;
+
   @override
   State<WeekStrip> createState() => _WeekStripState();
 }
 
 class _WeekStripState extends State<WeekStrip> {
-  static const _circle = 36.0;
   PageController? _pages;
 
   /// Where a choice elsewhere sent the pages. The weeks passed on the way do
@@ -50,12 +57,6 @@ class _WeekStripState extends State<WeekStrip> {
   int get _page => daysBetween(_firstWeek, _weekOf(widget.selected)) ~/ 7;
   int get _count =>
       daysBetween(_firstWeek, _weekOf(widget.last ?? widget.selected)) ~/ 7 + 1;
-
-  bool _canSelect(ISODate date) =>
-      widget.first != null &&
-      widget.last != null &&
-      date.compareTo(widget.first!) >= 0 &&
-      date.compareTo(widget.last!) <= 0;
 
   @override
   void didUpdateWidget(WeekStrip old) {
@@ -146,8 +147,8 @@ class _WeekStripState extends State<WeekStrip> {
           child: Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              width: _circle,
-              height: _circle,
+              width: WeekStrip.circle,
+              height: WeekStrip.circle,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: Space.s8),
               decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
@@ -182,7 +183,7 @@ class _WeekStripState extends State<WeekStrip> {
           '${DateFormat.MMMMd(locale).format(dateOf(date))}, '
           '${mark.description}',
       selected: chosen,
-      onTap: _canSelect(date)
+      onTap: widget.canSelect(date)
           ? () {
               if (!chosen) Haptics.tick(context);
               widget.onSelected(date);
@@ -199,12 +200,12 @@ class _WeekStripState extends State<WeekStrip> {
           ),
           // The circle lies over the chosen day.
           if (chosen)
-            const SizedBox.square(dimension: _circle)
+            const SizedBox.square(dimension: WeekStrip.circle)
           else
             DayCapsule(
               mark,
-              width: _circle,
-              height: _circle,
+              width: WeekStrip.circle,
+              height: WeekStrip.circle,
               label: '${dateOf(date).day}',
             ),
         ],

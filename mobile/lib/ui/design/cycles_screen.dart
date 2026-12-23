@@ -14,12 +14,15 @@ import '../../domain/engine/stats.dart';
 import '../../domain/taxonomy.dart';
 import '../components/safety_banner.dart';
 import 'card.dart';
+import 'chart_drag.dart';
 import 'glyphs.dart';
+import 'haptics.dart';
 import 'info.dart';
 import 'motion.dart';
 import 'history_row.dart';
 import 'petal.dart';
 import 'rows.dart';
+import 'tappable.dart';
 import 'summary_model.dart';
 import 'summary_modes.dart';
 import 'tokens.dart';
@@ -69,6 +72,7 @@ class CyclesScreen extends StatelessWidget {
     return DesignPage(
       scroll: scroll,
       smallTitle: 'Cycles',
+      tab: 'cycles',
       children: [
         PageHeader(
           above: switch (cycles.length) {
@@ -232,7 +236,7 @@ class _Line extends StatelessWidget {
       Divider(height: 1, thickness: 1, color: Palette.of(context).line);
 }
 
-class _LengthCard extends StatelessWidget {
+class _LengthCard extends StatefulWidget {
   const _LengthCard({
     required this.statistics,
     required this.cycles,
@@ -245,7 +249,18 @@ class _LengthCard extends StatelessWidget {
   final List<CompletedCycle> cycles;
 
   @override
+  State<_LengthCard> createState() => _LengthCardState();
+}
+
+class _LengthCardState extends State<_LengthCard> {
+  /// The cycle that is read. Null shows the average.
+  int? _picked;
+
+  @override
   Widget build(BuildContext context) {
+    final _LengthCard(:statistics, :cycles, :onMore) = widget;
+    final at = _picked;
+    final picked = at == null || at >= cycles.length ? null : cycles[at];
     final p = Palette.of(context);
     final locale = Localizations.localeOf(context).toString();
     final short = statistics.shortestDays!, long = statistics.longestDays!;
@@ -260,63 +275,85 @@ class _LengthCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BigNumber(
-            '${statistics.averageDays!.round()}',
+            '${picked?.length ?? statistics.averageDays!.round()}',
             size: 34,
-            unit: cycles.length == 1 ? 'days' : 'days on average',
-            note: short == long
+            unit: picked != null || cycles.length == 1
+                ? 'days'
+                : 'days on average',
+            note: picked != null
+                ? 'Started ${DateFormat.MMMMd(locale).format(dateOf(picked.start))}'
+                : short == long
                 ? 'Every one $short days'
                 : 'From $short to $long days',
           ),
           const SizedBox(height: Space.s12),
           GrowOnce(
             id: 'cycles',
-            builder: (context, grown) => Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final (index, cycle) in cycles.indexed)
-                  Expanded(
-                    child: Semantics(
-                      label:
-                          '${DateFormat.MMMM(locale).format(dateOf(cycle.start))}, '
-                          '${cycle.length} days',
-                      excludeSemantics: true,
-                      child: Column(
-                        spacing: Space.s4,
-                        children: [
-                          FittedBox(
-                            child: Text(
-                              '${cycle.length}',
-                              style: TypeScale.number(17),
+            builder: (context, grown) => ChartDrag(
+              count: cycles.length,
+              selected: picked == null ? null : at,
+              onSelect: (index) => setState(() => _picked = index),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (index, cycle) in cycles.indexed)
+                    Expanded(
+                      child: Tappable(
+                        focusRadius: Corner.control,
+                        selected: cycles.length < 2 ? null : index == at,
+                        onTap: cycles.length < 2
+                            ? null
+                            : () {
+                                Haptics.chip(context, on: index != at);
+                                setState(
+                                  () => _picked = index == at ? null : index,
+                                );
+                              },
+                        label:
+                            '${DateFormat.MMMM(locale).format(dateOf(cycle.start))}, '
+                            '${cycle.length} days',
+                        child: Column(
+                          spacing: Space.s4,
+                          children: [
+                            FittedBox(
+                              child: Text(
+                                '${cycle.length}',
+                                style: TypeScale.number(17),
+                              ),
                             ),
-                          ),
-                          SizedBox(
-                            width: 22,
-                            height: 40 + (cycle.length - short) * 44 / spread,
-                            child: FractionallySizedBox(
-                              alignment: Alignment.bottomCenter,
-                              heightFactor: grown(index),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: p.period.fill,
-                                  borderRadius: BorderRadius.circular(
-                                    Corner.round,
+                            SizedBox(
+                              width: 22,
+                              height: 40 + (cycle.length - short) * 44 / spread,
+                              child: FractionallySizedBox(
+                                alignment: Alignment.bottomCenter,
+                                heightFactor: grown(index),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: picked == null || index == at
+                                        ? p.period.fill
+                                        : p.period.tint,
+                                    borderRadius: BorderRadius.circular(
+                                      Corner.round,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          FittedBox(
-                            child: Text(
-                              DateFormat.MMM(locale)
-                                  .format(dateOf(cycle.start)),
-                              style: TypeScale.caption.copyWith(color: p.soft),
+                            FittedBox(
+                              child: Text(
+                                DateFormat.MMM(locale)
+                                    .format(dateOf(cycle.start)),
+                                style: TypeScale.caption.copyWith(
+                                  color: p.soft,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: Space.s12),

@@ -221,8 +221,8 @@ void main() {
     await app.tap(find.text('Delete'));
     expect(
       find.text(
-        'Implant will be removed from your history. This cannot be undone. '
-        'If you stopped using it, choose End instead.',
+        'Implant will be removed from your history. If you '
+        'stopped using it, choose End instead.',
       ),
       findsOneWidget,
     );
@@ -234,6 +234,15 @@ void main() {
       'injection',
       'copper-iud',
     ]);
+    // It comes back as it was, with its own id and dates.
+    await app.tap(find.text('Undo'));
+    expect(
+      (await _saved(app)).firstWhere((e) => e.id == ended.id).json,
+      ended.json,
+    );
+    await app.tap(find.text('End or delete'));
+    await app.tap(find.text('Delete'));
+    await app.tap(find.text('Delete').last);
 
     for (final name in ['Copper IUD', 'Injection']) {
       await app.tap(find.text(name));

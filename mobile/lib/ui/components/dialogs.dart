@@ -218,6 +218,7 @@ Future<bool> trySave(BuildContext context, Future<void> Function() save) async {
     return true;
   } on Object {
     if (context.mounted) {
+      Haptics.error(context);
       await messageDialog(
         context,
         title: 'Not saved',

@@ -282,9 +282,10 @@ class HapticEffect {
 /// Every vibration of the app, by what it means. Screens use these names and
 /// never a platform haptic.
 ///
-/// Nothing vibrates for scrolling, changing tabs, opening a page, a prediction,
-/// a late period, or on the pregnancy loss, safety and self-harm pages: shared
-/// controls pass their context, and [Quiet] silences them there.
+/// Nothing vibrates for scrolling, going back, opening a page, typing, a
+/// prediction or a late period. Shared controls pass their context: [Quiet]
+/// silences the safety questions, and after a pregnancy loss every effect is a
+/// light tick.
 abstract final class Haptics {
   static const channel = MethodChannel('app.lunara.mobile/haptics');
 
@@ -315,6 +316,10 @@ abstract final class Haptics {
   static void fill3([BuildContext? context]) =>
       play(HapticEffect.fill3, context);
 
+  /// A choice is made or taken back.
+  static void chip(BuildContext context, {required bool on}) =>
+      on ? tick(context) : empty(context);
+
   /// A level or a selection is removed.
   static void empty([BuildContext? context]) =>
       play(HapticEffect.empty, context);
@@ -323,7 +328,7 @@ abstract final class Haptics {
   static void periodLogged([BuildContext? context]) =>
       play(HapticEffect.periodLogged, context);
 
-  /// A save has really succeeded.
+  /// Setup is finished, a backup is made or an import is done.
   static void saved([BuildContext? context]) =>
       play(HapticEffect.saved, context);
 
@@ -331,6 +336,10 @@ abstract final class Haptics {
   static void warning([BuildContext? context]) =>
       play(HapticEffect.warning, context);
   static void wrongPin([BuildContext? context]) =>
+      play(HapticEffect.wrongPin, context);
+
+  /// Something failed. It feels like a wrong PIN.
+  static void error([BuildContext? context]) =>
       play(HapticEffect.wrongPin, context);
 
   /// Something comes to rest: a sheet, a card, the logo with reduced motion.
@@ -362,8 +371,10 @@ abstract final class Haptics {
 
   static void play(HapticEffect effect, [BuildContext? context]) {
     if (level == HapticLevel.off) return;
-    if (context != null && (Quiet.of(context) || Palette.of(context).plain)) {
-      return;
+    if (context != null) {
+      if (Quiet.of(context)) return;
+      // After a loss nothing feels like more than a light tick.
+      if (Palette.of(context).plain) effect = HapticEffect.tick;
     }
     if (level == HapticLevel.light && effect.strength == 1) return;
     final now = clock.now();
@@ -414,8 +425,7 @@ abstract final class Haptics {
   }
 }
 
-/// Silences every control in [child]: the safety and self-harm questions. The
-/// plain colours after a pregnancy has ended do the same.
+/// Silences every control in [child]: the safety and self-harm questions.
 class Quiet extends InheritedWidget {
   const Quiet({super.key, required super.child});
 

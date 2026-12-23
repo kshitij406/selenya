@@ -113,7 +113,7 @@ class _TappableState extends State<Tappable> {
                   scale: _down ? widget.scale : 1,
                   duration: Motion.time(context, Motion.press),
                   curve: Motion.press.curve,
-                  child: widget.child,
+                  child: Pressed(down: _down, child: widget.child),
                 ),
               ),
             ),
@@ -122,4 +122,17 @@ class _TappableState extends State<Tappable> {
       ),
     );
   }
+}
+
+/// Whether a finger is on the [Tappable] around it, for a part that reacts by
+/// itself, such as a switch.
+class Pressed extends InheritedWidget {
+  const Pressed({super.key, required this.down, required super.child});
+  final bool down;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Pressed>()?.down ?? false;
+
+  @override
+  bool updateShouldNotify(Pressed old) => old.down != down;
 }

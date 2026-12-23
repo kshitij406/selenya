@@ -487,9 +487,13 @@ class GlyphIcon extends StatelessWidget {
     this.size = 21,
     this.color,
     this.cutColor,
+    this.outline = false,
   });
   final Glyph glyph;
   final double size;
+
+  /// Only its lines: something that can be chosen and is not.
+  final bool outline;
 
   /// Defaults to the surrounding [IconTheme].
   final Color? color;
@@ -504,23 +508,34 @@ class GlyphIcon extends StatelessWidget {
       glyph,
       color ?? IconTheme.of(context).color!,
       cutColor,
+      outline: outline,
     ),
   );
 }
 
 class _GlyphPainter extends CustomPainter {
-  _GlyphPainter(this.glyph, this.color, this.cutColor);
+  _GlyphPainter(this.glyph, this.color, this.cutColor, {required this.outline});
+  final bool outline;
   final Glyph glyph;
   final Color color;
   final Color? cutColor;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      paintGlyph(canvas, glyph, Offset.zero & size, color, cutColor: cutColor);
+  void paint(Canvas canvas, Size size) => paintGlyph(
+    canvas,
+    glyph,
+    Offset.zero & size,
+    color,
+    cutColor: cutColor,
+    outline: outline,
+  );
 
   @override
   bool shouldRepaint(_GlyphPainter old) =>
-      old.glyph != glyph || old.color != color || old.cutColor != cutColor;
+      old.glyph != glyph ||
+      old.color != color ||
+      old.cutColor != cutColor ||
+      old.outline != outline;
 }
 
 /// Draws [glyph] in [rect], for painters that hold an icon.
@@ -530,6 +545,7 @@ void paintGlyph(
   Rect rect,
   Color color, {
   Color? cutColor,
+  bool outline = false,
 }) {
   final punch = glyph.cut.isNotEmpty && cutColor == null;
   Paint line(double width) => Paint()
@@ -542,20 +558,32 @@ void paintGlyph(
     ..save()
     ..translate(rect.left, rect.top)
     ..scale(rect.width / 24);
+  if (outline) {
+    // Drawn a little smaller, as the line lies half outside the shape.
+    canvas
+      ..translate(1, 1)
+      ..scale(22 / 24);
+    final paint = line(1.8)..color = color;
+    for (final part in [glyph.fill, glyph.stroke, glyph.cut]) {
+      if (part.isNotEmpty) canvas.drawPath(glyphPath(part), paint);
+    }
+    canvas.restore();
+    return;
+  }
   if (punch) canvas.saveLayer(const Rect.fromLTWH(-1, -1, 26, 26), Paint());
   if (glyph.fill.isNotEmpty) {
-    canvas.drawPath(_path(glyph.fill), Paint()..color = color);
+    canvas.drawPath(glyphPath(glyph.fill), Paint()..color = color);
   }
   if (glyph.stroke.isNotEmpty) {
     canvas.drawPath(
-      _path(glyph.stroke),
+      glyphPath(glyph.stroke),
       line(glyph.strokeWidth)..color = color,
     );
   }
   if (glyph.cut.isNotEmpty) {
     final paint = line(2);
     punch ? paint.blendMode = BlendMode.dstOut : paint.color = cutColor!;
-    canvas.drawPath(_path(glyph.cut), paint);
+    canvas.drawPath(glyphPath(glyph.cut), paint);
   }
   if (punch) canvas.restore();
   canvas.restore();
@@ -563,7 +591,8 @@ void paintGlyph(
 
 final Map<String, Path> _paths = {};
 
-Path _path(String data) => _paths.putIfAbsent(data, () {
+/// The shape of one part of a [Glyph], on a square of 24.
+Path glyphPath(String data) => _paths.putIfAbsent(data, () {
   final proxy = _PathBuilder();
   writeSvgPathDataToPath(data, proxy);
   return proxy.path;

@@ -38,9 +38,11 @@ class BleedingScreen extends StatelessWidget {
                 unit: average == 1 ? 'day' : 'days',
                 note: 'average logged bleeding days, over all logged periods',
               ),
-              PetalChart(
-                tone: Tone.period,
-                fromZero: true,
+              _Episodes(
+                read: [
+                  for (final episode in trend.episodes)
+                    _spoken(context, episode, data),
+                ],
                 petals: [
                   for (final episode in trend.episodes)
                     ChartPetal(
@@ -102,4 +104,47 @@ class _Empty extends StatelessWidget {
     text: 'Log a flow level on each bleeding day to make this summary useful.',
     glyph: Glyphs.drop,
   );
+}
+
+/// The chart, and below it the period that was picked.
+class _Episodes extends StatefulWidget {
+  const _Episodes({required this.petals, required this.read});
+  final List<ChartPetal> petals;
+  final List<String> read;
+
+  @override
+  State<_Episodes> createState() => _EpisodesState();
+}
+
+class _EpisodesState extends State<_Episodes> {
+  int? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = _picked;
+    final shown = picked != null && picked < widget.petals.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s8,
+      children: [
+        PetalChart(
+          tone: Tone.period,
+          fromZero: true,
+          selected: shown ? picked : null,
+          onSelect: (index) => setState(() => _picked = index),
+          petals: widget.petals,
+        ),
+        // Read out with the petal itself.
+        ExcludeSemantics(
+          child: Text(
+            shown
+                ? widget.read[picked]
+                : 'Drag along the chart to read a period',
+            textAlign: TextAlign.center,
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
+        ),
+      ],
+    );
+  }
 }

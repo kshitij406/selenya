@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/router.dart';
+import '../../data/health_store.dart';
 import '../../domain/contraception.dart';
 import '../../domain/engine/prediction_context.dart';
 import '../../domain/dates.dart';
@@ -20,6 +21,7 @@ import '../components/dialogs.dart';
 import '../design/grow_route.dart';
 import '../design/info.dart';
 import '../design/buttons.dart';
+import '../design/closing_rows.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
 import '../design/glyphs.dart';
@@ -221,10 +223,12 @@ class ContraceptionScreen extends ConsumerWidget {
           ),
         // Reminders belong to this phone, not to the data a partner shares.
         if (!readOnly) const _RemindersCard(),
-        if (before.isNotEmpty) ...[
-          const SectionTitle('Before'),
-          RowsCard(rows: [for (final entry in before) _EntryRow(entry)]),
-        ],
+        ClosingRows(
+          above: const SectionTitle('Before'),
+          items: before,
+          idOf: (entry) => entry.id,
+          builder: _EntryRow.new,
+        ),
       ],
     );
   }
@@ -421,7 +425,7 @@ class _EntryPageState extends ConsumerState<_EntryPage> {
       context,
       title: 'Delete this entry?',
       message:
-          '$name will be removed from your history. This cannot be undone. If you stopped using it, choose End instead.',
+          '$name will be removed from your history. If you stopped using it, choose End instead.',
       confirm: 'Delete',
       danger: true,
     );
@@ -431,7 +435,16 @@ class _EntryPageState extends ConsumerState<_EntryPage> {
       context,
       () => store.deleteContraceptionRegimen(entry.id),
     );
-    if (saved && mounted) Navigator.of(context).pop();
+    if (!saved || !mounted) return;
+    // Said on the page below, which stays.
+    showNote(
+      context,
+      'Entry deleted.',
+      onUndo: () => store.putAll({
+        RecordKind.contraceptionRegimens: [entry.json],
+      }),
+    );
+    Navigator.of(context).pop();
   }
 
   @override

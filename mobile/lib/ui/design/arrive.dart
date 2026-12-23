@@ -68,3 +68,50 @@ class _Itself extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+/// The parts of a tab come in one after the other the first time it is opened
+/// since the app started, and never again.
+class ArriveOnce extends StatefulWidget {
+  const ArriveOnce({super.key, required this.id, required this.builder});
+
+  /// Null leaves the page as it is.
+  final String? id;
+  final Widget Function(Animation<double>? entrance) builder;
+
+  static final _seen = <String>{};
+  @visibleForTesting
+  static void forget() => _seen.clear();
+
+  @override
+  State<ArriveOnce> createState() => _ArriveOnceState();
+}
+
+class _ArriveOnceState extends State<ArriveOnce>
+    with SingleTickerProviderStateMixin {
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: Motion.entry,
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final id = widget.id;
+    // A tab is built before it is first shown.
+    if (id == null || !TickerMode.valuesOf(context).enabled) return;
+    if (ArriveOnce._seen.add(id) && !Motion.reduced(context)) {
+      _entrance.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(widget.id == null ? null : _entrance);
+}

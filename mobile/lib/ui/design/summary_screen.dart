@@ -22,6 +22,7 @@ import 'safety_check.dart';
 import 'summary_model.dart';
 import 'summary_modes.dart';
 import 'tokens.dart';
+import 'week_or_month.dart';
 import 'week_strip.dart';
 
 const disclaimerText =
@@ -78,6 +79,10 @@ class _SummaryScreenState extends State<SummaryScreen>
 
   SummaryModel get _model => widget.model;
 
+  /// The week over the ring, and whether it is open as a month.
+  final _month = GlobalKey<WeekOrMonthState>();
+  bool _monthOpen = false;
+
   /// At its end except while the page takes over from the opening.
   late final _entrance = AnimationController(
     vsync: this,
@@ -115,53 +120,58 @@ class _SummaryScreenState extends State<SummaryScreen>
   String _short(ISODate date) => formatShort(date, _locale);
 
   @override
-  Widget build(BuildContext context) => DesignPage(
-    scroll: widget.scroll,
-    smallTitle: 'Summary',
-    children: Arrive.each(_entrance, [
-      PageHeader(
-        above: DateFormat.MMMMEEEEd(_locale).format(dateOf(_model.today)),
-        title: 'Summary',
-        trailing: RoundButton(
-          glyph: Glyphs.settings,
-          label: 'Settings',
-          color: Palette.of(context).card,
-          onTap: widget.onSettings,
+  Widget build(BuildContext context) => PullToMonth(
+    month: _month,
+    child: DesignPage(
+      scroll: widget.scroll,
+      smallTitle: 'Summary',
+      children: Arrive.each(_entrance, [
+        PageHeader(
+          above: DateFormat.MMMMEEEEd(_locale).format(dateOf(_model.today)),
+          title: 'Summary',
+          trailing: RoundButton(
+            glyph: Glyphs.settings,
+            label: 'Settings',
+            color: Palette.of(context).card,
+            onTap: widget.onSettings,
+          ),
         ),
-      ),
-      if (widget.partnerLabel case final label?) partnerNotice(label),
-      if (_model.model.safety.urgency != SafetyUrgency.none)
-        SafetyNotice(_model.model.safety),
-      if (_model.ended case final ended?)
-        ...pregnancyEndedCards(
-          ended,
-          onSafetyCheck: widget.onSafetyCheck,
-          onLog: () => widget.onLog(_model.today),
-          onSettings: widget.onSettings,
-        )
-      else ...[
-        if (_goal == 'pregnancy')
-          ...pregnancyCards(
-            context,
-            _model,
-            readOnly: _readOnly,
-            onOpen: widget.onOpen,
+        if (widget.partnerLabel case final label?) partnerNotice(label),
+        if (_model.model.safety.urgency != SafetyUrgency.none)
+          SafetyNotice(_model.model.safety),
+        if (_model.ended case final ended?)
+          ...pregnancyEndedCards(
+            ended,
+            onSafetyCheck: widget.onSafetyCheck,
             onLog: () => widget.onLog(_model.today),
             onSettings: widget.onSettings,
           )
-        else
-          ..._cycleCards(),
-        libraryCard(widget.onOpen),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-          child: Text(
-            disclaimerText,
-            textAlign: TextAlign.center,
-            style: TypeScale.caption.copyWith(color: Palette.of(context).soft),
+        else ...[
+          if (_goal == 'pregnancy')
+            ...pregnancyCards(
+              context,
+              _model,
+              readOnly: _readOnly,
+              onOpen: widget.onOpen,
+              onLog: () => widget.onLog(_model.today),
+              onSettings: widget.onSettings,
+            )
+          else
+            ..._cycleCards(),
+          libraryCard(widget.onOpen),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+            child: Text(
+              disclaimerText,
+              textAlign: TextAlign.center,
+              style: TypeScale.caption.copyWith(
+                color: Palette.of(context).soft,
+              ),
+            ),
           ),
-        ),
-      ],
-    ]),
+        ],
+      ]),
+    ),
   );
 
   String get _goal => _model.model.goal;
@@ -208,8 +218,13 @@ class _SummaryScreenState extends State<SummaryScreen>
       info: !known && !_model.model.paused && _model.model.diagnostics.stale
           ? Info(_model.model.startNotice.title, _model.model.startNotice.body)
           : null,
-      trailing: !known
-          ? null
+      onTrailing: () => _month.currentState?.toggle(),
+      trailingOpen: _monthOpen,
+      trailingLabel: _monthOpen ? 'Show the week' : 'Show the month',
+      trailing: _monthOpen
+          ? DateFormat.MMMM(_locale).format(dateOf(selected))
+          : !known
+          ? 'Month'
           : selected == _model.today
           ? 'Day ${_day + 1}'
           : DateFormat.MMMEd(_locale).format(dateOf(selected)),
@@ -218,13 +233,18 @@ class _SummaryScreenState extends State<SummaryScreen>
           Arrive(
             entrance: entrance,
             index: 1,
-            child: WeekStrip(
-              selected: selected,
-              markOf: _model.markOf,
-              first: known ? _model.cycleStart : null,
-              last: known ? _model.dateAt(_model.days.length - 1) : null,
-              onSelected: (date) =>
-                  setState(() => _day = daysBetween(_model.cycleStart!, date)),
+            child: WeekOrMonth(
+              key: _month,
+              onOpen: (open) => setState(() => _monthOpen = open),
+              strip: WeekStrip(
+                selected: selected,
+                markOf: _model.markOf,
+                first: known ? _model.cycleStart : null,
+                last: known ? _model.dateAt(_model.days.length - 1) : null,
+                onSelected: (date) => setState(
+                  () => _day = daysBetween(_model.cycleStart!, date),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: Space.s8),
@@ -400,6 +420,7 @@ class _SummaryScreenState extends State<SummaryScreen>
       rows: [
         CardRow(
           title: 'Period estimate ${[days, ?month].join(' ')}',
+          rolls: true,
           // A caution about the estimate itself stays in view.
           text:
               _model.model.forecast.pause?.message ??

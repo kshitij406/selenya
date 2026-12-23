@@ -5,6 +5,7 @@ import '../../design/buttons.dart';
 import '../../design/card.dart';
 import '../../design/fit_words.dart';
 import '../../design/glyphs.dart';
+import '../../design/haptics.dart';
 import '../../design/rows.dart';
 import '../../design/tappable.dart';
 import '../../design/tokens.dart';
@@ -217,7 +218,10 @@ class GoalTile extends StatelessWidget {
     final curve = Motion.quick.curve;
     final ink = selected ? p.card : p.ink;
     return Tappable(
-      onTap: onTap,
+      onTap: () {
+        if (!selected) Haptics.tick(context);
+        onTap();
+      },
       selected: selected,
       child: AnimatedScale(
         scale: selected ? 1.02 : 1,

@@ -2,16 +2,22 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'chart_drag.dart';
+import 'haptics.dart';
 import 'tokens.dart';
 
 /// Readings over time as dots on a line, the oldest first. The latest is
 /// larger. Neutral, because a temperature alone says nothing about fertility.
-class LineChart extends StatelessWidget {
+///
+/// With [read] a finger along the line, or a tap, picks a reading and says it
+/// below.
+class LineChart extends StatefulWidget {
   const LineChart(
     this.values, {
     super.key,
     required this.description,
     this.height = 110,
+    this.read,
   });
   final List<double> values;
 
@@ -19,15 +25,81 @@ class LineChart extends StatelessWidget {
   final String description;
   final double height;
 
+  /// One reading in words, such as "36.50 °C, 3 June".
+  final String Function(int index)? read;
+
+  @override
+  State<LineChart> createState() => _LineChartState();
+}
+
+class _LineChartState extends State<LineChart> {
+  int? _picked;
+
+  @override
+  void didUpdateWidget(LineChart old) {
+    super.didUpdateWidget(old);
+    if (old.values.length != widget.values.length) _picked = null;
+  }
+
+  void _pick(int index) {
+    if (index == _picked) return;
+    setState(() => _picked = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final read = widget.values.length < 2 ? null : widget.read;
+    final picked = _picked;
+    final chart = CustomPaint(
+      size: Size(double.infinity, widget.height),
+      painter: _LinePainter(
+        widget.values,
+        line: p.idle,
+        dot: p.soft,
+        last: p.ink,
+        picked: picked,
+      ),
+    );
+    if (read == null) {
+      return Semantics(image: true, label: widget.description, child: chart);
+    }
+    final last = widget.values.length - 1;
+    final at = picked ?? last;
+    void step(int index) {
+      Haptics.tick(context);
+      _pick(index);
+    }
+
     return Semantics(
-      image: true,
-      label: description,
-      child: CustomPaint(
-        size: Size(double.infinity, height),
-        painter: _LinePainter(values, line: p.idle, dot: p.soft, last: p.ink),
+      container: true,
+      slider: true,
+      label: widget.description,
+      value: read(at),
+      increasedValue: at < last ? read(at + 1) : null,
+      decreasedValue: at > 0 ? read(at - 1) : null,
+      onIncrease: at < last ? () => step(at + 1) : null,
+      onDecrease: at > 0 ? () => step(at - 1) : null,
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s8,
+        children: [
+          ChartDrag(
+            count: last + 1,
+            selected: picked,
+            taps: true,
+            onSelect: _pick,
+            child: chart,
+          ),
+          Text(
+            picked == null ? 'Drag along the line to read a day' : read(picked),
+            textAlign: TextAlign.center,
+            style: TypeScale.small.copyWith(
+              color: picked == null ? p.soft : p.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -39,7 +111,9 @@ class _LinePainter extends CustomPainter {
     required this.line,
     required this.dot,
     required this.last,
+    this.picked,
   });
+  final int? picked;
   final List<double> values;
   final Color line;
   final Color dot;
@@ -75,7 +149,7 @@ class _LinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     for (final (index, point) in points.indexed) {
-      final latest = index == points.length - 1;
+      final latest = index == (picked ?? points.length - 1);
       canvas.drawCircle(
         point,
         latest
@@ -90,5 +164,5 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinePainter old) =>
-      old.values != values || old.last != last;
+      old.values != values || old.last != last || old.picked != picked;
 }

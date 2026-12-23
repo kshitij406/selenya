@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'motion.dart';
 import 'tokens.dart';
 
 /// Days side by side, the oldest first: solid where something was logged. Give
@@ -107,17 +108,20 @@ class CodePetals extends StatelessWidget {
         spacing: Space.s12,
         children: [
           for (var i = 0; i < of; i++)
-            AnimatedContainer(
-              duration: Motion.time(context, Motion.quick),
-              width: 20,
-              height: 46,
-              decoration: BoxDecoration(
-                color: i < filled ? p.ink : p.ink.withValues(alpha: 0),
-                border: Border.all(
-                  color: i < filled ? p.ink : p.idle,
-                  width: 2.5,
+            Bounce(
+              on: i < filled,
+              child: AnimatedContainer(
+                duration: Motion.time(context, Motion.quick),
+                width: 20,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: i < filled ? p.ink : p.ink.withValues(alpha: 0),
+                  border: Border.all(
+                    color: i < filled ? p.ink : p.idle,
+                    width: 2.5,
+                  ),
+                  borderRadius: BorderRadius.circular(Corner.round),
                 ),
-                borderRadius: BorderRadius.circular(Corner.round),
               ),
             ),
         ],
