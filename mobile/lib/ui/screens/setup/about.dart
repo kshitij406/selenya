@@ -6,35 +6,36 @@ import '../../../domain/age.dart';
 import '../../design/card.dart';
 import '../../design/fields.dart';
 import '../../design/glyphs.dart';
-import '../../design/mark.dart';
-import '../../design/opening.dart';
 import '../../design/rows.dart';
 import '../../design/tokens.dart';
 import '../../design/wheel.dart';
 import '../onboarding_model.dart';
 import '../type_year.dart';
+import 'example.dart';
 import 'frame.dart';
 
 /// Says hello and asks for the one permission that everything else needs.
 class WelcomePage extends StatelessWidget {
-  const WelcomePage(this.setup, {super.key, required this.openPolicy});
+  const WelcomePage(
+    this.setup, {
+    super.key,
+    required this.openPolicy,
+    required this.exampleStarts,
+    required this.exampleSeen,
+  });
   final SetupContext setup;
   final VoidCallback openPolicy;
+
+  /// See [WelcomePicture.starts] and [WelcomePicture.seen].
+  final bool exampleStarts;
+  final bool exampleSeen;
 
   @override
   Widget build(BuildContext context) {
     final draft = setup.draft;
     return SetupFrame(
       first: true,
-      above: const Padding(
-        padding: EdgeInsets.only(top: Space.s32, bottom: Space.s8),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: OpeningPlace.mark(
-            child: SelenyaMark(size: 88, label: 'Selenya'),
-          ),
-        ),
-      ),
+      above: WelcomePicture(starts: exampleStarts, seen: exampleSeen),
       title: 'Welcome to Selenya',
       note:
           'Your records stay on this phone unless you choose to share or '

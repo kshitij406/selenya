@@ -1,4 +1,7 @@
 // The parts every page of setup is made of.
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/buttons.dart';
@@ -98,8 +101,11 @@ class SetupFrame extends StatelessWidget {
   /// Why it is asked, in one short sentence.
   final String? note;
 
-  /// Stands before the title, such as the mark.
+  /// Stands before the title, such as the mark. It may be as high as what the
+  /// rest of the page leaves without scrolling, and [spare] more: that pushes
+  /// down only the last row, the link to the policy.
   final Widget? above;
+  static const spare = Space.s32;
   final List<Widget> children;
   final String action;
   final VoidCallback? onAction;
@@ -118,6 +124,11 @@ class SetupFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final body = [
+      PageHeader(title: title, note: note, wraps: true),
+      const SizedBox(height: Space.s4),
+      ...children,
+    ];
     return DesignPage(
       header: first ? null : const SizedBox(height: Space.smallButton),
       bottom: Column(
@@ -159,13 +170,91 @@ class SetupFrame extends StatelessWidget {
         ],
       ),
       children: [
-        ?above,
-        PageHeader(title: title, note: note, wraps: true),
-        const SizedBox(height: Space.s4),
-        ...children,
+        if (above case final above?)
+          _TakesRest(
+            height:
+                MediaQuery.sizeOf(context).height -
+                MediaQuery.paddingOf(context).vertical -
+                // Above the page, and the button with the soft edge over it.
+                Space.s16 -
+                Space.button -
+                Space.s32,
+            children: [
+              above,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.gap,
+                children: body,
+              ),
+            ],
+          )
+        else
+          ...body,
       ],
     );
   }
+}
+
+/// Two parts, one below the other. The second is as high as it needs, and the
+/// first gets what then is left of [height].
+class _TakesRest extends MultiChildRenderObjectWidget {
+  const _TakesRest({required this.height, required super.children});
+  final double height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTakesRest(height);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTakesRest render) =>
+      render.height = height;
+}
+
+class _RestData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTakesRest extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _RestData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _RestData> {
+  _RenderTakesRest(this._height);
+  double _height;
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _RestData) child.parentData = _RestData();
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final top = firstChild!, rest = lastChild!;
+    rest.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    final left = _height - rest.size.height - Space.gap;
+    top.layout(
+      BoxConstraints(
+        minWidth: width,
+        maxWidth: width,
+        maxHeight: math.max(0, left) + SetupFrame.spare,
+      ),
+      parentUsesSize: true,
+    );
+    final below = top.size.height + Space.gap;
+    (rest.parentData! as _RestData).offset = Offset(0, below);
+    size = Size(width, below + rest.size.height);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 /// One answer out of a list. Only the chosen one explains itself.

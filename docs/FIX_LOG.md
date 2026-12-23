@@ -129,4 +129,6 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - Titles, text and buttons are a little smaller, so that the app does not feel zoomed in (`DESIGN.md`).
 - The year of birth can also be typed, with "Type the year" under the wheel, in setup and in Your details. The age rule and its
   messages are the same as on the wheel (`domain/age.dart`).
+- The welcome page shows the ring with made-up days, marked "Example". It plays once in 4 seconds, saves nothing and does not vibrate.
+  It takes only the height that consent and the button leave, and is left out with large text (`setup/example.dart`).
 - With a saved key, the message box names the company that gets the messages. For OpenRouter it also says that they are passed on.

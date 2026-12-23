@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/opening.dart';
 import '../../app/health_import.dart';
 import '../../app/providers.dart';
 import '../../data/health_store.dart';
@@ -75,6 +76,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   double _done = 0;
   bool _forward = true;
 
+  /// The example on the first page plays only once.
+  bool _exampleSeen = false;
+
   @override
   void initState() {
     super.initState();
@@ -97,6 +101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() {
       _page = pages[index];
       _forward = by > 0;
+      _exampleSeen = true;
       _done = by > 0 ? math.max(_done, done) : done;
     });
   }
@@ -247,6 +252,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     SetupPage.welcome => WelcomePage(
       setup,
       openPolicy: () => ref.read(deviceProvider).openLink(privacyPolicyUri),
+      exampleStarts: ref.watch(
+        openingProvider.select((state) => state.phase != OpeningPhase.playing),
+      ),
+      exampleSeen: _exampleSeen,
     ),
     SetupPage.goal => GoalPage(setup),
     SetupPage.birthYear => BirthYearPage(setup),
