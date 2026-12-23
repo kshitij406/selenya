@@ -29,6 +29,9 @@ import 'urgent_help.dart';
 
 typedef _Provider = ({
   String name,
+
+  /// Who else gets the messages.
+  String? passesOn,
   String detail,
   String keyName,
   String keyPrefix,
@@ -43,6 +46,7 @@ typedef _Provider = ({
 const Map<String, _Provider> _providers = {
   'anthropic': (
     name: 'Anthropic',
+    passesOn: null,
     detail: 'Cloud · your key',
     keyName: SecureSecretKeys.anthropicApiKey,
     keyPrefix: 'sk-ant-',
@@ -55,6 +59,7 @@ const Map<String, _Provider> _providers = {
   ),
   'openai': (
     name: 'OpenAI',
+    passesOn: null,
     detail: 'Cloud · your key',
     keyName: SecureSecretKeys.openAiApiKey,
     keyPrefix: 'sk-',
@@ -67,6 +72,7 @@ const Map<String, _Provider> _providers = {
   ),
   'openrouter': (
     name: 'OpenRouter',
+    passesOn: 'which passes them to the company that runs the chosen model',
     detail: 'Many models · your key',
     keyName: SecureSecretKeys.openRouterApiKey,
     keyPrefix: 'sk-or-',
@@ -498,7 +504,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Widget _chat(_Connection connection) {
     final soft = Palette.of(context).soft;
-    final company = _SentTo(_providers[connection.provider]!.name);
+    final company = _SentTo(_providers[connection.provider]!);
     // A small phone with an open keyboard has no room for it by the box.
     final room =
         MediaQuery.sizeOf(context).height -
@@ -638,12 +644,12 @@ class _Disclaimer extends StatelessWidget {
 
 /// Who gets what is typed here.
 class _SentTo extends StatelessWidget {
-  const _SentTo(this.company);
-  final String company;
+  const _SentTo(this.provider);
+  final _Provider provider;
 
   @override
   Widget build(BuildContext context) => Text(
-    'Messages are sent to $company. Don’t include anything you need to keep private.',
+    'Messages are sent to ${[provider.name, ?provider.passesOn].join(', ')}. Don’t include anything you need to keep private.',
     textAlign: TextAlign.center,
     style: TypeScale.small.copyWith(color: Palette.of(context).soft),
   );

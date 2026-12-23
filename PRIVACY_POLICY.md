@@ -61,6 +61,7 @@ stays on your device, unused, until you remove it.
   chose. There is no Selenya server in between.
 - Beside the message box Selenya names the company that gets your messages, and asks
   you not to include anything you need to keep private.
+- OpenRouter passes your messages to the company that runs the model you choose.
 - Selenya does not save the chat. It is gone when you close the assistant.
 - Your key is sent only to that provider.
 - The provider handles what you send under its own terms and privacy policy.

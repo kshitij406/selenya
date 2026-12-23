@@ -1,7 +1,13 @@
 # For a clinician to review before release
 
-Every medical sentence that was added or changed on branch `fixes`. No clinician has seen any of it yet. The sources are linked in
+Every medical sentence that was added or changed on the branches `fixes`, `polish`, `assistant-safety` and `ready`, which are all in
+`ready`. **No clinician has seen any of it yet, and none of it may be released before one has approved it.** The sources are linked in
 `docs/HEALTH_SOURCES.md`, read on 23 December 2026. Tick a line when it is approved, or write the correction under it.
+
+- `fixes`: the safety check in Log, the contraception rules, the first part of "Assistant", and "Other texts".
+- `polish`: the look, and shorter texts in setup and Your details. They are at the end of "Other texts".
+- `assistant-safety`: the new replies of the assistant and "Need urgent help?".
+- `ready`: the line by the message box, and who counts as an adult.
 
 ## Safety check in Log (`mobile/lib/domain/engine/safety.dart`)
 
@@ -126,14 +132,46 @@ The message is checked on the phone. When it matches, nothing is sent and one of
 ### Added on branch `ready`
 
 - [ ] **By the message box, when a key is saved:** "Messages are sent to Anthropic. Don’t include anything you need to keep private." It
-  names the company that was chosen: Anthropic, OpenAI or OpenRouter. The privacy policy says the same. **Could this keep someone from
+  names the company that is in use. For OpenRouter: "Messages are sent to OpenRouter, which passes them to the company that runs the
+  chosen model. Don’t include anything you need to keep private." The privacy policy says the same. **Could this keep someone from
   writing about an emergency?** The check for emergencies runs on the phone first, and "Need urgent help?" stays above this line.
+- [ ] **Who may use the assistant:** "The assistant is only for people aged 18 or over. Selenya goes by your birth year, so it opens in
+  the year after you turn 18. Without a birth year it stays off." The urgent help page stays open to everyone.
 
-## "Recently postpartum" (nothing was changed)
+## Other texts
 
-- [ ] **When the pause after a birth starts.** Someone who ticks "Recently postpartum" in setup gets no estimates until three periods are
-  logged. The app does not ask for the date of the birth, so the pause counts from the day setup was finished. The answer can be taken
-  away in Your details, but not added there. Someone who gives birth while using the app therefore cannot say so. Please decide:
-  - Should the app ask for the date of the birth?
-  - Should it be possible to add the answer later, and what should then happen to the estimates?
-  - Are three logged periods the right end of the pause, also while breastfeeding?
+From `fixes`:
+
+- [ ] **Bleeding longer than seven days, the text itself:** "Arrange a clinician appointment to discuss bleeding that lasts longer than
+  seven days." It was in the app before but never showed. Source: ACOG abnormal uterine bleeding.
+- [ ] **Titles in the safety check:** "Chest pain", "Trouble breathing", "Fainting", "Fainting during a possible pregnancy" and "Shoulder
+  pain during a possible pregnancy".
+- [ ] **Labels in Trying:** "Positive test: higher-fertility estimate", "Within the wider estimate", "Estimates are paused" and "Estimates
+  are hidden".
+- [ ] **Contraception choices in setup.** Sterilization: "Periods go on, so their estimate stays. Fertile days are hidden, and you can show
+  them in Medicine." Another method: "Estimates stay paused, because Selenya cannot tell how it changes your cycle." I don’t know:
+  "Estimates stay paused until you choose a method in Medicine." Prefer not to say: "Fertile days are hidden. The period estimate may
+  be wrong with hormonal contraception."
+- [ ] **Contraception in Medicine:** "Estimates are paused, because some methods change periods and ovulation. Choose your method to see
+  them." or "… If your method is in the list, end “Another method” and add yours." Also "Fertile days are hidden because of this
+  answer. If you have stopped using it, add it here with its end date.", "Show fertile days: Hidden unless you turn this on. Period
+  estimates stay." and, for the emergency pill, "It is used once, so it has no entry here. Tick “Emergency contraception” in Log on the
+  day you took it."
+- [ ] **How bleeding days are counted:** "Dates with a selected flow level are treated as one episode when at most two days without one lie
+  between them. Those days count in its length. Light bleeding between periods is left out."
+- [ ] **Cycles that are left out of the averages:** "2 gaps were left out, the longest 120 days. Period starts under 15 or over 90 days apart
+  are not counted as one cycle." The numbers 15 and 90 are the app's own.
+- [ ] **When a pattern shows:** "Selenya shows it only when chance alone would rarely give a link this strong, and asks for more the more
+  you log." The page also has the existing sentence "This describes your
+  entries. It does not establish a cause or diagnose a condition."
+- [ ] **How sure a pattern is:** "Based on a few entries", "Based on several entries" and "Based on many entries".
+- [ ] **After the due date:** "3 days past your estimated due date", in Summary and in the widget. "Weeks are shown until 21 days after the
+  due date." The number 21 is the app's own.
+- [ ] **Period reminder:** "The day before your period may start". The text on the lock screen names no period.
+
+From `polish`:
+
+- [ ] **Setup:** "Cycles can change with age." by the birth year, "From the first day of one period to the day before the next." by the
+  usual cycle length and in Your details, and "Often unpredictable: Shows wider ranges."
+- [ ] **Your details:** "How long is your cycle, usually?", "How long is your period, usually?" and "Does your cycle seem to affect your
+  …?" with sleep, mood and similar.

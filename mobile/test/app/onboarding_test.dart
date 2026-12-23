@@ -224,6 +224,34 @@ void main() {
     expect(find.text('Are you using contraception now?'), findsOneWidget);
   });
 
+  // The year the wheel once stood on, untouched.
+  for (final (how, choose) in <(String, Future<void> Function(TestApp))>[
+    (
+      'a tap',
+      (app) async {
+        await chooseYear(app, 1997);
+        await app.tap(find.text('1998'));
+      },
+    ),
+    ('a screen reader', (app) => stepToYear(app, 1998)),
+  ]) {
+    testApp('someone born in 1998 can say so with $how', (app) async {
+      await app.start();
+      Future<void> press(String text) => app.tap(find.text(text).last);
+      await press('Store my selected health information locally');
+      await press('Get started');
+      await press('Understand my cycle');
+      await press('Continue');
+      await choose(app);
+      expect(
+        app.tester.getSemantics(find.bySemanticsLabel('Year of birth')).value,
+        '1998',
+      );
+      await press('Continue');
+      expect(find.text('Are you using contraception now?'), findsOneWidget);
+    });
+  }
+
   test('setup and the assistant agree on every year of birth', () {
     for (var born = 1880; born <= 2030; born++) {
       final draft = _draft('cycle')..birthYear = '$born';

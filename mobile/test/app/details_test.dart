@@ -6,6 +6,7 @@ import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/design/wheel.dart';
 
+import '../screens/every_screen.dart' show stepToYear;
 import '../support/app.dart';
 
 Future<HealthProfile> _profile(TestApp app) async =>
@@ -110,6 +111,46 @@ void main() {
     await app.tap(find.text('Save'));
     expect(find.byType(NumberWheel), findsNothing);
     expect((await _profile(app)).birthYear, 2013);
+  });
+
+  for (final how in ['a tap', 'a screen reader']) {
+    testApp('someone born in 1998 can say so with $how', (app) async {
+      await app.seed(
+        settings: {...onboarded}..remove(SK.birthYear),
+        logs: periodLogs,
+      );
+      await app.start();
+      await app.open(Routes.details);
+      await app.tap(find.text('Year of birth'));
+      if (how == 'a tap') {
+        final height = app.tester.getSize(find.byType(NumberWheel)).height / 5;
+        // From the words below 2013 to 1997.
+        await app.tester.drag(find.byType(NumberWheel), Offset(0, 17 * height));
+        await app.settle();
+        await app.tap(find.text('1998'));
+      } else {
+        await stepToYear(app, 1998);
+      }
+      await app.tap(find.text('Save'));
+      final profile = await _profile(app);
+      expect(profile.birthYear, 1998);
+      expect(profile.privacy.ageBand, 'adult');
+    });
+  }
+
+  testApp('a year that is saved shows as chosen', (app) async {
+    await app.seed(settings: onboarded, logs: periodLogs);
+    await app.start();
+    await app.open(Routes.details);
+    await app.tap(find.text('Year of birth'));
+    expect(find.text('Choose a year'), findsNothing);
+    expect(
+      app.tester.getSemantics(find.bySemanticsLabel('Year of birth')).value,
+      '1994',
+    );
+    await app.tap(find.text('Save'));
+    expect(find.byType(NumberWheel), findsNothing);
+    expect((await _profile(app)).birthYear, 1994);
   });
 
   testApp('a partner’s phone does not offer it', (app) async {

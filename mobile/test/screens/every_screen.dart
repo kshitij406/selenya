@@ -93,6 +93,20 @@ Future<void> chooseYear(TestApp app, int year) async {
   await app.settle();
 }
 
+/// Goes to a year as a screen reader does, one step at a time.
+Future<void> stepToYear(TestApp app, int year) async {
+  final wheel = find.semantics.byLabel('Year of birth');
+  for (var i = 0; i < 130; i++) {
+    final now = int.tryParse(wheel.evaluate().single.value);
+    if (now == year) return;
+    now != null && now < year
+        ? app.tester.semantics.increase(wheel)
+        : app.tester.semantics.decrease(wheel);
+    await app.settle();
+  }
+  fail('$year was not reached');
+}
+
 /// Every page of setup for one goal, answering what has to be answered. Stops
 /// on the last page and gives how many there were.
 Future<int> visitSetup(TestApp app, String goal, See see) async {

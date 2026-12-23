@@ -165,7 +165,8 @@ goes to its place on the lock or in setup (`OpeningPlace.mark`). If the page is 
 - `plain`: a fade, for reduced motion and after a loss. After 30 minutes away or unlocking, a short fade.
 
 ## Feel lab (`Lab`, `screens/feel_lab.dart`)
-You, Haptics, Feel lab, only in debug builds and with `--dart-define=FEEL_LAB=true`. One example of each interaction
+You, Haptics, Feel lab, only in debug builds and with `--dart-define=FEEL_LAB=true`. Android test builds need that switch, and a
+store build must never have it. One example of each interaction
 (`feel_examples.dart`, made-up data only), a slider for each spring and effect, slow motion, the 4 pt grid, and "Copy my settings".
 A new interaction gets an example here.
 

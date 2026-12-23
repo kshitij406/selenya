@@ -12,8 +12,11 @@ const _companies = {
   'openrouter': ('OpenRouter', SecureSecretKeys.openRouterApiKey, 'sk-or-x'),
 };
 
-String _line(String company) =>
-    'Messages are sent to $company. Don’t include anything you need to keep private.';
+String _line(String company) => switch (company) {
+  'OpenRouter' => 'Messages are sent to OpenRouter, which passes them to the company that runs the chosen model. Don’t include anything you need to keep private.',
+  _ =>
+    'Messages are sent to $company. Don’t include anything you need to keep private.',
+};
 
 void main() {
   for (final MapEntry(key: provider, value: (name, secret, key))
@@ -65,6 +68,29 @@ void main() {
       );
     }
   }
+
+  testApp('the line follows the provider that is really in use', (app) async {
+    for (final (_, secret, key) in _companies.values) {
+      await app.vault.write(secret, key);
+    }
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    expect(find.text(_line('Anthropic')), findsOneWidget);
+    for (final name in ['OpenRouter', 'OpenAI', 'Anthropic']) {
+      await app.tap(find.bySemanticsLabel('Open AI settings'));
+      await app.tap(find.text(name).last);
+      await app.tap(find.text('Save connection'));
+      expect(find.text(_line(name)), findsOneWidget);
+      expect(find.textContaining('Messages are sent to'), findsOneWidget);
+    }
+    // Looking at another provider without saving changes nothing.
+    await app.tap(find.bySemanticsLabel('Open AI settings'));
+    await app.tap(find.text('OpenRouter').last);
+    Navigator.of(app.tester.element(find.text('Save connection'))).pop();
+    await app.settle();
+    expect(find.text(_line('Anthropic')), findsOneWidget);
+  });
 
   testApp('without a key nothing is sent, so it names nobody', (app) async {
     await app.seed(settings: onboarded);
