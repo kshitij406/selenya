@@ -243,11 +243,11 @@ abstract final class Space {
   /// From an icon to its text in cards and rows. Buttons and chips use [s8].
   static const iconText = s12;
 
-  static const button = 56.0;
+  static const button = 52.0;
   static const smallButton = 44.0;
 
   /// The icon circle of a row, and so the height of one line in a row.
-  static const rowIcon = 40.0;
+  static const rowIcon = 36.0;
 
   /// A row of one line without an icon.
   static const rowText = 48.0;
@@ -350,7 +350,8 @@ abstract final class Motion {
 /// Text styles without a colour: they take it from what surrounds them.
 ///
 /// On an iPhone the values are the ones Apple publishes for SF Pro and SF Pro
-/// Rounded. Every style says its letter spacing, because Flutter does not add
+/// Rounded, one or two steps below its usual size, so that the app does not feel
+/// zoomed in. The phone's own text size still applies. Every style says its letter spacing, because Flutter does not add
 /// Apple's own and Material would add its own.
 abstract final class TypeScale {
   static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
@@ -378,13 +379,13 @@ abstract final class TypeScale {
     letterSpacing: _ios ? apple : 0,
   );
 
-  static TextStyle get largeTitle => _text(34, 41, FontWeight.w700, 0.40);
-  static TextStyle get title => _text(28, 34, FontWeight.w700, 0.38);
-  static TextStyle get section => _text(22, 28, FontWeight.w700, -0.26);
-  static TextStyle get cardTitle => _text(20, 25, FontWeight.w600, -0.45);
-  static TextStyle get heading => _text(17, 22, FontWeight.w600, -0.43);
-  static TextStyle get body => _text(17, 22, FontWeight.w400, -0.43);
-  static TextStyle get small => _text(15, 20, FontWeight.w400, -0.23);
+  static TextStyle get largeTitle => _text(32, 39, FontWeight.w700, 0.41);
+  static TextStyle get title => _text(26, 32, FontWeight.w700, 0.22);
+  static TextStyle get section => _text(20, 25, FontWeight.w700, -0.45);
+  static TextStyle get cardTitle => _text(18, 23, FontWeight.w600, -0.44);
+  static TextStyle get heading => _text(16, 21, FontWeight.w600, -0.31);
+  static TextStyle get body => _text(16, 21, FontWeight.w400, -0.31);
+  static TextStyle get small => _text(14, 19, FontWeight.w400, -0.15);
   static TextStyle get caption => _text(13, 18, FontWeight.w400, -0.08);
   static TextStyle get tiny => _text(12, 16, FontWeight.w400, 0);
 

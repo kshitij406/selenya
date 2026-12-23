@@ -56,17 +56,18 @@ One shape carries the app, the **petal**: a rounded capsule for one day or one a
 ## Type (`TypeScale`)
 System font on iPhone, Inter on Android. Numbers: SF Pro Rounded on iPhone, Nunito on Android, digits of equal width.
 Each style says its own letter spacing: Apple's published values on iPhone, none for Inter. Without it Flutter sets iPhone text
-too wide.
+too wide. Titles are two of Apple's steps below the usual size and text one, so that the app does not feel zoomed in.
+The phone's own text size still applies.
 
 | `largeTitle` | `title` | `section` | `cardTitle` | `heading` | `body` | `small` | `caption` | `tiny` | `number(size)` |
 |---|---|---|---|---|---|---|---|---|---|
-| 34/41 bold | 28/34 bold | 22/28 bold | 20/25 semibold | 17/22 semibold | 17/22 | 15/20 | 13/18 | 12/16 | 12 17 20 22 28 34 44 |
+| 32/39 bold | 26/32 bold | 20/25 bold | 18/23 semibold | 16/21 semibold | 16/21 | 14/19 | 13/18 | 12/16 | 12 17 20 22 28 34 44 |
 
 ## Space (`Space`) and corners (`Corner`)
 Only 4, 8, 12, 16, 24, 32 and 48. `test/screens/shared_values_test.dart` finds any other number in the screens.
 - 16 from the screen edge, 16 inside a card on all sides, 12 between cards, 32 between groups.
-- Rows: icon circle 40, 12 to the text, 4 from title to text.
-- Main button 56 high, small button 44. Touch targets 48 on Android and 44 on iPhone (`Tappable`).
+- Rows: icon circle 36, 12 to the text, 4 from title to text.
+- Main button 52 high, small button 44. Touch targets 48 on Android and 44 on iPhone (`Tappable`).
 - Corners: card 24, a control inside a card 12, buttons and chips fully round. No border, no shadow.
 
 ## Parts
