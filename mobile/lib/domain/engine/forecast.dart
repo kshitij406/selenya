@@ -1,5 +1,6 @@
 // The one forecast. Every screen, reminder, widget, report and the assistant
 // use this, so no two of them can give different dates or miss a pause.
+import '../contraception.dart';
 import '../daily_log.dart';
 import '../health_profile.dart';
 import 'cycle.dart';
@@ -20,6 +21,7 @@ class Forecast {
     required ISODate today,
     required List<DailyLog> logs,
     required HealthProfile profile,
+    required List<ContraceptionRegimen> regimens,
   }) {
     bool upToToday(ISODate date) => date.compareTo(today) <= 0;
     // Starts come from every log, so a run that began earlier stays one period.
@@ -55,6 +57,11 @@ class Forecast {
         bbtShiftEstimateCount: ovulations.length,
         positiveOpkThisCycle: forecast.diagnostics.evidence.any(
           (item) => item.kind == ForecastEvidenceKind.opkSuggestive,
+        ),
+        hormonal: hormonalOn(
+          today,
+          profile.reproductive.contraception,
+          regimens,
         ),
       ),
       diagnostics: forecast.diagnostics,

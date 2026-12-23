@@ -21,13 +21,15 @@ final summaryProvider = Provider<SummaryModel?>((ref) {
   final logs = ref.watch(logsProvider).value;
   final profile = ref.watch(profileProvider).value;
   final settings = ref.watch(settingsProvider).value;
-  return logs == null || profile == null || settings == null
+  final regimens = ref.watch(regimensProvider).value;
+  return logs == null || profile == null || settings == null || regimens == null
       ? null
       : SummaryModel(
           today: today,
           logs: logs,
           profile: profile,
           settings: settings,
+          regimens: regimens,
         );
 });
 

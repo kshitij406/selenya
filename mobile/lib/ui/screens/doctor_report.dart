@@ -614,7 +614,12 @@ class _DoctorModel {
 
     // The forecast keeps the full history, so a narrow report window does not
     // degrade it.
-    prediction = Forecast(today: today, logs: logs, profile: profile).context;
+    prediction = Forecast(
+      today: today,
+      logs: logs,
+      profile: profile,
+      regimens: regimens,
+    ).context;
 
     // Anchored to the end of the window, so a past range is not reported as
     // mostly unlogged.

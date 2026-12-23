@@ -1,5 +1,6 @@
 // What the Summary screen shows, worked out from the logs by the app's own
 // prediction and pattern rules. No widgets and no storage in here.
+import '../../domain/contraception.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/day_safety.dart';
@@ -55,6 +56,7 @@ class SummaryModel {
     required List<DailyLog> logs,
     required HealthProfile profile,
     Map<String, String> settings = const {},
+    List<ContraceptionRegimen> regimens = const [],
     PregnancyEnd? ended,
   }) {
     final model = TodayModel(
@@ -62,6 +64,7 @@ class SummaryModel {
       logs: logs,
       profile: profile,
       settings: settings,
+      regimens: regimens,
     );
     final starts = [
       for (final start in periodStartsFromLogs(logs))

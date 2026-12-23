@@ -239,11 +239,13 @@ final startupProvider = FutureProvider<void>((ref) async {
   ref
     ..listen(settingsProvider, (_, _) {})
     ..listen(profileProvider, (_, _) {})
-    ..listen(logsProvider, (_, _) {});
+    ..listen(logsProvider, (_, _) {})
+    ..listen(regimensProvider, (_, _) {});
   await Future.wait([
     ref.read(settingsProvider.future),
     ref.read(profileProvider.future),
     ref.read(logsProvider.future),
+    ref.read(regimensProvider.future),
   ]);
   ref
       .read(sessionProvider.notifier)

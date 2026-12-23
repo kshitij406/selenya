@@ -85,12 +85,14 @@ bool isHormonalContraception(String method) =>
 
 /// Applies durable profile context to a raw cycle-engine result. Onboarding
 /// answers adjust caution and uncertainty; they never become a diagnosis.
+/// [hormonal] replaces the undated answer from setup.
 PersonalizedPrediction applyPredictionContext(
   Prediction raw,
   HealthProfile profile, {
   int? completedCycles,
   int? bbtShiftEstimateCount,
   bool? positiveOpkThisCycle,
+  bool? hormonal,
 }) {
   final reasons = <PredictionReason>[];
   bool flagged(String flag) =>
@@ -98,7 +100,7 @@ PersonalizedPrediction applyPredictionContext(
 
   // The active mode, not a historic dating record, pauses cycle forecasts.
   final pregnancy = profile.primaryGoal == 'pregnancy';
-  final hormonal = isHormonalContraception(profile.reproductive.contraception);
+  hormonal ??= isHormonalContraception(profile.reproductive.contraception);
   if (pregnancy) {
     reasons.add(
       const PredictionReason(

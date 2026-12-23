@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../domain/contraception.dart';
+import '../../domain/engine/prediction_context.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/limits.dart';
@@ -58,6 +59,13 @@ class ContraceptionScreen extends ConsumerWidget {
     final current = [...entries.where((entry) => !_ended(entry))];
     final before = [...entries.where(_ended)];
     void add() => _push(context, const _AddPage());
+    final answer = ref.watch(profileProvider).value?.reproductive.contraception;
+    final fromSetup =
+        answer != null &&
+            isHormonalContraception(answer) &&
+            setupMethodCounts(answer, entries, ref.watch(todayProvider))
+        ? contraceptionMethodLabels[answer]
+        : null;
 
     return SubScreen(
       title: 'Medicine',
@@ -100,6 +108,14 @@ class ContraceptionScreen extends ConsumerWidget {
                   _EntryRow(entry),
                 ],
               ],
+            ),
+          ),
+        if (fromSetup != null)
+          DesignCard(
+            title: 'From setup: $fromSetup',
+            child: const Text(
+              'Fertile days are hidden because of this answer. If you have '
+              'stopped using it, add it here with its end date.',
             ),
           ),
         // Reminders belong to this phone, not to the data a partner shares.

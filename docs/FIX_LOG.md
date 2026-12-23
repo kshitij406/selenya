@@ -24,6 +24,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 11. Reports without the pregnancy status | Cycles, the cycle report and its PDF use the same check, with the status of each day. |
 | 12. Long bleeding never mentioned | The length of the current bleeding is passed to the rules, on every screen and in the reports. |
 | 2, 3, 4. Different forecasts on different screens | One cause, so one commit. `domain/engine/forecast.dart` is the only forecast. Summary, Calendar, widget, Trying, the doctor summary and the assistant use it, with the same limits. `predict` in `cycle.dart` stays only as the tested reference of the original. |
+| 1. Contraception added later ignored | A dated entry for a hormonal method hides fertile days from its first to its last day, on every screen. With several methods one hormonal method is enough. Medicine says so when the answer from setup is what hides them. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -35,3 +36,5 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - 42 weeks is the longest a pregnancy lasts. A shorter time could miss a warning, and a negative test ends it at any moment.
 - Notes that the user chose to share are not checked, only what is typed in the chat.
 - The forecast of Summary was kept as the shared one. It uses the middle value of the cycle lengths, leaves out breaks, and already had the limits for hormonal methods and pregnancy.
+- The answer from setup has no dates. It keeps counting until an entry for the same method has started; from then on the dates decide. An entry for another method does not cancel it.
+- Which methods are hormonal is the list setup already used. Emergency contraception, "other", "unknown" and the time after an injection ends have no rule. They are listed for the owner.

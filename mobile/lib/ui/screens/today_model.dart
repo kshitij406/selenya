@@ -1,6 +1,7 @@
 // What Today shows for one day. Port of the data half of
 // app/src/screens/Today.tsx.
 import '../../app/providers.dart' show storedPregnancyDating;
+import '../../domain/contraception.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/cycle_forecast.dart';
@@ -38,12 +39,18 @@ class TodayModel {
     required List<DailyLog> logs,
     required HealthProfile profile,
     required Map<String, String> settings,
+    required List<ContraceptionRegimen> regimens,
   }) {
     final history = [
       for (final log in logs)
         if (log.date.compareTo(date) <= 0) log,
     ];
-    final forecast = Forecast(today: date, logs: logs, profile: profile);
+    final forecast = Forecast(
+      today: date,
+      logs: logs,
+      profile: profile,
+      regimens: regimens,
+    );
     final recentStart = addDays(date, -27);
     final recent = [
       for (final log in history)

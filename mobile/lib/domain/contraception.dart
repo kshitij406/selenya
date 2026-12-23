@@ -1,6 +1,7 @@
 // Dated contraception history. Port of the regimen part of app/src/db/schema.ts.
 import 'daily_log.dart';
 import 'engine/cycle.dart';
+import 'engine/prediction_context.dart' show isHormonalContraception;
 
 extension type ContraceptionRegimen(JsonMap json) {
   String get id => json['id'] as String;
@@ -30,8 +31,35 @@ List<ContraceptionRegimen> sortRegimens(List<ContraceptionRegimen> entries) {
 ContraceptionRegimen? activeContraceptionRegimen(
   List<ContraceptionRegimen> entries,
   ISODate date,
-) => entries.where((entry) {
+) => entries.where((entry) => _activeOn(entry, date)).firstOrNull;
+
+bool _activeOn(ContraceptionRegimen entry, ISODate date) {
   final end = entry.endDate;
   return entry.startDate.compareTo(date) <= 0 &&
       (end == null || end.isEmpty || end.compareTo(date) >= 0);
-}).firstOrNull;
+}
+
+/// Whether [setupAnswer] still counts on [date]. It has no dates of its own,
+/// so an entry for the same method that has started takes over from it.
+bool setupMethodCounts(
+  String setupAnswer,
+  List<ContraceptionRegimen> entries,
+  ISODate date,
+) => !entries.any(
+  (entry) =>
+      entry.method == setupAnswer && entry.startDate.compareTo(date) <= 0,
+);
+
+/// Whether a hormonal method is in use on [date]. Which methods are hormonal
+/// is the rule that setup uses.
+bool hormonalOn(
+  ISODate date,
+  String setupAnswer,
+  List<ContraceptionRegimen> entries,
+) =>
+    entries.any(
+      (entry) =>
+          isHormonalContraception(entry.method) && _activeOn(entry, date),
+    ) ||
+    (isHormonalContraception(setupAnswer) &&
+        setupMethodCounts(setupAnswer, entries, date));
