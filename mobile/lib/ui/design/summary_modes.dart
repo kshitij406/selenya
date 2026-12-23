@@ -122,7 +122,7 @@ List<Widget> pregnancyCards(
       DesignCard(
         child: CardRow(
           title: 'Your pregnancy',
-          text: 'Add or check your pregnancy dating source in Settings to see pregnancy progress.',
+          text: 'Add or check your pregnancy dating source in You to see pregnancy progress.',
           glyph: Glyphs.pregnancy,
           onTap: onSettings,
         ),
@@ -262,7 +262,7 @@ List<Widget> pregnancyEndedCards(
         ),
         CardRow(
           title: 'Predictions',
-          text: 'Turn them on in Settings when you want to',
+          text: 'Turn them on in You when you want to',
           glyph: Glyphs.settings,
           onTap: onSettings,
         ),
