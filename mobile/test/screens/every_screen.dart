@@ -5,6 +5,7 @@ import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/content/articles.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/ui/design/wheel.dart';
 
 import '../support/app.dart';
 
@@ -82,6 +83,16 @@ Future<void> visitEveryScreen(TestApp app, See see) async {
   }
 }
 
+/// Turns the wheel of setup from its prompt, below this year, to [year].
+Future<void> chooseYear(TestApp app, int year) async {
+  await app.tester.ensureVisible(find.byType(NumberWheel));
+  await app.settle();
+  final rows = app.now.year + 1 - year;
+  final height = app.tester.getSize(find.byType(NumberWheel)).height / 5;
+  await app.tester.drag(find.byType(NumberWheel), Offset(0, rows * height));
+  await app.settle();
+}
+
 /// Every page of setup for one goal, answering what has to be answered. Stops
 /// on the last page and gives how many there were.
 Future<int> visitSetup(TestApp app, String goal, See see) async {
@@ -97,6 +108,8 @@ Future<int> visitSetup(TestApp app, String goal, See see) async {
       await press(goal);
       await press('Continue');
     } else if (on('What year were you born?')) {
+      await chooseYear(app, 1994);
+      await see('setup-$page-chosen');
       await press('Continue');
     } else if (on('Are you using contraception now?')) {
       await press('None');

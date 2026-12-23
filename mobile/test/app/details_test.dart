@@ -91,6 +91,27 @@ void main() {
     expect(profile.privacy.ageBand, '13-15');
   });
 
+  testApp('an unknown year of birth has to be chosen before it is saved', (
+    app,
+  ) async {
+    await app.seed(
+      settings: {...onboarded}..remove(SK.birthYear),
+      logs: periodLogs,
+    );
+    await app.start();
+    await app.open(Routes.details);
+    await app.tap(find.text('Year of birth'));
+    expect(find.text('Choose a year'), findsOneWidget);
+    await app.tap(find.text('Save'));
+    expect(find.byType(NumberWheel), findsOneWidget);
+    expect((await _profile(app)).birthYear, isNull);
+
+    await app.tap(find.text('2013'));
+    await app.tap(find.text('Save'));
+    expect(find.byType(NumberWheel), findsNothing);
+    expect((await _profile(app)).birthYear, 2013);
+  });
+
   testApp('a partner’s phone does not offer it', (app) async {
     await app.seed(
       settings: {

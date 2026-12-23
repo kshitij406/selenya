@@ -69,7 +69,9 @@ none. Do not add its permissions back.
   device. The chosen mode decides the steps after that.
 - Pregnancy pauses cycle forecasts. Hormonal contraception pauses the fertility forecast.
 - A blank answer is missing data. Logged cycles replace the stated cycle length.
-- People under 18 are not offered the AI assistant.
+- The AI assistant is off for people under 18 and when the age is not known
+  (`domain/assistant_age.dart`). A saved key stays on the phone. Setup, Your details and the assistant share one age rule
+  (`domain/age.dart`): only the birth year is known, so someone counts as 18 from the year after.
 - The "finished" mark is saved last, so a save that was cut short is not mistaken for a
   finished setup.
 

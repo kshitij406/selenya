@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/app/router.dart';
+import 'package:selenya/domain/age.dart';
+import 'package:selenya/domain/assistant_age.dart';
 import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/design/cycle_ring.dart';
@@ -91,8 +94,7 @@ void main() {
     expect(_bar(tester), greaterThan(0));
 
     // The wheel can be dragged.
-    await tester.drag(find.byType(NumberWheel), const Offset(0, 192));
-    await app.settle();
+    await chooseYear(app, 1994);
     await press('Continue');
     await press('None');
     await press('Continue');
@@ -148,6 +150,7 @@ void main() {
     await press('Get started');
     await press('Understand my cycle');
     await press('Continue');
+    await chooseYear(app, 1994);
     await press('Continue');
     final before = _bar(app.tester)!;
     // A hormonal method leaves pages out. The bar only ever grows.
@@ -166,7 +169,7 @@ void main() {
     expect(find.text('When did your last period start?'), findsOneWidget);
   });
 
-  testApp('the year is no answer until the wheel or Continue is used', (
+  testApp('the year is no answer until the wheel is moved or tapped', (
     app,
   ) async {
     await app.start();
@@ -176,18 +179,99 @@ void main() {
     await press('Understand my cycle');
     await press('Continue');
     expect(find.text('Skip'), findsNothing);
+
+    Future<void> cannotGoOn() async {
+      await press('Continue');
+      expect(find.text('What year were you born?'), findsOneWidget);
+    }
+
+    // It starts on words, and the years beside them are nobody's.
+    final wheel = find.bySemanticsLabel('Year of birth');
+    String shown() => app.tester.getSemantics(wheel).value;
+    expect(shown(), 'Choose a year');
+    expect(find.textContaining('aged 13'), findsNothing);
+    await cannotGoOn();
+    // A tap on the words is no answer either.
+    await press('Choose a year');
+    await cannotGoOn();
+
     // Someone under 13 cannot go on.
+    await press('2025');
+    expect(shown(), '2025');
+    expect(find.textContaining('aged 13 or older'), findsOneWidget);
+    await cannotGoOn();
+
+    // Back on the words, an answer is taken away again.
+    await app.tester.drag(find.byType(NumberWheel), const Offset(0, 1500));
+    await app.settle();
+    expect(find.textContaining('aged 13'), findsNothing);
     await app.tester.fling(
       find.byType(NumberWheel),
       const Offset(0, -700),
-      6000,
+      9000,
     );
     for (var i = 0; i < 6; i++) {
       await app.settle();
     }
-    expect(find.textContaining('aged 13 or older'), findsOneWidget);
+    expect(shown(), 'Choose a year');
+    await cannotGoOn();
+
+    // A tap on a year is an answer.
+    await chooseYear(app, 1994);
+    await press('1995');
+    expect(shown(), '1995');
     await press('Continue');
-    expect(find.text('What year were you born?'), findsOneWidget);
+    expect(find.text('Are you using contraception now?'), findsOneWidget);
+  });
+
+  test('setup and the assistant agree on every year of birth', () {
+    for (var born = 1880; born <= 2030; born++) {
+      final draft = _draft('cycle')..birthYear = '$born';
+      final profile = normalizeHealthProfile(
+        draft.profile(year: 2026, now: '2026-07-15T12:00:00.000Z'),
+        '2026-07-15T12:00:00.000Z',
+      );
+      final adult = profile.privacy.ageBand == 'adult';
+      expect(
+        assistantAllowed(
+          year: 2026,
+          profile: profile,
+          settings: draft.settings,
+        ),
+        adult,
+        reason: '$born',
+      );
+      // Certainly 18, and no year that setup refuses.
+      expect(adult, born <= 2007 && born >= 1906, reason: '$born');
+      expect(validBirthYear(born, 2026), born <= 2013 && born >= 1906);
+    }
+  });
+
+  testApp('who turns 18 this year is not an adult anywhere yet', (app) async {
+    Future<void> press(String text) => app.tap(find.text(text).last);
+    await app.start();
+    await press('Store my selected health information locally');
+    await press('Get started');
+    await press('Follow my pregnancy');
+    await press('Continue');
+    await chooseYear(app, 2008);
+    expect(find.textContaining('guardian requirements'), findsOneWidget);
+    await press('2007');
+    expect(find.textContaining('guardian requirements'), findsNothing);
+    await press('2008');
+    await press('Continue');
+    await press('Choose a date');
+    await press('1');
+    await press('OK');
+    await press('Continue');
+    await press('Open Selenya');
+    for (var i = 0; i < 10; i++) {
+      await app.settle();
+    }
+    final profile = (await app.tester.runAsync(app.store.healthProfile))!;
+    expect(profile.privacy.ageBand, '16-17');
+    await app.open(Routes.assistant);
+    expect(find.text('For adults only'), findsOneWidget);
   });
 
   for (final goal in setupGoals) {
@@ -225,6 +309,7 @@ void main() {
     await press('Get started');
     await press('Understand my cycle');
     await press('Continue');
+    await chooseYear(app, 1994);
     await press('Continue');
     await press('Skip');
     // A date that is picked and then not remembered is not kept.

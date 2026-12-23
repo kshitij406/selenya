@@ -6,7 +6,7 @@ import 'tokens.dart';
 
 /// Numbers one above the other. The one in the middle is chosen: it is dark
 /// and full size, and the others fade. A tap on another number brings it to
-/// the middle.
+/// the middle. With a [prompt] it can start without a number.
 class NumberWheel extends StatefulWidget {
   const NumberWheel({
     super.key,
@@ -17,12 +17,15 @@ class NumberWheel extends StatefulWidget {
     required this.label,
     this.unit,
     this.rows = 5,
-  });
+    this.prompt,
+    this.onPrompt,
+  }) : assert(value != null || prompt != null, 'Nothing to start on');
   final int first;
   final int last;
 
-  /// In the middle at the start, and whenever it changes from outside.
-  final int value;
+  /// In the middle at the start, and whenever it changes from outside. Null
+  /// starts on the [prompt].
+  final int? value;
 
   /// Called only once the person moves the wheel.
   final ValueChanged<int> onChanged;
@@ -36,22 +39,33 @@ class NumberWheel extends StatefulWidget {
   /// How many numbers are in view.
   final int rows;
 
+  /// Stands below the last number and is no answer.
+  final String? prompt;
+
+  /// Called when the person goes back to the [prompt].
+  final VoidCallback? onPrompt;
+
   @override
   State<NumberWheel> createState() => _NumberWheelState();
 }
 
 class _NumberWheelState extends State<NumberWheel> {
-  late int _value = widget.value.clamp(widget.first, widget.last);
-  late final _wheel = FixedExtentScrollController(
-    initialItem: _value - widget.first,
-  );
+  late int _item = _itemOf(widget.value);
+  late final _wheel = FixedExtentScrollController(initialItem: _item);
+
+  int get _numbers => widget.last - widget.first + 1;
+  int get _items => _numbers + (widget.prompt == null ? 0 : 1);
+
+  int _itemOf(int? value) => value == null
+      ? _numbers
+      : value.clamp(widget.first, widget.last) - widget.first;
 
   @override
   void didUpdateWidget(NumberWheel old) {
     super.didUpdateWidget(old);
-    if (widget.value != old.value && widget.value != _value) {
-      _value = widget.value.clamp(widget.first, widget.last);
-      _wheel.jumpToItem(_value - widget.first);
+    if (widget.value != old.value && _itemOf(widget.value) != _item) {
+      _item = _itemOf(widget.value);
+      _wheel.jumpToItem(_item);
     }
   }
 
@@ -61,19 +75,19 @@ class _NumberWheelState extends State<NumberWheel> {
     super.dispose();
   }
 
-  void _onItem(int index) {
-    final next = widget.first + index;
-    if (next == _value) return;
+  void _onItem(int item) {
+    if (item == _item) return;
     // Flutter's wheel is silent on both kinds of phone, so this is the only
     // tick there is, and the switch in You turns it off.
     Haptics.tick(context);
-    setState(() => _value = next);
-    widget.onChanged(next);
+    setState(() => _item = item);
+    item < _numbers
+        ? widget.onChanged(widget.first + item)
+        : widget.onPrompt?.call();
   }
 
-  void _goTo(int value) {
-    if (value < widget.first || value > widget.last) return;
-    final item = value - widget.first;
+  void _goTo(int item) {
+    if (item < 0 || item >= _items) return;
     Motion.reduced(context)
         ? _wheel.jumpToItem(item)
         : _wheel.animateToItem(
@@ -88,17 +102,22 @@ class _NumberWheelState extends State<NumberWheel> {
     final p = Palette.of(context);
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
     final height = scaler.scale(48);
-    String say(int value) =>
-        widget.unit == null ? '$value' : '$value ${widget.unit}';
+    final unit = widget.unit;
+    String say(int item) => [
+      if (item == _numbers) widget.prompt! else '${widget.first + item}',
+      if (item < _numbers) ?unit,
+    ].join(' ');
+    final more = _item < _items - 1;
+    final less = _item > 0;
     return Semantics(
       container: true,
       slider: true,
       label: widget.label,
-      value: say(_value),
-      increasedValue: _value < widget.last ? say(_value + 1) : null,
-      decreasedValue: _value > widget.first ? say(_value - 1) : null,
-      onIncrease: _value < widget.last ? () => _goTo(_value + 1) : null,
-      onDecrease: _value > widget.first ? () => _goTo(_value - 1) : null,
+      value: say(_item),
+      increasedValue: more ? say(_item + 1) : null,
+      decreasedValue: less ? say(_item - 1) : null,
+      onIncrease: more ? () => _goTo(_item + 1) : null,
+      onDecrease: less ? () => _goTo(_item - 1) : null,
       excludeSemantics: true,
       child: SizedBox(
         height: height * widget.rows,
@@ -116,7 +135,7 @@ class _NumberWheelState extends State<NumberWheel> {
               builder: (context, constraints) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (tap) => _goTo(
-                  _value +
+                  _item +
                       ((tap.localPosition.dy - constraints.maxHeight / 2) /
                               height)
                           .round(),
@@ -129,13 +148,16 @@ class _NumberWheelState extends State<NumberWheel> {
                   physics: const FixedExtentScrollPhysics(),
                   onSelectedItemChanged: _onItem,
                   childDelegate: ListWheelChildBuilderDelegate(
-                    childCount: widget.last - widget.first + 1,
+                    childCount: _items,
                     builder: (context, index) => _Number(
                       wheel: _wheel,
                       index: index,
                       height: height,
-                      text: '${widget.first + index}',
-                      unit: index == _value - widget.first ? widget.unit : null,
+                      text: index < _numbers
+                          ? '${widget.first + index}'
+                          : widget.prompt!,
+                      words: index == _numbers,
+                      unit: index == _item && index < _numbers ? unit : null,
                       scaler: scaler,
                     ),
                   ),
@@ -155,6 +177,7 @@ class _Number extends StatelessWidget {
     required this.index,
     required this.height,
     required this.text,
+    required this.words,
     required this.unit,
     required this.scaler,
   });
@@ -162,13 +185,16 @@ class _Number extends StatelessWidget {
   final int index;
   final double height;
   final String text;
+
+  /// The prompt, which is words and not a number.
+  final bool words;
   final String? unit;
   final TextScaler scaler;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final style = TypeScale.number(34);
+    final style = words ? TypeScale.heading : TypeScale.number(34);
     return AnimatedBuilder(
       animation: wheel,
       builder: (context, _) {
@@ -188,12 +214,16 @@ class _Number extends StatelessWidget {
                   Text(
                     text,
                     textScaler: scaler,
-                    style: style.copyWith(
-                      fontWeight: near > 0.5
-                          ? FontWeight.w700
-                          : FontWeight.w600,
-                      color: p.ink,
-                    ),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: words
+                        ? style.copyWith(color: p.soft)
+                        : style.copyWith(
+                            fontWeight: near > 0.5
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: p.ink,
+                          ),
                   ),
                   // Beside the number, which itself stays in the middle.
                   if (unit case final unit?)

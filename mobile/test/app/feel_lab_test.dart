@@ -100,5 +100,11 @@ void main() {
       final text = File(file.path).readAsStringSync();
       if (text.contains('FEEL_LAB')) expect(file.path, contains('ios.yml'));
     }
+    final ios = File('../.github/workflows/ios.yml').readAsStringSync();
+    final set = RegExp(r'FEEL_LAB=(.*)').allMatches(ios).single.group(1);
+    expect(
+      set!.trim(),
+      r"""${{ contains(fromJSON('["feel", "fixes", "polish", "ready"]'), github.ref_name) }}""",
+    );
   });
 }

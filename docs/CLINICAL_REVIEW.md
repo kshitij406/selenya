@@ -81,3 +81,59 @@ The message is checked on the phone. When it matches, nothing is sent and one of
   abnormal uterine bleeding (the app's existing limit).
 - [ ] **Which words count.** The list in `mobile/test/fixes/assistant_screen_test.dart` shows what is caught and what is let through. Please
   add phrases that patients use.
+
+### Added on branch `assistant-safety`
+
+**No clinician is confirmed yet. These replies must not be released before one has approved them.**
+
+- [ ] **Overdose or poisoning, new reply:** "Taking too much of a medicine, or swallowing something poisonous, can be an emergency, even if
+  you feel well now. Contact local emergency services or go to the nearest emergency department now. Do not wait for symptoms, do not
+  drive yourself, and do not try to make yourself sick. Take the packaging with you if you can. In the US you can also call Poison Help
+  on 1-800-222-1222 at any time, and in the UK NHS 111. If you wanted to hurt yourself or might do it again, tell them, and stay with
+  someone you trust if you can. In the US you can call or text 988 at any time. In the UK you can call Samaritans on 116 123 at any
+  time." Sources: NHS poisoning, NHS help for suicidal thoughts, MedlinePlus poison control, 988 Lifeline.
+  - For paracetamol the NHS says to call 111 first. The app cannot tell cases apart, so it takes the careful side.
+  - It shows from five tablets or more, or for words such as "too many" and "a whole box". **Is five right?** Fewer can be too much for
+    some medicines, and those are missed.
+- [ ] **Violence, new reply:** "I’m sorry this is happening. It is not your fault, and you deserve to be safe. If you are in danger now,
+  call your local emergency number when it is safe to. Trained people can talk with you in confidence at any time, also if you are not
+  sure what to call this. In the US: National Domestic Violence Hotline, 1-800-799-7233. In the UK: National Domestic Abuse Helpline,
+  0808 2000 247. Someone with access to your phone may be able to see your calls and the websites you visit, so a phone they cannot get
+  at is safer. If you are injured, get medical care as soon as it is safe. You do not have to decide anything now. Selenya does not save
+  this chat, and closing the assistant clears it." Sources: NHS getting help for domestic violence, womenshealth.gov, the Hotline,
+  National Domestic Abuse Helpline. The sentence about injuries has **no source of its own**.
+  - It has no link, no text line and no advice to tell or confront anyone. Please have someone who works with domestic abuse read it too.
+  - It also shows for rape and for violence by a parent. **Should those have their own lines?**
+- [ ] **Pressure on the neck, added to the violence reply:** "If anyone has put pressure on your neck, get medical care even if nothing shows
+  and you feel fine." Source: Gloucestershire Hospitals NHS Trust. No national NHS page was found.
+- [ ] **Violence together with a medical emergency or suicide:** the existing reply comes first, then the violence reply.
+- [ ] **Warning signs in pregnancy or after a birth, new reply:** "What you describe can be a warning sign during pregnancy or in the year
+  after a birth, and it needs medical care now. Call your midwife, maternity unit or obstetric clinician straight away, at any hour. If
+  you cannot reach them or feel very unwell, contact local emergency services or go to the nearest emergency department. Do not wait
+  until tomorrow or for an app response." It shows for fewer movements, waters breaking, early contractions, a bad headache, changed
+  vision, swollen face or hands, fever, and heavy bleeding after a birth. The reply about bleeding and pain did not fit these. Sources:
+  CDC urgent maternal warning signs, NHS baby movements, NHS premature labour.
+- [ ] **More signs that get the existing urgent reply:** fever with a tampon or with severe pelvic pain, a drooping face or slurred speech, and
+  one swollen painful leg. Sources: NHS toxic shock syndrome, stroke, DVT. For toxic shock and DVT alone the NHS says 111 or an urgent
+  appointment, so the app is stricter.
+- [ ] **"Need urgent help?", on every page of the assistant:** "Selenya can miss an emergency. Do not wait for an answer." It opens a page with
+  "Seek emergency care now" and all the replies of this list, each under a title, and "Selenya cannot tell whether you need care. If you
+  are worried, get help, also when nothing here fits."
+- [ ] **A question that is not sent because there is no key:** "If you may need care, do not wait: open “Need urgent help?”."
+- [ ] **"What counts as a heavy period?"** gets the heavy bleeding reply. No article in the app answers it, so there is no link.
+- [ ] **All messages that are tested:** `mobile/test/fixes/assistant_messages.dart`.
+
+### Added on branch `ready`
+
+- [ ] **By the message box, when a key is saved:** "Messages are sent to Anthropic. Don’t include anything you need to keep private." It
+  names the company that was chosen: Anthropic, OpenAI or OpenRouter. The privacy policy says the same. **Could this keep someone from
+  writing about an emergency?** The check for emergencies runs on the phone first, and "Need urgent help?" stays above this line.
+
+## "Recently postpartum" (nothing was changed)
+
+- [ ] **When the pause after a birth starts.** Someone who ticks "Recently postpartum" in setup gets no estimates until three periods are
+  logged. The app does not ask for the date of the birth, so the pause counts from the day setup was finished. The answer can be taken
+  away in Your details, but not added there. Someone who gives birth while using the app therefore cannot say so. Please decide:
+  - Should the app ask for the date of the birth?
+  - Should it be possible to add the answer later, and what should then happen to the estimates?
+  - Are three logged periods the right end of the pause, also while breastfeeding?

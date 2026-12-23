@@ -2,6 +2,7 @@
 // of birth.
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/age.dart';
 import '../../design/card.dart';
 import '../../design/fields.dart';
 import '../../design/glyphs.dart';
@@ -116,44 +117,40 @@ class BirthYearPage extends StatefulWidget {
 }
 
 class _BirthYearPageState extends State<BirthYearPage> {
-  /// In the middle of the wheel. It is an answer only once the person moves
-  /// the wheel or taps Continue.
-  late int _shown =
-      int.tryParse(widget.setup.draft.birthYear) ?? widget.setup.year - 28;
+  /// Null until the person moves the wheel or taps a year.
+  late int? _born = int.tryParse(widget.setup.draft.birthYear);
+
+  void _choose(int? born) => setState(() {
+    _born = born;
+    widget.setup.draft.birthYear = validBirthYear(born, widget.setup.year)
+        ? '$born'
+        : '';
+  });
 
   @override
   Widget build(BuildContext context) {
     final setup = widget.setup;
-    final age = setup.year - _shown;
-    final valid = validAge(age);
+    final valid = validBirthYear(_born, setup.year);
     return SetupFrame(
       title: 'What year were you born?',
       note: 'Cycles can change with age.',
       action: 'Continue',
-      notice: !valid
-          ? 'Selenya is for people aged $minimumAge or older.'
-          : age < 18
+      notice: _born == null || certainlyAdult(_born, setup.year)
+          ? null
+          : valid
           ? 'Regional or guardian requirements may also apply.'
-          : null,
-      onAction: valid
-          ? () {
-              setup.draft.birthYear = '$_shown';
-              setup.next();
-            }
-          : null,
+          : 'Selenya is for people aged $minimumAge or older.',
+      onAction: valid ? setup.next : null,
       children: [
         DesignCard(
           child: NumberWheel(
-            first: setup.year - 100,
+            first: setup.year - oldestAge,
             last: setup.year,
-            value: _shown,
+            value: _born,
+            prompt: 'Choose a year',
             label: 'Year of birth',
-            onChanged: (year) => setState(() {
-              _shown = year;
-              setup.draft.birthYear = validAge(setup.year - year)
-                  ? '$year'
-                  : '';
-            }),
+            onChanged: _choose,
+            onPrompt: () => _choose(null),
           ),
         ),
       ],

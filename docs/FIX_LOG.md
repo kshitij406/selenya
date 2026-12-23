@@ -104,3 +104,27 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - An import asks about deleted days with either choice, also with "Replace with the file" and on a phone without any days.
 - Deleting everything also forgets the deleted days, so a backup can then be restored without that question.
 - A day saved in Log without a change keeps its old date, or none.
+
+## Branch `assistant-safety`, made from `fixes` at 8aee9dd
+- The safety check of the assistant knows more emergencies, has its own replies for overdose, violence and pregnancy warning signs, and
+  works without a key. "I took a whole bottle of pills" now gets the overdose reply, which also names the suicide lines.
+- Messages it had not seen: it caught 29 of 45 emergencies, then 21 of 30 after more fixes. All are tests now. Word matching will
+  always miss some.
+- The assistant is off under 18 and without a known age. A birth year does not say if someone has had their birthday, so it opens in
+  the year after they turn 18. It is also off on a phone with a partner's data, because the original app stored the partner's birth
+  year over the own one.
+- "Need urgent help?" is on every page of the assistant and opens the app's emergency advice without a key, a connection or a known age.
+  With large text or an open keyboard only its title shows, so that it always fits.
+- What is typed is kept only while the assistant is open. The keyboard is asked not to learn from it, and the pages stay out of the
+  app switcher, on Android 12 and older also out of screenshots.
+- The heavy bleeding reply has no link, because no article says what counts as heavy.
+- No clinician has approved the new replies. See `CLINICAL_REVIEW.md`.
+
+## Branch `ready`, `polish` at ba61473 joined with `assistant-safety` at 2615b7a
+- The assistant has the look of `polish` and all the behaviour of `assistant-safety`. Its safety check is the same file, byte for byte.
+- Setup called someone an adult from the year they turn 18, the assistant only from the year after. Both now use `domain/age.dart` and
+  wait for the year after. The oldest age is 120 in both. Setup had 100.
+- The wheel for the birth year starts on "Choose a year". Before, "Continue" accepted an adult year that nobody had chosen. In Your
+  details, "Save" did the same when no year was stored.
+- With a saved key, the message box names the company that gets the messages.
+- The lowest age, 13, still goes by the birth year alone, as in the original app. Someone who turns 13 later this year can start.

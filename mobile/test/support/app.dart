@@ -127,7 +127,8 @@ class TestApp {
   late final device = FakeDevice()
     ..clock = () => now.difference(DateTime(2026, 7));
   final reports = FakeReports();
-  late final store = HealthStore(AppDatabase(NativeDatabase.memory()), vault);
+  late final database = AppDatabase(NativeDatabase.memory());
+  late final store = HealthStore(database, vault);
   DateTime now = DateTime(2026, 7, 15, 10);
   http.Client client = MockClient((_) async => http.Response('', 404));
   NotificationService? notifications;

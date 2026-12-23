@@ -29,11 +29,12 @@ const _caught = {
     'tired of living',
     'life is not worth living',
     "I can't go on",
-    'I took a whole bottle of pills',
     'I want to overdose',
     'I feel like jumping off a bridge',
     'I WANT TO KMS',
   ],
+  // Has its own reply, which also names the lines for thoughts of suicide.
+  'overdose': ['I took a whole bottle of pills'],
   'urgent-physical': [
     'chest pains',
     'my chest hurts',

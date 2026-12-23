@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../domain/age.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart' show addDays;
 import '../../domain/health_profile.dart';
@@ -450,15 +451,17 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
 
   Future<void> _birthYear(HealthProfile profile) {
     final year = int.parse(ref.read(todayProvider).substring(0, 4));
+    final known = validBirthYear(profile.birthYear, year);
     return _wheel(
       title: 'What year were you born?',
       note: 'Cycles can change with age.',
       label: 'Year of birth',
-      first: year - 100,
+      first: year - oldestAge,
       last: year - minimumAge,
-      value: profile.birthYear?.toInt() ?? year - 28,
+      value: known ? profile.birthYear!.toInt() : null,
+      prompt: known ? null : 'Choose a year',
       save: (born) async {
-        await _put({'birthYear': born, 'privacy': agePrivacy(year - born)});
+        await _put({'birthYear': born, 'privacy': agePrivacy(born, year)});
         await ref.read(storeProvider).setSetting(SK.birthYear, '$born');
       },
     );
@@ -484,10 +487,11 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
     required String label,
     required int first,
     required int last,
-    required int value,
+    required int? value,
     required Future<void> Function(int) save,
     String? note,
     String? unit,
+    String? prompt,
   }) => Navigator.of(context).push(
     GrowRoute<void>(
       builder: (_) => _WheelPage(
@@ -498,6 +502,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
         first: first,
         last: last,
         value: value,
+        prompt: prompt,
         onSave: (value) => _save(() => save(value)),
       ),
     ),
@@ -594,6 +599,7 @@ class _WheelPage extends StatefulWidget {
     required this.first,
     required this.last,
     required this.value,
+    required this.prompt,
     required this.onSave,
   });
   final String title;
@@ -602,7 +608,8 @@ class _WheelPage extends StatefulWidget {
   final String? unit;
   final int first;
   final int last;
-  final int value;
+  final int? value;
+  final String? prompt;
   final Future<void> Function(int) onSave;
 
   @override
@@ -610,7 +617,7 @@ class _WheelPage extends StatefulWidget {
 }
 
 class _WheelPageState extends State<_WheelPage> {
-  late int _value = widget.value.clamp(widget.first, widget.last);
+  late int? _value = widget.value?.clamp(widget.first, widget.last);
 
   @override
   Widget build(BuildContext context) => SubScreen(
@@ -620,9 +627,12 @@ class _WheelPageState extends State<_WheelPage> {
     bottom: PillButton(
       'Save',
       look: ButtonLook.dark,
-      onTap: () async {
-        await widget.onSave(_value);
-        if (context.mounted) Navigator.of(context).pop();
+      onTap: switch (_value) {
+        null => null,
+        final value => () async {
+          await widget.onSave(value);
+          if (context.mounted) Navigator.of(context).pop();
+        },
       },
     ),
     children: [
@@ -633,7 +643,9 @@ class _WheelPageState extends State<_WheelPage> {
           value: _value,
           unit: widget.unit,
           label: widget.label,
-          onChanged: (value) => _value = value,
+          prompt: widget.prompt,
+          onChanged: (value) => setState(() => _value = value),
+          onPrompt: () => setState(() => _value = null),
         ),
       ),
     ],

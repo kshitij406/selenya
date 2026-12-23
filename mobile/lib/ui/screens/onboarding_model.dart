@@ -1,5 +1,6 @@
 // Questions, answers and the profile they produce. Port of the logic in
 // app/src/screens/Onboarding.tsx.
+import '../../domain/age.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/pregnancy.dart';
@@ -284,21 +285,6 @@ final estimateConditions = [
 const usualCycleLength = 28;
 const usualPeriodLength = 5;
 
-const minimumAge = 13;
-
-bool validAge(int? age) => age != null && age >= minimumAge && age <= 100;
-
-/// What the profile says about an age. Setup and Your details store the same.
-JsonMap agePrivacy(int? age) => {
-  'ageBand': switch (age) {
-    null => 'unknown',
-    >= 18 => 'adult',
-    >= 16 => '16-17',
-    _ => '13-15',
-  },
-  'minimumAgeConfirmed': validAge(age),
-};
-
 /// The answers so far. The screen changes them in place.
 class ObDraft {
   String birthYear = '';
@@ -316,10 +302,6 @@ class ObDraft {
 
   bool healthImportAttempted = false;
   String healthAuthorization = 'not-determined';
-
-  int? ageIn(int year) => RegExp(r'^\d{4}$').hasMatch(birthYear)
-      ? year - int.parse(birthYear)
-      : null;
 
   bool get hormonal => _hormonalMethods.contains(contraception);
 
@@ -367,7 +349,6 @@ class ObDraft {
   /// The complete profile, replacing whatever was stored. What setup does not
   /// ask is left as it is in an empty profile.
   JsonMap profile({required int year, required String now}) {
-    final age = ageIn(year);
     final latest = startsToLog.firstOrNull;
     final dating = pregnancyDating;
     final pregnant = goal == 'pregnancy';
@@ -413,7 +394,7 @@ class ObDraft {
         'notifications': 'not-requested',
       },
       'privacy': {
-        ...agePrivacy(age),
+        ...agePrivacy(int.tryParse(birthYear), year),
         'localOnly': true,
         'onboardingVersion': 2,
         'consentLedger': [

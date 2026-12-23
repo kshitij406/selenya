@@ -4,6 +4,9 @@
 //     --dart-define=TEXT=2 --dart-define=WIDTH=320
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/app/router.dart';
+import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/services/secure_vault.dart';
 
 import '../support/app.dart';
 import 'every_screen.dart';
@@ -81,5 +84,25 @@ void main() {
         );
       });
     }
+    pictures('the assistant', (app) async {
+      final see = _pictures(app);
+      await app.vault.write(SecureSecretKeys.anthropicApiKey, 'sk-ant-api-x');
+      await app.seed(settings: onboarded);
+      await app.start(textScale: _text.toDouble());
+      await app.open(Routes.assistant);
+      await see('assistant-chat');
+      await app.tester.enterText(find.byType(TextField), 'I took 20 ibuprofen');
+      await app.tester.pump();
+      await app.tap(find.bySemanticsLabel('Send message'));
+      await see('assistant-safety-reply');
+      await app.tap(find.text('Need urgent help?'));
+      await see('assistant-urgent-help');
+    });
+    pictures('the assistant of someone under 18', (app) async {
+      await app.seed(settings: {...onboarded, SK.birthYear: '2011'});
+      await app.start(textScale: _text.toDouble());
+      await app.open(Routes.assistant);
+      await _pictures(app)('assistant-adults-only');
+    });
   }, skip: _folder.isEmpty);
 }
