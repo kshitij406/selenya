@@ -26,6 +26,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 2, 3, 4. Different forecasts on different screens | One cause, so one commit. `domain/engine/forecast.dart` is the only forecast. Summary, Calendar, widget, Trying, the doctor summary and the assistant use it, with the same limits. `predict` in `cycle.dart` stays only as the tested reference of the original. |
 | 1. Contraception added later ignored | A dated entry for a hormonal method hides fertile days from its first to its last day, on every screen. With several methods one hormonal method is enough. Medicine says so when the answer from setup is what hides them. |
 | 24. Usual cycle over 60 days | Up to 90 days it is used as entered. Above that there is no estimate, because the app counts a longer gap as missing data, not as a cycle. |
+| 25. Widget says "Period" without bleeding | "Period" shows only while the bleeding of this cycle is logged. The widget also gets the text of the next 14 days, so it does not keep an old day. After that it asks to open the app. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the

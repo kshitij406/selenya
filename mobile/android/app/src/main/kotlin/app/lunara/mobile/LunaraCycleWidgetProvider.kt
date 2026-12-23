@@ -11,6 +11,9 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONException
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * The home screen widget. The class name, the preferences file and its key come
@@ -80,8 +83,11 @@ class LunaraCycleWidgetProvider : AppWidgetProvider() {
                 .getString(SNAPSHOT, null) ?: return empty
             return try {
                 val snapshot = JSONObject(json)
-                val headline = snapshot.optString("headline").trim()
-                if (headline.isEmpty()) empty else headline to snapshot.optString("detail").trim()
+                // The text of an earlier day would be wrong today. An older app
+                // wrote one text without days, which the next start replaces.
+                val today = snapshot.optJSONObject("days")?.optJSONArray(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+                val headline = today?.optString(0)?.trim().orEmpty()
+                if (headline.isEmpty()) empty else headline to today!!.optString(1).trim()
             } catch (_: JSONException) {
                 empty
             }

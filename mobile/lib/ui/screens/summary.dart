@@ -45,8 +45,12 @@ class SummaryPage extends ConsumerWidget {
           .read(widgetServiceProvider)
           .publish(
             model.goal == 'pregnancy'
-                ? pregnancyWidgetSnapshot(model.pregnancy, now)
-                : cycleWidgetSnapshot(model.prediction, summary.today, now),
+                ? pregnancyWidgetSnapshot(model.pregnancy, summary.today, now)
+                : cycleWidgetSnapshot(
+                    model.forecast,
+                    ref.read(logsProvider).value ?? const [],
+                    now,
+                  ),
           )
           .onError<Object>((_, _) {}),
     );
