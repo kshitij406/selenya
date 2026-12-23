@@ -49,9 +49,12 @@ nobody else.
 **Open source.** The code is public, so anyone can check these claims. The link is
 in Settings.
 
-Estimates are for information only. Do not use them to prevent pregnancy. Selenya
-is not a medical device and does not replace a clinician. It is not affiliated
-with Flo Health Inc. or any other period-tracking company.
+**Not a medical device.** Selenya is not a medical device and does not diagnose,
+treat, cure, or prevent any medical condition. Ask a doctor or another health
+professional for medical advice. Estimates are for information only. Do not use
+them to prevent pregnancy.
+
+Selenya is not affiliated with Flo Health Inc. or any other period-tracking company.
 
 ## Sourcing note: why this over Flo (or another mainstream period app)?
 

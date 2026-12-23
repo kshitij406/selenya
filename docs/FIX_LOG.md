@@ -42,6 +42,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 10. Patterns found in chance | A pattern shows only when chance alone would rarely give it, stricter with more symptoms. In 300 made-up people without any link, fewer than 1 in 10 now see one (96 in 100 before). The label says how many entries it rests on. |
 | New: lock page | Setting a PIN first shows that it cannot be recovered. "Can't unlock?" explains fingerprint or Face ID and how to erase and restore. Erasing needs two more confirmations. The keypad no longer sticks when storage fails, and a clock set back no longer makes the wait longer. |
 | New: leaving partner view | Partner sharing offers "Stop viewing". If everything on the phone is the partner's, it empties the phone after a second yes. Otherwise it only ends the view. Nothing is sent to a server either way. |
+| 21. Closing Log lost entries | Already fixed on `feel`. `test/app/motion_test.dart` checks the question on each way out, the Back button too. |
+| New: store text | The draft says that Selenya is not a medical device, does not diagnose, treat, cure, or prevent any medical condition, and tells people to ask a health professional. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -66,3 +68,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - Erasing from the lock page deletes only what is on the phone. "Delete all data" in Privacy also deletes the cloud backup, which would destroy the copy someone locked out needs.
 - Someone who holds the locked phone can erase the app. They could already do that by uninstalling it, and they never see any data.
 - The old app mixed the partner's days with the user's own and did not note which is which. So Selenya asks, and deletes nothing when the answer is "yes" or "not sure".
+- "Pregnancy ended" was taken out of this release. The unfinished work is on the branch `pregnancy-ended`, see `docs/PREGNANCY_ENDED.md` there.
