@@ -5,7 +5,45 @@ import '../daily_log.dart';
 import '../health_profile.dart';
 import 'cycle.dart';
 import 'cycle_forecast.dart';
+import 'day_safety.dart';
 import 'prediction_context.dart';
+
+/// Estimates return after this many period starts: two whole cycles.
+const _startsToResume = 3;
+
+/// Why nothing can be estimated on [today] although periods are logged.
+PredictionReason? _pauseOn(
+  ISODate today,
+  List<DailyLog> logs,
+  HealthProfile profile,
+  List<ISODate> periodStarts,
+) {
+  bool resumedSince(ISODate date) =>
+      periodStarts.where((start) => start.compareTo(date) > 0).length >=
+      _startsToResume;
+  final test = positiveTestBefore(today, logs);
+  if (test != null && !resumedSince(test)) {
+    return const PredictionReason(
+      'positive-test',
+      'suppresses',
+      'You logged a positive or faint pregnancy test. Estimates start again '
+          'after a negative test, or after three more periods.',
+    );
+  }
+  // Setup asks about a recent birth without its date. The day of the answer is
+  // the nearest thing to it.
+  if (profile.conditions.contains('postpartum') &&
+      !resumedSince(addDays(profile.createdAt.substring(0, 10), -1))) {
+    return const PredictionReason(
+      'recent-birth',
+      'suppresses',
+      'You said that you gave birth recently. Bleeding after a birth is not a '
+          'period, and cycles can take time to return. Estimates start again '
+          'after three periods are logged.',
+    );
+  }
+  return null;
+}
 
 class Forecast {
   const Forecast._({
@@ -24,8 +62,7 @@ class Forecast {
     required List<ContraceptionRegimen> regimens,
   }) {
     bool upToToday(ISODate date) => date.compareTo(today) <= 0;
-    // Starts come from every log, so a run that began earlier stays one period.
-    final periodStarts = periodStartsFromLogs(logs).where(upToToday).toList();
+    final periodStarts = periodStartsFromLogs(logs, today: today);
     final ovulations = ovulationsFromLogs(logs).where(upToToday).toList();
     final recentStart = addDays(today, -27);
     final forecast = buildCycleForecast(
@@ -63,6 +100,7 @@ class Forecast {
           profile.reproductive.contraception,
           regimens,
         ),
+        pause: _pauseOn(today, logs, profile, periodStarts),
       ),
       diagnostics: forecast.diagnostics,
     );

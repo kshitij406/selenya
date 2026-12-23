@@ -66,13 +66,13 @@ class SummaryModel {
       settings: settings,
       regimens: regimens,
     );
-    final starts = [
-      for (final start in periodStartsFromLogs(logs))
-        if (start.compareTo(today) <= 0) start,
-    ];
+    final starts = model.forecast.periodStarts;
     // Nothing is counted during or after a pregnancy, or across a long gap.
     final counts =
-        ended == null && model.goal != 'pregnancy' && !model.diagnostics.stale;
+        ended == null &&
+        model.goal != 'pregnancy' &&
+        !model.paused &&
+        !model.diagnostics.stale;
     return SummaryModel._(
       today,
       model,

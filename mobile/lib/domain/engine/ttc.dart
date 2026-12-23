@@ -329,7 +329,9 @@ TtcOverview buildTtcOverview(
         ? fertilityDayGuide(today, prediction)
         : FertilityDayGuide(
             band: FertilityBand.unknown,
-            label: 'Estimates are hidden',
+            label: pause.code == 'hormonal-contraception'
+                ? 'Estimates are hidden'
+                : 'Estimates are paused',
             relativeDay: null,
             rationale: pause.message,
           ),

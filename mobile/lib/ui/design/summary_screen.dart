@@ -268,7 +268,9 @@ class _SummaryScreenState extends State<SummaryScreen>
 
   RingCentre _centre(bool known) {
     if (!known) {
-      return _model.model.diagnostics.stale
+      return _model.model.paused
+          ? const RingCentre(top: 'Estimates are', value: 'Paused', unit: '')
+          : _model.model.diagnostics.stale
           ? const RingCentre(
               top: 'Estimates are',
               value: 'Paused',
@@ -325,11 +327,16 @@ class _SummaryScreenState extends State<SummaryScreen>
 
   Widget _fertile() {
     final window = _model.fertileWindow;
-    final hidden = _model.model.context.reasons.any(
-      (reason) => reason.code == 'hormonal-contraception',
-    );
+    final pause = _model.model.forecast.pause;
     final (value, unit) = window == null
-        ? (hidden ? 'Hidden' : 'Unknown', null)
+        ? (
+            pause == null
+                ? 'Unknown'
+                : _model.model.paused
+                ? 'Paused'
+                : 'Hidden',
+            null,
+          )
         : _range(window);
     return DesignCard(
       title: 'Fertile days',
@@ -341,8 +348,10 @@ class _SummaryScreenState extends State<SummaryScreen>
         size: window != null && unit == null ? 22 : 30,
         note: window != null
             ? 'Estimate only'
-            : hidden
-            ? 'Hormonal contraception'
+            : pause != null
+            ? (_model.model.paused
+                  ? 'No estimate for now'
+                  : 'Hormonal contraception')
             : 'No estimate yet',
       ),
     );
@@ -374,7 +383,10 @@ class _SummaryScreenState extends State<SummaryScreen>
       final window? => [_range(window).$1, ?_range(window).$2].join(' '),
       null => null,
     };
-    final reason = _model.model.context.reasons.firstOrNull;
+    // A pause has its own card above.
+    final reason = _model.model.paused
+        ? null
+        : _model.model.context.reasons.firstOrNull;
     return DesignCard(
       child: CardRow(
         title: window == null

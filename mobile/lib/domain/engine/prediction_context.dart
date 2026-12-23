@@ -85,7 +85,8 @@ bool isHormonalContraception(String method) =>
 
 /// Applies durable profile context to a raw cycle-engine result. Onboarding
 /// answers adjust caution and uncertainty; they never become a diagnosis.
-/// [hormonal] replaces the undated answer from setup.
+/// [hormonal] replaces the undated answer from setup. [pause] stops every
+/// estimate, as a pregnancy does.
 PersonalizedPrediction applyPredictionContext(
   Prediction raw,
   HealthProfile profile, {
@@ -93,6 +94,7 @@ PersonalizedPrediction applyPredictionContext(
   int? bbtShiftEstimateCount,
   bool? positiveOpkThisCycle,
   bool? hormonal,
+  PredictionReason? pause,
 }) {
   final reasons = <PredictionReason>[];
   bool flagged(String flag) =>
@@ -109,6 +111,8 @@ PersonalizedPrediction applyPredictionContext(
         'Cycle, ovulation, and fertile-window forecasts are paused during a pregnancy context.',
       ),
     );
+  } else if (pause != null) {
+    reasons.add(pause);
   } else if (hormonal) {
     reasons.add(
       const PredictionReason(
@@ -193,8 +197,8 @@ PersonalizedPrediction applyPredictionContext(
     );
   }
 
-  final period = !pregnancy;
-  final ovulation = !pregnancy && !hormonal;
+  final period = !pregnancy && pause == null;
+  final ovulation = period && !hormonal;
   return PersonalizedPrediction(
     prediction: Prediction(
       nextPeriodStart: period ? raw.nextPeriodStart : null,

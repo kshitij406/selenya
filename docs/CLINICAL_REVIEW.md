@@ -25,6 +25,7 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
 - [ ] **Bleeding longer than seven days.** The rule and its text are the app's own, but nothing ever used them. Now the flow entries are
   counted, with up to two days without an entry inside. In a possible or confirmed pregnancy the app shows "Contact a clinician
   today" instead of the appointment.
+- [ ] **Pause texts.** "You said that you gave birth recently. Bleeding after a birth is not a period, and cycles can take time to return. Estimates start again after three periods are logged." and "You logged a positive or faint pregnancy test. Estimates start again after a negative test, or after three more periods." The number three is our own choice.
 
 ## Assistant (`mobile/lib/domain/assistant_safety.dart`)
 

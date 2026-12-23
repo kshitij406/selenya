@@ -83,6 +83,9 @@ class TodayModel {
   CycleForecastDiagnostics get diagnostics => forecast.diagnostics;
   Prediction get prediction => forecast.prediction;
 
+  /// Paused by a test or a birth. A pregnancy has its own Summary.
+  bool get paused => goal != 'pregnancy' && !context.periodForecast;
+
   int? get daysToOvulation => prediction.ovulationDate == null
       ? null
       : daysBetween(date, prediction.ovulationDate!);
@@ -101,6 +104,9 @@ class TodayModel {
 
   /// What to say when there is no period to count from.
   ({String title, String body}) get startNotice {
+    if (paused) {
+      return (title: 'Estimates are paused', body: forecast.pause!.message);
+    }
     // An old period start tells how long tracking lapsed, not where the cycle
     // is, so ask for a fresh date instead of counting across the gap.
     if (diagnostics.stale) {

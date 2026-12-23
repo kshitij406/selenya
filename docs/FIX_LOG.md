@@ -28,6 +28,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 24. Usual cycle over 60 days | Up to 90 days it is used as entered. Above that there is no estimate, because the app counts a longer gap as missing data, not as a cycle. |
 | 25. Widget says "Period" without bleeding | "Period" shows only while the bleeding of this cycle is logged. The widget also gets the text of the next 14 days, so it does not keep an old day. After that it asks to open the app. |
 | 23. Period on a coming day | Such a day counts nowhere, and the calendar no longer offers it. One already logged can still be removed. |
+| 15. Recent birth or positive test | All estimates pause, with the reason on Summary and Trying. A negative test or three later periods end it. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -41,3 +42,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The forecast of Summary was kept as the shared one. It uses the middle value of the cycle lengths, leaves out breaks, and already had the limits for hormonal methods and pregnancy.
 - The answer from setup has no dates. It keeps counting until an entry for the same method has started; from then on the dates decide. An entry for another method does not cancel it.
 - Which methods are hormonal is the list setup already used. Emergency contraception, "other", "unknown" and the time after an injection ends have no rule. They are listed for the owner.
+- After a birth, periods count from the day the setup answer was saved, because the app does not know the date of the birth. Three starts mean two whole cycles.
