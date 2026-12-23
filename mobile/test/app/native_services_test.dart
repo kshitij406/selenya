@@ -50,7 +50,7 @@ void main() {
     app.biometrics = _Biometrics(null);
     await app.seed(settings: locked);
     await app.start();
-    expect(find.text('Enter PIN'), findsNothing);
+    expect(find.text('Enter your PIN'), findsNothing);
   });
 
   testApp('coming back asks only once the app is active', (app) async {
@@ -77,7 +77,7 @@ void main() {
       binding.handleAppLifecycleStateChanged(state);
     }
     await app.settle();
-    expect(find.text('Enter PIN'), findsOneWidget);
+    expect(find.text('Enter your PIN'), findsOneWidget);
     expect(biometrics.prompts, 1);
 
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -89,15 +89,18 @@ void main() {
     app.biometrics = _Biometrics('USER_CANCELLED');
     await app.seed(settings: locked);
     await app.start();
-    expect(find.text('Enter PIN'), findsOneWidget);
+    expect(find.text('Enter your PIN'), findsOneWidget);
     expect(find.textContaining('was unavailable'), findsNothing);
+    final asked = (app.biometrics as _Biometrics).prompts;
+    await app.tap(find.text('Fingerprint'));
+    expect((app.biometrics as _Biometrics).prompts, asked + 1);
   });
 
   testApp('a lockout keeps the PIN screen and says so', (app) async {
     app.biometrics = _Biometrics('LOCKED_OUT');
     await app.seed(settings: locked);
     await app.start();
-    expect(find.text('Enter PIN'), findsOneWidget);
+    expect(find.text('Enter your PIN'), findsOneWidget);
     expect(find.textContaining('Use your PIN'), findsOneWidget);
   });
 

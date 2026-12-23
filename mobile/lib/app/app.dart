@@ -176,7 +176,8 @@ class _LockGate extends ConsumerWidget {
             child: ExcludeFocus(excluding: locked, child: child),
           ),
         ),
-        if (locked) const PinLockScreen(),
+        // Its own messenger, or a note from the pages behind would show here.
+        if (locked) const ScaffoldMessenger(child: PinLockScreen()),
       ],
     );
   }

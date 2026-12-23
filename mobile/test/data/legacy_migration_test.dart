@@ -519,9 +519,9 @@ void main() {
     expect(find.text('LegacyMigrationFailed (read timeout)'), findsOneWidget);
     app.legacy.failure = null;
     await app.tap(find.text('Try again'));
-    for (var i = 0; i < 20 && !find.text('Enter PIN').tryEvaluate(); i++) {
+    for (var i = 0; i < 20 && !find.text('Enter your PIN').tryEvaluate(); i++) {
       await app.settle();
     }
-    expect(find.text('Enter PIN'), findsOneWidget);
+    expect(find.text('Enter your PIN'), findsOneWidget);
   });
 }

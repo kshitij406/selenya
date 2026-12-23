@@ -1,14 +1,21 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/crypto.dart';
 import '../../domain/setting_keys.dart';
-import '../components/basics.dart';
-import '../theme.dart';
+import '../design/card.dart';
+import '../design/day_strip.dart';
+import '../design/glyphs.dart';
+import '../design/mark.dart';
+import '../design/tappable.dart';
+import '../design/tokens.dart';
+
+const _delete = 'Delete';
 
 /// Covers the app until the PIN is entered. From the fifth wrong PIN in a row
 /// each attempt starts a wait of 30 seconds, doubling up to 5 minutes.
@@ -109,10 +116,14 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     });
   }
 
+  void _refuse() {
+    if (!Motion.reduced(context)) unawaited(_shake.forward(from: 0));
+  }
+
   Future<void> _press(String digit) async {
     if (_checking) return;
     if (_waitSeconds > 0) {
-      unawaited(_shake.forward(from: 0));
+      _refuse();
       return;
     }
     setState(() => _entered += digit);
@@ -138,141 +149,207 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
       _setLockUntil(until);
     }
     if (!mounted) return;
-    unawaited(_shake.forward(from: 0));
+    _refuse();
     setState(() {
       _entered = '';
       _checking = false;
     });
   }
 
+  void _erase() {
+    if (_entered.isEmpty || _checking) return;
+    setState(() => _entered = _entered.substring(0, _entered.length - 1));
+  }
+
+  String get _biometricName {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    return switch (_biometricKind) {
+      'face' when ios => 'Face ID',
+      'fingerprint' => ios ? 'Touch ID' : 'Fingerprint',
+      _ when ios => 'Biometric unlock',
+      _ => 'Fingerprint or face',
+    };
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: PaperBackground(
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 28,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Enter PIN',
-                    style: AppText.display(22, weight: 800),
+  Widget build(BuildContext context) {
+    final statusBar = MediaQuery.viewPaddingOf(context).top;
+    // Neutral on purpose: no category colour and nothing about the person.
+    return Scaffold(
+      body: PageBackground(
+        plain: true,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final short = box.maxHeight < 720;
+              final across = short ? 14.0 : 22.0;
+              final size = math
+                  .min(
+                    (box.maxWidth - 32 - 2 * across) / 3,
+                    (box.maxHeight - (short ? 250 : 360)) / 4,
+                  )
+                  .clamp(60.0, 84.0);
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: box.maxWidth,
+                    minHeight: box.maxHeight,
                   ),
-                ),
-                Semantics(
-                  label: '${_entered.length} of 4 digits entered',
-                  liveRegion: true,
-                  child: AnimatedBuilder(
-                    animation: _shake,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(
-                        math.sin(_shake.value * math.pi * 6) *
-                            8 *
-                            (1 - _shake.value),
-                        0,
-                      ),
-                      child: child,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      math.max(16, (short ? 24 : 74) - statusBar),
+                      16,
+                      short ? 16 : 64,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 12,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      spacing: short ? 16 : 24,
                       children: [
-                        for (var i = 0; i < 4; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i < _entered.length
-                                  ? AppColors.period.fill
-                                  : null,
-                              border: Border.all(
-                                color: AppColors.period.fill,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
+                        _header(context, short),
+                        _keypad(size, across, short ? 10 : 14),
                       ],
                     ),
                   ),
                 ),
-                if (_biometricKind != 'none')
-                  AppChip(
-                    _authBusy
-                        ? 'Checking…'
-                        : _biometricKind == 'face'
-                        ? 'Unlock with Face ID'
-                        : 'Unlock with biometrics',
-                    selected: false,
-                    onTap: _authBusy ? null : _unlockWithBiometrics,
-                  ),
-                if (_authError case final error?) _error(error),
-                if (_waitSeconds > 0)
-                  _error('Too many attempts. Try again in ${_waitSeconds}s.'),
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.6,
-                  child: Column(
-                    spacing: 14,
-                    children: [
-                      for (final row in const [
-                        ['1', '2', '3'],
-                        ['4', '5', '6'],
-                        ['7', '8', '9'],
-                        ['', '0', '⌫'],
-                      ])
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 14,
-                          children: [for (final key in row) _key(key)],
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, bool short) => Column(
+    children: [
+      SelenyaMark(size: short ? 64 : 96),
+      const SizedBox(height: 16),
+      Semantics(
+        header: true,
+        child: Text(
+          'Enter your PIN',
+          textAlign: TextAlign.center,
+          // Larger would push the digits off a small phone.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.5),
+          style: TypeScale.cardTitle.copyWith(fontSize: 24, height: 1.25),
+        ),
+      ),
+      const SizedBox(height: 20),
+      AnimatedBuilder(
+        animation: _shake,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(
+            math.sin(_shake.value * math.pi * 6) * 8 * (1 - _shake.value),
+            0,
+          ),
+          child: child,
+        ),
+        child: CodePetals(filled: _entered.length, of: 4),
+      ),
+      if (_authError case final error?) _error(context, error),
+      if (_waitSeconds > 0)
+        _error(context, 'Too many attempts. Try again in ${_waitSeconds}s.'),
+    ],
+  );
+
+  Widget _error(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          GlyphIcon(Glyphs.warning, color: Palette.of(context).ink),
+          Flexible(child: Text(text, style: TypeScale.small)),
+        ],
       ),
     ),
   );
 
-  Widget _error(String text) => Semantics(
-    liveRegion: true,
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: AppText.sans(11, color: AppColors.period.text, height: 1.45),
-    ),
-  );
+  Widget _keypad(double size, double across, double down) =>
+      MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.6,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: down,
+          children: [
+            for (final row in const [
+              ['1', '2', '3'],
+              ['4', '5', '6'],
+              ['7', '8', '9'],
+              ['', '0', _delete],
+            ])
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: across,
+                children: [
+                  for (final key in row)
+                    switch (key) {
+                      '' when _biometricKind != 'none' => _Key(
+                        _authBusy ? 'Checking…' : _biometricName,
+                        size: size,
+                        onTap: _authBusy ? null : _unlockWithBiometrics,
+                      ),
+                      '' => SizedBox.square(dimension: size),
+                      _delete => _Key(key, size: size, onTap: _erase),
+                      _ => _Key(
+                        key,
+                        size: size,
+                        digit: true,
+                        onTap: () => _press(key),
+                      ),
+                    },
+                ],
+              ),
+          ],
+        ),
+      );
+}
 
-  Widget _key(String key) => key.isEmpty
-      ? const SizedBox(width: 70, height: 70)
-      : Pressable(
-          label: key == '⌫' ? 'Delete' : key,
-          excludeChildSemantics: true,
-          scale: 0.94,
-          onTap: () => key == '⌫'
-              ? setState(() {
-                  if (_entered.isNotEmpty && !_checking) {
-                    _entered = _entered.substring(0, _entered.length - 1);
-                  }
-                })
-              : _press(key),
-          child: Container(
-            width: 70,
-            height: 70,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.card,
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Text(key, style: AppText.display(25, tracking: 0)),
+/// A round button for a digit, or a bare word beside the zero.
+class _Key extends StatelessWidget {
+  const _Key(
+    this.label, {
+    required this.size,
+    required this.onTap,
+    this.digit = false,
+  });
+  final String label;
+  final double size;
+  final VoidCallback? onTap;
+  final bool digit;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Tappable(
+      label: label,
+      onTap: onTap,
+      scale: 0.96,
+      focusRadius: size,
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        padding: EdgeInsets.all(digit ? 4 : 0),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: digit ? p.card : null,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style:
+                (digit
+                        ? TypeScale.number(34)
+                        : TypeScale.small.copyWith(fontWeight: FontWeight.w600))
+                    .copyWith(color: onTap == null ? p.soft : p.ink),
           ),
-        );
+        ),
+      ),
+    );
+  }
 }

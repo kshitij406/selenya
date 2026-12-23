@@ -7,12 +7,15 @@ import 'package:selenya/data/transfer.dart';
 import 'package:selenya/domain/content/tracker_catalog.dart';
 import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/ui/design/day_strip.dart';
+import 'package:selenya/ui/design/note.dart';
 import 'package:selenya/ui/screens/settings_actions.dart';
 
 import 'package:selenya/app/router.dart';
 import 'package:selenya/ui/screens/settings.dart';
 
 import '../support/app.dart';
+import '../support/contrast.dart';
 
 Future<DailyLog?> _log(TestApp app, String date) =>
     app.tester.runAsync<DailyLog?>(() => app.store.dailyLog(date));
@@ -188,6 +191,95 @@ void main() {
       await _enterPin(app, '4821');
       expect(find.text('Log period'), findsOneWidget);
     });
+
+    testApp('is neutral: digits and Delete, nothing from behind it', (
+      app,
+    ) async {
+      await locked(app);
+      expect(find.text('Enter your PIN'), findsOneWidget);
+      for (var digit = 0; digit <= 9; digit++) {
+        expect(find.bySemanticsLabel('$digit'), findsOneWidget);
+      }
+      expect(find.textContaining('Forgot'), findsNothing);
+      expect(find.textContaining('Fingerprint'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('period|Summary')), findsNothing);
+      await app.tap(find.text('1'));
+      await app.tap(find.text('2'));
+      expect(find.bySemanticsLabel('2 of 4 digits entered'), findsOneWidget);
+      await app.tap(find.text('Delete'));
+      expect(find.bySemanticsLabel('1 of 4 digits entered'), findsOneWidget);
+    });
+
+    testApp('a note from the pages behind does not show on the lock', (
+      app,
+    ) async {
+      await locked(app);
+      await _enterPin(app, '4821');
+      showNote(app.tester.element(find.text('Log period')), 'Note from behind');
+      await app.settle();
+      app.container.read(sessionProvider.notifier).lockIfPinSet();
+      await app.settle();
+      expect(find.text('Enter your PIN'), findsOneWidget);
+      expect(find.text('Note from behind'), findsNothing);
+    });
+
+    for (final reduced in [false, true]) {
+      testApp(
+        reduced
+            ? 'does not shake with reduced motion'
+            : 'shakes and counts down while locked out',
+        (app) async {
+          app.tester.platformDispatcher.accessibilityFeaturesTestValue =
+              FakeAccessibilityFeatures(disableAnimations: reduced);
+          addTearDown(
+            app.tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          await app.seed(
+            settings: {
+              SK.pinLockUntil: '${app.now.millisecondsSinceEpoch + 30000}',
+            },
+          );
+          await locked(app);
+          expect(find.textContaining('Try again in 30s.'), findsOneWidget);
+          final petals = find.byType(CodePetals);
+          final rest = app.tester.getTopLeft(petals);
+          await app.tester.tap(find.text('1'));
+          await app.tester.pump();
+          await app.tester.pump(const Duration(milliseconds: 40));
+          expect(app.tester.getTopLeft(petals), reduced ? rest : isNot(rest));
+          app.now = app.now.add(const Duration(seconds: 1));
+          await app.tester.pump(const Duration(seconds: 1));
+          expect(find.textContaining('Try again in 29s.'), findsOneWidget);
+        },
+      );
+    }
+
+    for (final dark in [false, true]) {
+      testApp('fits a small phone at double text, ${dark ? 'dark' : 'light'}', (
+        app,
+      ) async {
+        if (dark) {
+          app.tester.platformDispatcher.platformBrightnessTestValue =
+              Brightness.dark;
+          addTearDown(
+            app.tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+        }
+        await app.seed(
+          settings: {
+            SK.pinLockUntil: '${app.now.millisecondsSinceEpoch + 30000}',
+          },
+        );
+        await locked(app);
+        app.tester.platformDispatcher.textScaleFactorTestValue = 2;
+        app.tester.view.physicalSize = const Size(320, 568);
+        await app.settle();
+        expect(app.tester.takeException(), isNull);
+        expect(unreadableTexts(app.tester), isEmpty);
+        await app.tester.ensureVisible(find.text('Delete'));
+        expect(app.tester.takeException(), isNull);
+      });
+    }
 
     testApp('waits after five wrong PINs, also after a restart', (app) async {
       await locked(app);
