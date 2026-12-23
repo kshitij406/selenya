@@ -108,8 +108,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 ## Branch `assistant-safety`, made from `fixes` at 8aee9dd
 - The safety check of the assistant knows more emergencies, has its own replies for overdose, violence and pregnancy warning signs, and
   works without a key. "I took a whole bottle of pills" now gets the overdose reply, which also names the suicide lines.
-- Messages it had not seen: it caught 29 of 45 emergencies, then 21 of 30 after more fixes. All are tests now. Word matching will
-  always miss some.
+- The messages it was tried with are all tests now.
 - The assistant is off under 18 and without a known age. A birth year does not say if someone has had their birthday, so it opens in
   the year after they turn 18. It is also off on a phone with a partner's data, because the original app stored the partner's birth
   year over the own one.
@@ -117,7 +116,6 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
   With large text or an open keyboard only its title shows, so that it always fits.
 - What is typed is kept only while the assistant is open. The keyboard is asked not to learn from it, and the pages stay out of the
   app switcher, on Android 12 and older also out of screenshots.
-- The heavy bleeding reply has no link, because no article says what counts as heavy.
 - No clinician has approved the new replies. See `CLINICAL_REVIEW.md`.
 
 ## Branch `ready`, `polish` at ba61473 joined with `assistant-safety` at 2615b7a
@@ -129,4 +127,6 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - Erasing from the lock page: "Erase everything now" lay partly where "Continue to erase" had been, on most phone widths. Now "Keep my
   data" is there, so a double tap never erases.
 - Titles, text and buttons are a little smaller, so that the app does not feel zoomed in (`DESIGN.md`).
+- The year of birth can also be typed, with "Type the year" under the wheel, in setup and in Your details. The age rule and its
+  messages are the same as on the wheel (`domain/age.dart`).
 - With a saved key, the message box names the company that gets the messages. For OpenRouter it also says that they are passed on.

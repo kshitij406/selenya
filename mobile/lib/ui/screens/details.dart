@@ -19,9 +19,11 @@ import '../design/fields.dart';
 import '../design/glyphs.dart';
 import '../design/loading.dart';
 import '../design/rows.dart';
+import '../design/tokens.dart';
 import '../design/wheel.dart';
 import 'onboarding_model.dart';
 import 'page_actions.dart';
+import 'type_year.dart';
 
 /// Where an answer is in the profile. No section means the profile itself.
 typedef _Field = ({String? section, String name});
@@ -460,6 +462,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
       last: year - minimumAge,
       value: known ? profile.birthYear!.toInt() : null,
       prompt: known ? null : 'Choose a year',
+      typeIn: year,
       save: (born) async {
         await _put({'birthYear': born, 'privacy': agePrivacy(born, year)});
         await ref.read(storeProvider).setSetting(SK.birthYear, '$born');
@@ -492,6 +495,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
     String? note,
     String? unit,
     String? prompt,
+    int? typeIn,
   }) => Navigator.of(context).push(
     GrowRoute<void>(
       builder: (_) => _WheelPage(
@@ -503,6 +507,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen>
         last: last,
         value: value,
         prompt: prompt,
+        typeIn: typeIn,
         onSave: (value) => _save(() => save(value)),
       ),
     ),
@@ -600,6 +605,7 @@ class _WheelPage extends StatefulWidget {
     required this.last,
     required this.value,
     required this.prompt,
+    required this.typeIn,
     required this.onSave,
   });
   final String title;
@@ -610,6 +616,9 @@ class _WheelPage extends StatefulWidget {
   final int last;
   final int? value;
   final String? prompt;
+
+  /// The year it is now, when a year of birth is asked and can be typed.
+  final int? typeIn;
   final Future<void> Function(int) onSave;
 
   @override
@@ -637,15 +646,26 @@ class _WheelPageState extends State<_WheelPage> {
     ),
     children: [
       DesignCard(
-        child: NumberWheel(
-          first: widget.first,
-          last: widget.last,
-          value: _value,
-          unit: widget.unit,
-          label: widget.label,
-          prompt: widget.prompt,
-          onChanged: (value) => setState(() => _value = value),
-          onPrompt: () => setState(() => _value = null),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.s12,
+          children: [
+            NumberWheel(
+              first: widget.first,
+              last: widget.last,
+              value: _value,
+              unit: widget.unit,
+              label: widget.label,
+              prompt: widget.prompt,
+              onChanged: (value) => setState(() => _value = value),
+              onPrompt: () => setState(() => _value = null),
+            ),
+            if (widget.typeIn case final year?)
+              TypeYearButton(
+                year: year,
+                onYear: (born) => setState(() => _value = born),
+              ),
+          ],
         ),
       ),
     ],

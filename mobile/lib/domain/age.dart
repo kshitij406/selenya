@@ -15,6 +15,13 @@ bool validBirthYear(num? born, int year) =>
     _reaches(born, year) >= minimumAge &&
     _reaches(born, year) <= oldestAge;
 
+/// Why a year of birth cannot be used, or null when it can.
+String? birthYearProblem(num born, int year) => validBirthYear(born, year)
+    ? null
+    : _reaches(born, year) < minimumAge
+    ? 'Selenya is for people aged $minimumAge or older.'
+    : 'Check the year. Selenya takes ages up to $oldestAge.';
+
 /// Only somebody who is certainly an adult. Who turns 18 in [year] may still be
 /// 17 and has to wait for the next year.
 bool certainlyAdult(num? born, int year) =>

@@ -12,6 +12,7 @@ import '../../design/rows.dart';
 import '../../design/tokens.dart';
 import '../../design/wheel.dart';
 import '../onboarding_model.dart';
+import '../type_year.dart';
 import 'frame.dart';
 
 /// Says hello and asks for the one permission that everything else needs.
@@ -135,22 +136,31 @@ class _BirthYearPageState extends State<BirthYearPage> {
       title: 'What year were you born?',
       note: 'Cycles can change with age.',
       action: 'Continue',
-      notice: _born == null || certainlyAdult(_born, setup.year)
-          ? null
-          : valid
-          ? 'Regional or guardian requirements may also apply.'
-          : 'Selenya is for people aged $minimumAge or older.',
+      notice: switch (_born) {
+        null => null,
+        final born when certainlyAdult(born, setup.year) => null,
+        final born =>
+          birthYearProblem(born, setup.year) ??
+              'Regional or guardian requirements may also apply.',
+      },
       onAction: valid ? setup.next : null,
       children: [
         DesignCard(
-          child: NumberWheel(
-            first: setup.year - oldestAge,
-            last: setup.year,
-            value: _born,
-            prompt: 'Choose a year',
-            label: 'Year of birth',
-            onChanged: _choose,
-            onPrompt: () => _choose(null),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.s12,
+            children: [
+              NumberWheel(
+                first: setup.year - oldestAge,
+                last: setup.year,
+                value: _born,
+                prompt: 'Choose a year',
+                label: 'Year of birth',
+                onChanged: _choose,
+                onPrompt: () => _choose(null),
+              ),
+              TypeYearButton(year: setup.year, onYear: _choose),
+            ],
           ),
         ),
       ],

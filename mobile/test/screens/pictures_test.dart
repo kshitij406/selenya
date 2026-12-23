@@ -98,6 +98,18 @@ void main() {
       await app.tap(find.text('Need urgent help?'));
       await see('assistant-urgent-help');
     });
+    pictures('typing the year of birth', (app) async {
+      final see = _pictures(app);
+      await app.seed(settings: onboarded);
+      await app.start(textScale: _text.toDouble());
+      await app.open(Routes.details);
+      await app.tap(find.text('Year of birth'));
+      await see('year-wheel');
+      await app.tap(find.text('Type the year'));
+      await app.tester.enterText(find.byType(TextField), '2014');
+      await app.tap(find.text('OK'));
+      await see('year-typed');
+    });
     pictures('the assistant of someone under 18', (app) async {
       await app.seed(settings: {...onboarded, SK.birthYear: '2011'});
       await app.start(textScale: _text.toDouble());

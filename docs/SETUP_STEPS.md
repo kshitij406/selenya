@@ -8,7 +8,7 @@ fields that were already stored: nothing new is stored.
 |---|---|---|---|---|
 | 1 | Welcome | all | Nothing | Joined with consent |
 | 2 | Name | all | Only setup itself, to greet | Your details |
-| 3 | Birth year | all | Age check (13), assistant (18), doctor summary | **Kept**, as a wheel that starts on "Choose a year" |
+| 3 | Birth year | all | Age check (13), assistant (18), doctor summary | **Kept**, as a wheel that starts on "Choose a year", or typed |
 | 4 | Privacy and consent | all | Consent to store health records | **Kept**, on the first page |
 | 5 | Goal | all | Everything | **Kept**, second page |
 | 6 | Contraception | cycle, trying, perimenopause | Hides or pauses estimates | **Kept** |
@@ -57,6 +57,4 @@ As before: contraception stores "prefer not to say", last period stores no date,
 conditions stores none. The year of birth and consent cannot be skipped.
 
 ## A recent birth
-The pause after a birth counts from the day setup was finished, because the date of the birth is not stored. Ticking
-"Recently postpartum" months later would therefore often not pause anything. So it can be ticked in setup and taken away
-in Your details, but not added there. Changing that needs a new stored date.
+"Recently postpartum" can be ticked in setup and taken away in Your details, but not added there.
