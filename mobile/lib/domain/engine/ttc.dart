@@ -183,6 +183,42 @@ FertilityDayGuide fertilityDayGuide(ISODate date, Prediction prediction) {
   );
 }
 
+/// What the calendar alone would get wrong: a recent positive test, and a day
+/// close to the six drawn ones.
+FertilityDayGuide? _signalGuide(
+  ISODate today,
+  Prediction prediction,
+  List<DailyLog> logs,
+  DateWindow? range,
+) {
+  final ovulation = prediction.ovulationDate;
+  final relativeDay = ovulation == null ? null : daysBetween(ovulation, today);
+  if (logs.any(
+    (log) =>
+        log.opk == 'positive' && _within(log.date, addDays(today, -2), today),
+  )) {
+    return FertilityDayGuide(
+      band: FertilityBand.higher,
+      label: 'Positive test: higher-fertility estimate',
+      relativeDay: relativeDay,
+      rationale: 'You logged a positive ovulation test in the last two days. It suggests that ovulation may be near, whatever the calendar says. It does not confirm that ovulation happens.',
+    );
+  }
+  final window = prediction.fertileWindow;
+  if (range != null &&
+      window != null &&
+      _within(today, range.start, range.end) &&
+      !_within(today, window.start, window.end)) {
+    return FertilityDayGuide(
+      band: FertilityBand.possible,
+      label: 'Within the wider estimate',
+      relativeDay: relativeDay,
+      rationale: 'This date is not one of the six most likely days, but ovulation can move, so it may be fertile too.',
+    );
+  }
+  return null;
+}
+
 /// Plans dates without interpreting a test result. "Suggested" means on or
 /// after the expected period (or 14 days after an ovulation estimate when no
 /// period estimate exists).
@@ -287,6 +323,7 @@ TtcOverview buildTtcOverview(
   Prediction prediction,
   List<DailyLog> logs, {
   PredictionReason? pause,
+  DateWindow? range,
 }) {
   final currentCycleStart = periodStartsFromLogs(logs, today: today).lastOrNull;
   final window = prediction.fertileWindow;
@@ -313,7 +350,8 @@ TtcOverview buildTtcOverview(
       .length;
   return TtcOverview(
     day: pause == null
-        ? fertilityDayGuide(today, prediction)
+        ? _signalGuide(today, prediction, logs, range) ??
+              fertilityDayGuide(today, prediction)
         : FertilityDayGuide(
             band: FertilityBand.unknown,
             label: pause.code == 'hormonal-contraception'

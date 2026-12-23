@@ -21,6 +21,7 @@ import '../design/line_chart.dart';
 import '../design/loading.dart';
 import '../design/petal.dart';
 import '../design/rows.dart';
+import '../design/summary_model.dart' show fertileRangeText;
 import '../design/tokens.dart';
 import 'log.dart' show openLog;
 import 'summary.dart' show summaryProvider;
@@ -55,6 +56,7 @@ class TtcScreen extends ConsumerWidget {
       prediction,
       logs,
       pause: forecast.pause,
+      range: forecast.fertileRange,
     );
 
     return SubScreen(
@@ -64,6 +66,7 @@ class TtcScreen extends ConsumerWidget {
         _FertileCard(
           today: today,
           prediction: prediction,
+          range: forecast.fertileRange,
           paused: forecast.pause != null,
           data: overview,
         ),
@@ -127,11 +130,13 @@ class _FertileCard extends StatelessWidget {
   const _FertileCard({
     required this.today,
     required this.prediction,
+    required this.range,
     required this.paused,
     required this.data,
   });
   final ISODate today;
   final Prediction prediction;
+  final DateWindow? range;
   final bool paused;
   final TtcOverview data;
 
@@ -173,6 +178,11 @@ class _FertileCard extends StatelessWidget {
               '±${prediction.uncertaintyDays} days on the period estimate',
               style: TypeScale.small,
             ),
+            if (range case final range?)
+              Text(
+                fertileRangeText(range, (date) => _short(context, date)),
+                style: soft,
+              ),
           ] else if (paused)
             const Text('Hidden for now', style: _strong)
           else ...[

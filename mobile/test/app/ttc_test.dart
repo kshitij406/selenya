@@ -64,7 +64,7 @@ void main() {
     await app.open(Routes.ttc);
 
     for (final text in [
-      'Higher-fertility estimate',
+      'Positive test: higher-fertility estimate',
       'Estimated ovulation Jul 15 · ±5 days on the period estimate',
       '1 of 14',
       'Building baseline',

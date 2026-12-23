@@ -129,6 +129,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (_model.plain) safetyRow(widget.onSafetyCheck),
         if (_picking) _year(start.year) else _monthCard(start),
         if (!_picking) _dayCard(),
+        if (_estimates && _model.cycleStart != null)
+          if (_model.model.forecast.fertileRange case final range?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                fertileRangeText(
+                  range,
+                  (date) => DateFormat.MMMd(_locale).format(dateOf(date)),
+                ),
+                textAlign: TextAlign.center,
+                style: soft,
+              ),
+            ),
         if (_estimates)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -55,6 +55,7 @@ few explicit combinations. A no-match is never reassurance.
 | `NHS_FAINTING` | fainting | [NHS](https://www.nhs.uk/symptoms/fainting/) |
 | `MEDLINEPLUS_FAINTING` | fainting, and that it is an emergency in pregnancy | [MedlinePlus](https://medlineplus.gov/ency/article/003092.htm) |
 | `CDC_MATERNAL_WARNING_SIGNS` | fainting in pregnancy | [CDC](https://www.cdc.gov/hearher/maternal-warning-signs/index.html) |
+| `MEDLINEPLUS_LH_TEST` | what a positive ovulation test suggests, and that it is no proof | [MedlinePlus](https://medlineplus.gov/ency/article/007062.htm) |
 | `NHS_ECTOPIC_PREGNANCY` | shoulder pain in a possible pregnancy | [NHS](https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/) |
 
 The assistant's own check (`assistant_safety.dart`) uses the same sources. Its crisis lines come from

@@ -33,6 +33,11 @@ enum DayNote {
   final String text;
 }
 
+/// The honest range beside the six drawn days.
+String fertileRangeText(DateWindow range, String Function(ISODate) short) =>
+    'These are the most likely days. Ovulation can move, so fertile days may '
+    'fall anywhere from ${short(range.start)} to ${short(range.end)}.';
+
 /// A pattern the insight rules support, with how often it was logged on each
 /// day of the cycle.
 typedef Highlight = ({PatternInsight pattern, List<int> perDay});

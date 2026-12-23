@@ -328,6 +328,7 @@ class _SummaryScreenState extends State<SummaryScreen>
   Widget _fertile() {
     final window = _model.fertileWindow;
     final pause = _model.model.forecast.pause;
+    final range = _model.model.forecast.fertileRange;
     final (value, unit) = window == null
         ? (
             pause == null
@@ -347,7 +348,9 @@ class _SummaryScreenState extends State<SummaryScreen>
         unit: unit,
         size: window != null && unit == null ? 22 : 30,
         note: window != null
-            ? 'Estimate only'
+            ? (range == null
+                  ? 'Estimate only'
+                  : 'Could be ${[_range(range).$1, ?_range(range).$2].join(' ')}')
             : pause != null
             ? (_model.model.paused
                   ? 'No estimate for now'

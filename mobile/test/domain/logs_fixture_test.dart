@@ -32,18 +32,45 @@ void main() {
       for (final item in loadFixtureCases(name))
         (item['index'] as int, item['field'] as String): item,
   };
-  void expectCorrected(int index, String field, Object? actual, Object? old) {
+
+  /// [approved] changes the answer further, for a rule that is easier to state
+  /// than to list.
+  void expectCorrected(
+    int index,
+    String field,
+    Object? actual,
+    Object? old, {
+    Object? Function(Object? old)? approved,
+  }) {
     final difference = corrected[(index, field)];
     if (difference != null) {
       expect(difference['original'], old, reason: 'stale difference: $field');
     }
+    final wanted = difference == null ? old : difference['corrected'];
     expectJsonMatches(
       actual,
-      difference == null ? old : difference['corrected'],
+      approved == null ? wanted : approved(wanted),
       path: field,
     );
   }
 
+  // Approved difference (FIX_LOG.md, 14): a positive ovulation test of the last
+  // two days decides the headline.
+  Map withPositiveTest(LogScenario s, Map old) => {
+    ...old,
+    if (s.logs.any(
+      (log) =>
+          log.opk == 'positive' &&
+          log.date.compareTo(s.today) <= 0 &&
+          daysBetween(log.date, s.today) <= 2,
+    ))
+      'day': {
+        ...old['day'] as Map,
+        'band': 'higher',
+        'label': 'Positive test: higher-fertility estimate',
+        'rationale': 'You logged a positive ovulation test in the last two days. It suggests that ovulation may be near, whatever the calendar says. It does not confirm that ovulation happens.',
+      },
+  };
   void expectEach(int index, String name, Map actual, Map old) {
     expect(actual.keys.toSet(), old.keys.toSet());
     for (final key in old.keys) {
@@ -55,6 +82,15 @@ void main() {
       expectCorrected(index, '$name.$key', actual[key], recorded);
     }
   }
+
+  Set<String> group(String id) =>
+      trackerGroups.firstWhere((item) => item.id == id).items.toSet();
+  final contraception = group('contraception');
+  final care = {...group('sleep'), ...group('care')}
+    ..removeAll(['Medical appointment', 'Prenatal vitamin']);
+  List<String> eventsOf(DailyLog log, Set<String> allowed) => [
+    ...?log.events?.where(allowed.contains),
+  ];
 
   test('fixtures cover the same histories', () {
     for (final cases in [
@@ -200,12 +236,14 @@ void main() {
         'ttc.overview',
         buildTtcOverview(s.today, prediction, s.logs).toJson(),
         want['overview'],
+        approved: (old) => withPositiveTest(s, old as Map),
       );
       expectCorrected(
         index,
         'ttc.overviewRaw',
         buildTtcOverview(s.today, raw, s.logs).toJson(),
         want['overviewRaw'],
+        approved: (old) => withPositiveTest(s, old as Map),
       );
     });
 
@@ -254,6 +292,28 @@ void main() {
       final want = assistant['cases'][index] as Map;
       final consent = AssistantConsent.fromJson(want['consent'] as Map);
       final out = {...want['out'] as Map};
+      // Approved difference (FIX_LOG.md, 16): symptoms take only sleep and care
+      // along, and a day with nothing else is left out.
+      if (out.containsKey('symptoms')) {
+        final days = [
+          for (final log in s.logs)
+            if ((log.symptoms?.isNotEmpty ?? false) ||
+                (log.moods?.isNotEmpty ?? false) ||
+                eventsOf(log, care).isNotEmpty)
+              log,
+        ];
+        mergeSort(days, compare: (a, b) => a.date.compareTo(b.date));
+        out['symptoms'] = [
+          for (final log in days.skip(days.length > 30 ? days.length - 30 : 0))
+            {
+              'date': log.date,
+              'symptoms': ?log.symptoms,
+              'moods': ?log.moods,
+              if (eventsOf(log, care) case final events when events.isNotEmpty)
+                'events': events,
+            },
+        ];
+      }
       // Approved difference: only sex counts as intimacy, from the full list.
       // The original sent `sex`, which can hold a drive level.
       if (out['fertilityAndPregnancy'] case final Map old) {
@@ -266,14 +326,19 @@ void main() {
             if (log.bbt != null ||
                 log.opk != null ||
                 log.discharge != null ||
-                sex(log).isNotEmpty)
+                sex(log).isNotEmpty ||
+                eventsOf(log, contraception).isNotEmpty)
               log,
         ];
+        // Approved difference (FIX_LOG.md, 16): contraception goes here.
         Map<String, Object?> observation(DailyLog log) => {
           'date': log.date,
           if (log.bbt case final bbt?) 'bbtCelsius': bbt / 100,
           'ovulationTest': ?log.opk,
           'discharge': ?log.discharge,
+          if (eventsOf(log, contraception) case final events
+              when events.isNotEmpty)
+            'contraception': events,
         };
         // Everything else about a day is as the original sent it.
         final shared = {for (final log in days) log.date};
@@ -281,7 +346,12 @@ void main() {
           if (!shared.contains((item as Map)['date'])) continue;
           expect(
             days.map(observation),
-            contains(equals({...item}..remove('intimacy'))),
+            contains(
+              allOf([
+                for (final MapEntry(:key, :value) in item.entries)
+                  if (key != 'intimacy') containsPair(key, value),
+              ]),
+            ),
           );
         }
         final recent = [...days];

@@ -26,6 +26,8 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
   counted, with up to two days without an entry inside. In a possible or confirmed pregnancy the app shows "Contact a clinician
   today" instead of the appointment.
 - [ ] **Pause texts.** "You said that you gave birth recently. Bleeding after a birth is not a period, and cycles can take time to return. Estimates start again after three periods are logged." and "You logged a positive or faint pregnancy test. Estimates start again after a negative test, or after three more periods." The number three is our own choice.
+- [ ] **Fertile range.** "These are the most likely days. Ovulation can move, so fertile days may fall anywhere from … to …." and "This date is not one of the six most likely days, but ovulation can move, so it may be fertile too."
+- [ ] **Positive ovulation test.** "You logged a positive ovulation test in the last two days. It suggests that ovulation may be near, whatever the calendar says. It does not confirm that ovulation happens." Source: MedlinePlus, LH urine test: ovulation usually follows in 24 to 36 hours, not for everyone.
 
 ## Assistant (`mobile/lib/domain/assistant_safety.dart`)
 

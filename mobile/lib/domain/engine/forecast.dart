@@ -116,6 +116,25 @@ class Forecast {
 
   Prediction get prediction => context.prediction;
 
+  /// Every day that may be fertile when the period comes as early or as late as
+  /// its estimate says. Null when fertile days are hidden or unknown.
+  DateWindow? get fertileRange {
+    final range = diagnostics.fertileWindowRange;
+    if (prediction.fertileWindow == null || range == null) return null;
+    final extra =
+        prediction.uncertaintyDays -
+        daysBetween(
+          diagnostics.periodWindow!.start,
+          prediction.nextPeriodStart!,
+        );
+    final start = addDays(range.start, -extra);
+    final cycleStart = periodStarts.last;
+    return DateWindow(
+      start: start.compareTo(cycleStart) < 0 ? cycleStart : start,
+      end: addDays(range.end, extra),
+    );
+  }
+
   /// Why something is hidden, or null when nothing is.
   PredictionReason? get pause => context.reasons
       .where((reason) => reason.effect == 'suppresses')
