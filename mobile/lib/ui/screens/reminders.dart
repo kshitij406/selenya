@@ -29,6 +29,19 @@ const _glyphs = {
   'lifestyle': Glyphs.lifestyle,
 };
 
+/// The saved reminders, read once.
+Future<ReminderPreferences> storedRemindersNow(WidgetRef ref) async {
+  final store = ref.read(storeProvider);
+  final zone = ref.read(deviceProvider).timeZone();
+  final today = ref.read(todayProvider);
+  return storedReminders(
+    await store.settings(),
+    await store.healthProfile(),
+    timeZone: await zone,
+    today: today,
+  );
+}
+
 /// The saved reminders, and saving a change to them.
 mixin _Reminders<T extends ConsumerStatefulWidget>
     on ConsumerState<T>, PageActions<T> {

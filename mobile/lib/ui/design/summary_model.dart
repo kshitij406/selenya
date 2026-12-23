@@ -7,9 +7,12 @@ import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/patterns.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
+import '../../domain/pregnancy_end.dart';
 import '../screens/today_model.dart';
 import 'petal.dart';
 import 'tokens.dart' show Tone;
+
+export '../../domain/pregnancy_end.dart' show PregnancyEnd;
 
 /// How full a petal is for each stored flow. Clots has no amount of its own
 /// and counts as heavy, as in the app's statistics.
@@ -42,9 +45,6 @@ String fertileRangeText(DateWindow range, String Function(ISODate) short) =>
 /// day of the cycle.
 typedef Highlight = ({PatternInsight pattern, List<int> perDay});
 
-/// How the user said that a pregnancy ended. Only [loss] may be called a loss.
-enum PregnancyEnd { loss, ended, notSaid }
-
 class SummaryModel {
   SummaryModel._(
     this.today,
@@ -64,6 +64,8 @@ class SummaryModel {
     List<ContraceptionRegimen> regimens = const [],
     PregnancyEnd? ended,
   }) {
+    final stored = endedPregnancy(profile);
+    if (stored != null && stored.paused) ended ??= stored.kind;
     final model = TodayModel(
       date: today,
       logs: logs,

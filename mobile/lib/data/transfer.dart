@@ -12,6 +12,7 @@ import '../domain/daily_log.dart';
 import '../domain/engine/cycle.dart' show isCalendarDate;
 import '../domain/engine/pregnancy.dart' show isPregnancyDating;
 import '../domain/js_text.dart';
+import '../domain/pregnancy_end.dart' show isPregnancyEnd;
 import '../domain/setting_keys.dart';
 import 'crypto.dart';
 import 'health_store.dart';
@@ -283,6 +284,7 @@ JsonMap _safeProfile(JsonMap profile) {
     _ when lists.contains(key) => _isStringList(value),
     _ when flags.contains(key) => value is bool,
     'pregnancyDating' => isPregnancyDating(value),
+    'pregnancyEnd' => isPregnancyEnd(value),
     'pregnancyLmp' || 'lastPeriodStart' => value == null || _isDate(value),
     'consentLedger' => value is List && value.every((item) => item is Map),
     // Every other known field is text. Unknown fields may hold anything.

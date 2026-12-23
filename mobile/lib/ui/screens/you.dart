@@ -14,6 +14,7 @@ import '../../domain/content/tracker_catalog.dart';
 import '../../domain/contraception.dart';
 import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/health_profile.dart';
+import '../../domain/pregnancy_end.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../design/loading.dart';
@@ -249,6 +250,13 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
                   Expanded(child: choice(index + 1)),
                 ],
               ),
+          if (endedPregnancy(profile) != null)
+            CardRow(
+              title: 'After your pregnancy',
+              text: 'Support, dates and predictions',
+              glyph: Glyphs.info,
+              onTap: () => _open(Routes.pregnancy),
+            ),
           if (guide != null)
             CardRow(
               title: guide.title,

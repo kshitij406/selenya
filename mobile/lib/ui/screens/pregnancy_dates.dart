@@ -12,6 +12,7 @@ import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
 import 'page_actions.dart';
+import 'pregnancy_end.dart';
 import 'settings_actions.dart';
 
 class PregnancyDatesScreen extends ConsumerStatefulWidget {
@@ -146,6 +147,7 @@ class _PregnancyDatesScreenState extends ConsumerState<PregnancyDatesScreen>
                 ? () => _save(source.method, date)
                 : null,
           ),
+        ?pregnancyEndRow(context, ref),
       ],
     );
   }

@@ -87,6 +87,21 @@ CycleWidgetSnapshot pregnancyWidgetSnapshot(
   );
 }
 
+/// After a pregnancy has ended: nothing about it, a cycle or a date.
+CycleWidgetSnapshot quietWidgetSnapshot(ISODate today, DateTime now) {
+  const text = ('Selenya', 'Tap to open.');
+  return CycleWidgetSnapshot(
+    generatedAt: jsIsoString(now),
+    headline: text.$1,
+    detail: text.$2,
+    accent: 'teal',
+    days: {
+      for (var ahead = 0; ahead < widgetDaysAhead; ahead++)
+        addDays(today, ahead): text,
+    },
+  );
+}
+
 /// [left] and [past] count to and from the due date. One of them is 0 or less.
 String dueDistance(int left, int past, String due) => switch (left) {
   > 1 => '$left days to $due',

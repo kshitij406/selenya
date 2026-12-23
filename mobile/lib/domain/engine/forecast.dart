@@ -3,6 +3,7 @@
 import '../contraception.dart';
 import '../daily_log.dart';
 import '../health_profile.dart';
+import '../pregnancy_end.dart';
 import 'cycle.dart';
 import 'cycle_forecast.dart';
 import 'day_safety.dart';
@@ -21,8 +22,27 @@ PredictionReason? _pauseOn(
   bool resumedSince(ISODate date) =>
       periodStarts.where((start) => start.compareTo(date) > 0).length >=
       _startsToResume;
+  final ended = endedPregnancy(profile);
+  if (ended != null && ended.paused) {
+    return const PredictionReason(
+      'pregnancy-ended',
+      'suppresses',
+      'Predictions are off until you turn them on.',
+    );
+  }
+  if (ended != null && !resumedSince(ended.date)) {
+    return const PredictionReason(
+      'recent-pregnancy',
+      'suppresses',
+      'Bleeding after a pregnancy is not always a period, and cycles can take '
+          'time to return. Estimates start again after three periods are '
+          'logged.',
+    );
+  }
   final test = positiveTestBefore(today, logs);
-  if (test != null && !resumedSince(test)) {
+  if (test != null &&
+      (ended == null || test.compareTo(ended.date) > 0) &&
+      !resumedSince(test)) {
     return const PredictionReason(
       'positive-test',
       'suppresses',

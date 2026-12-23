@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -128,6 +129,9 @@ class TestApp {
   WidgetService widgets = const UnavailableWidgets();
   final legacy = FakeLegacyData();
 
+  /// Added to the overrides below.
+  List<Override> overrides = const [];
+
   /// Whether the opening plays at the start.
   bool opening = false;
   late ProviderContainer container;
@@ -172,6 +176,7 @@ class TestApp {
         notificationsProvider.overrideWithValue(
           notifications ?? const UnavailableNotifications(),
         ),
+        ...overrides,
       ],
     );
     await tester.pumpWidget(

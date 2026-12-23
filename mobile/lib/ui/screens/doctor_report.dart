@@ -15,6 +15,7 @@ import '../../domain/engine/prediction_context.dart';
 import '../../domain/engine/stats.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
+import '../../domain/pregnancy_end.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../../services/report_document.dart';
@@ -24,6 +25,7 @@ import '../design/fields.dart';
 import '../design/glyphs.dart';
 import '../design/loading.dart';
 import '../design/rows.dart';
+import '../design/safety_check.dart' show pregnancyStrongPains;
 import '../design/tokens.dart';
 import 'cycle_report_document.dart';
 import 'page_actions.dart';
@@ -41,6 +43,7 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
   bool _sex = false;
   bool _tests = false;
   bool _full = false;
+  bool _earlier = false;
   String _preset = defaultRangePreset;
   late ISODate _customStart = ref.read(todayProvider);
   late ISODate _customEnd = _customStart;
@@ -68,7 +71,8 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       customStart: _customStart,
       customEnd: _customEnd,
     );
-    final report = _full
+    final paused = data.paused != null;
+    final report = _full && !paused
         ? cycleReportDocument(
             CycleReportData(logs, regimens, today, profile),
             today,
@@ -87,6 +91,14 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
         RowsCard(
           rows: [
             _datesRow(data, today),
+            if (paused)
+              SwitchRow(
+                title: 'Earlier averages',
+                text: 'Cycle averages from before the pregnancy',
+                glyph: Glyphs.graphs,
+                on: _earlier,
+                onChanged: (on) => setState(() => _earlier = on),
+              ),
             SwitchRow(
               title: 'Mood',
               text: 'Mood and mental-health entries',
@@ -109,16 +121,18 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
               on: _tests,
               onChanged: _full ? null : (on) => setState(() => _tests = on),
             ),
-            SwitchRow(
-              title: 'Full report',
-              text:
-                  'All your entries, whatever the dates. Includes moods, '
-                  'temperature and ovulation test counts and safety notices, '
-                  'even if switched off. No sex or pregnancy test entries.',
-              glyph: Glyphs.report,
-              on: _full,
-              onChanged: (on) => setState(() => _full = on),
-            ),
+            // It is mostly averages and patterns.
+            if (!paused)
+              SwitchRow(
+                title: 'Full report',
+                text:
+                    'All your entries, whatever the dates. Includes moods, '
+                    'temperature and ovulation test counts and safety notices, '
+                    'even if switched off. No sex or pregnancy test entries.',
+                glyph: Glyphs.report,
+                on: _full,
+                onChanged: (on) => setState(() => _full = on),
+              ),
           ],
         ),
         PillButton(
@@ -210,7 +224,60 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
     );
   }
 
+  /// While tracking is paused after a pregnancy: what was logged, and nothing
+  /// that is worked out from cycles unless it was asked for.
+  List<ReportBlock> _pausedBlocks(_DoctorModel data) {
+    final bleeding = data.report.bleedingTrend.episodes;
+    final cycles = data.report;
+    return [
+      const ReportHeading('Report metadata'),
+      ReportRow('Selected range', describeRange(data.range)),
+      ReportRow('Days with an entry', _days(data.loggedDays)),
+      ReportRow('Current contraception context', data.contraception),
+      const ReportHeading('Bleeding'),
+      if (bleeding.isEmpty)
+        const ReportParagraph('None logged.')
+      else
+        for (final episode in bleeding)
+          ReportRow(
+            '${formatShort(episode.start)} · ${_days(episode.days)}',
+            'heaviest flow ${episode.heaviestFlow}',
+          ),
+      const ReportHeading('Pain'),
+      if (data.pains.isEmpty)
+        const ReportParagraph('None logged.')
+      else
+        for (final pain in data.pains)
+          ReportRow(
+            pain.name,
+            '${_days(pain.days)}'
+            '${pain.severe == 0 ? '' : ', severe on ${pain.severe}'}',
+          ),
+      const ReportHeading('Other symptoms'),
+      if (data.otherSymptoms.isEmpty)
+        const ReportParagraph('None logged.')
+      else
+        for (final item in data.otherSymptoms)
+          ReportRow(item.name, _days(item.count)),
+      if (_earlier) ...[
+        const ReportHeading('Averages from before the pregnancy'),
+        ReportRow('Six-cycle average', _average(cycles.sixCycles)),
+        ReportRow('Twelve-cycle average', _average(cycles.twelveCycles)),
+        ReportRow('Cycle regularity', _regularity(data.irregular)),
+      ],
+    ];
+  }
+
   List<ReportBlock> _blocks(_DoctorModel data) {
+    if (data.paused != null) {
+      return [
+        ..._pausedBlocks(data),
+        if (_mood) ..._counts('Mood and mental-health entries', data.moods),
+        if (_sex) ..._counts('Sexual and intimacy entries', data.intimacy),
+        if (_tests)
+          ..._counts('Fertility-test observations', data.fertilityTests),
+      ];
+    }
     final completeness = data.completeness;
     final bleeding = data.report.bleedingTrend.averageDays;
     final forecast = data.prediction;
@@ -499,17 +566,22 @@ String _regularity(IrregularityReport report) {
   return name == null ? _unknown : '$name (range ${_days(report.rangeDays)})';
 }
 
-String _methodology(_DoctorModel data) =>
-    'Every figure above except the next-period estimate describes only '
-    '${describeRange(data.range)}; the estimate uses the full logged history. A shorter window '
-    'means fewer completed cycles, not a change in the underlying data. '
-    '${data.report.methodology} The six- and twelve-cycle values include '
-    'only completed start-to-start cycles. Consecutive dates with a '
-    'selected flow level are treated as one bleeding episode. BBT and OPK '
-    'are observations and do not confirm an exact ovulation time. '
-    '${data.datedContraception ? 'The current contraception context comes from the dated history '
-              'and applies only from the dates shown.' : 'The current contraception context is not applied backward because no '
-              'start date was recorded.'}';
+String _methodology(_DoctorModel data) => data.paused != null
+    ? 'Everything above was logged by the user and describes only '
+          '${describeRange(data.range)}. Predictions, averages and patterns '
+          'are left out because tracking is paused after a pregnancy. '
+          'Consecutive dates with a selected flow level are shown as one '
+          'bleeding episode, which is not always a period.'
+    : 'Every figure above except the next-period estimate describes only '
+          '${describeRange(data.range)}; the estimate uses the full logged history. A shorter window '
+          'means fewer completed cycles, not a change in the underlying data. '
+          '${data.report.methodology} The six- and twelve-cycle values include '
+          'only completed start-to-start cycles. Consecutive dates with a '
+          'selected flow level are treated as one bleeding episode. BBT and OPK '
+          'are observations and do not confirm an exact ovulation time. '
+          '${data.datedContraception ? 'The current contraception context comes from the dated history '
+                    'and applies only from the dates shown.' : 'The current contraception context is not applied backward because no '
+                    'start date was recorded.'}';
 
 const _disclaimer =
     'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.';
@@ -598,6 +670,8 @@ class _DoctorModel {
     required ISODate customStart,
     required ISODate customEnd,
   }) {
+    final ended = endedPregnancy(profile);
+    paused = ended != null && ended.paused ? ended : null;
     earliestEntry = logs.isEmpty
         ? null
         : logs
@@ -615,7 +689,16 @@ class _DoctorModel {
         if (isWithinRange(log.date, range)) log,
     ];
     final allPeriodStarts = periodStartsFromLogs(logs, today: today);
-    final periodStarts = filterDatesByRange(allPeriodStarts, range);
+    // Bleeding during and after the pregnancy does not count as a cycle.
+    final pregnancyStart =
+        paused?.dating?['gestationalStart'] as String? ??
+        paused?.lmp ??
+        paused?.date;
+    final periodStarts = [
+      for (final start in filterDatesByRange(allPeriodStarts, range))
+        if (pregnancyStart == null || start.compareTo(pregnancyStart) <= 0)
+          start,
+    ];
 
     // The forecast keeps the full history, so a narrow report window does not
     // degrade it.
@@ -639,6 +722,14 @@ class _DoctorModel {
       for (final log in inRange)
         DailyLog({'date': log.date, 'symptoms': log.symptoms}),
     ]).take(8).toList();
+    pains = _painDays(inRange);
+    otherSymptoms = [
+      for (final item in symptomFrequency([
+        for (final log in inRange)
+          DailyLog({'date': log.date, 'symptoms': log.symptoms}),
+      ]))
+        if (!pregnancyStrongPains.contains(item.name)) item,
+    ].take(8).toList();
     moods = _countItems(inRange.map((log) => log.moods ?? const []))
         .take(8)
         .toList();
@@ -677,6 +768,10 @@ class _DoctorModel {
     age = years == 0 ? null : years;
   }
 
+  /// The pregnancy after which tracking is still paused.
+  late final EndedPregnancy? paused;
+  late final List<({String name, int days, int severe})> pains;
+  late final List<SignalCount> otherSymptoms;
   late final DateWindow range;
   late final PersonalizedPrediction prediction;
   late final CycleReport report;
@@ -697,4 +792,26 @@ class _DoctorModel {
   /// Whether it comes from the dated history, not from setup.
   late final bool datedContraception;
   late final num? age;
+}
+
+/// Every kind of pain that opens the safety questions, the most frequent first.
+List<({String name, int days, int severe})> _painDays(List<DailyLog> logs) {
+  final found = [
+    for (final name in pregnancyStrongPains)
+      (
+        name: name,
+        days: logs.where((log) => log.symptoms?.contains(name) ?? false).length,
+        severe: logs
+            .where(
+              (log) =>
+                  (log.symptoms?.contains(name) ?? false) &&
+                  (log.symptomRatings?[name] as Map?)?['severity'] == 'severe',
+            )
+            .length,
+      ),
+  ];
+  return [
+    for (final item in found)
+      if (item.days > 0) item,
+  ]..sort((a, b) => b.days.compareTo(a.days));
 }

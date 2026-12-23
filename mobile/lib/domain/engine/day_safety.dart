@@ -2,6 +2,7 @@
 // report. The rules themselves are in safety.dart.
 import '../daily_log.dart';
 import '../health_profile.dart';
+import '../pregnancy_end.dart';
 import 'cycle.dart';
 import 'safety.dart';
 
@@ -24,7 +25,8 @@ ISODate? positiveTestBefore(ISODate date, Iterable<DailyLog> logs) {
   return last == null || last.pregnancyTest == 'negative' ? null : last.date;
 }
 
-/// none | possible | confirmed, for the safety rules.
+/// none | possible | recent | confirmed, for the safety rules. Recent is the
+/// year after a pregnancy, whether or not normal tracking is on again.
 String pregnancyStatusOn(
   ISODate date,
   HealthProfile? profile,
@@ -34,9 +36,23 @@ String pregnancyStatusOn(
         (profile.primaryGoal == 'pregnancy' ||
             profile.reproductive.pregnancyDating != null)
     ? 'confirmed'
-    : positiveTestBefore(date, logs) != null
-    ? 'possible'
-    : 'none';
+    : _afterPregnancy(date, endedPregnancy(profile), logs);
+
+String _afterPregnancy(
+  ISODate date,
+  EndedPregnancy? ended,
+  Iterable<DailyLog> logs,
+) {
+  final test = positiveTestBefore(date, logs);
+  if (ended == null) return test == null ? 'none' : 'possible';
+  final since = daysBetween(ended.date, date);
+  // A test from before the end belongs to that pregnancy.
+  if (test != null && (since < 0 || test.compareTo(ended.date) > 0)) {
+    return 'possible';
+  }
+  if (since >= 0) return since <= daysAfterPregnancy ? 'recent' : 'none';
+  return since >= -rememberedTestDays ? 'confirmed' : 'none';
+}
 
 /// How long the bleeding that reaches [date] has lasted, up to that day. Null
 /// when there was none on that day or the day before.
@@ -69,8 +85,9 @@ SafetyTriageResult safetyOn(
       : pregnancyStatusOn(date, profile, all);
   final length = bleedingLengthOn(date, all);
   var answers = all.where((log) => log.date == date).firstOrNull?.safetyCheckIn;
-  // In a possible pregnancy long bleeding cannot wait for an appointment.
-  if (status != 'none' && length != null && length > 7) {
+  // In a possible pregnancy long bleeding cannot wait for an appointment. After
+  // one it is common, and heavy bleeding has its own question.
+  if (status != 'none' && status != 'recent' && length != null && length > 7) {
     answers = SafetyCheckIn({
       ...?answers?.json,
       'pregnancyVaginalBleeding': true,

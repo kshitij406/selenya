@@ -122,9 +122,13 @@ const _pregnancySources = [
 ];
 
 List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
+  // The year after a pregnancy has the same rules, in words that do not say
+  // that someone is pregnant.
+  final recent = input.pregnancyStatus == 'recent';
   final possiblePregnancy =
       input.pregnancyStatus == 'possible' ||
-      input.pregnancyStatus == 'confirmed';
+      input.pregnancyStatus == 'confirmed' ||
+      recent;
   final pregnancyBleedingOrPain =
       input.pregnancyVaginalBleeding == true ||
       input.pregnancyPelvicPain == true ||
@@ -169,12 +173,19 @@ List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
     if (possiblePregnancy && pregnancyBleedingOrPain && pregnancyEmergencySign)
       (
         SafetyUrgency.emergency,
-        const SafetyReason(
-          'possible-pregnancy-emergency-signs',
-          'Possible pregnancy with bleeding or pelvic pain and an emergency warning sign',
-          'Fainting, shoulder pain, or sudden severe pelvic pain alongside bleeding or pelvic pain in a possible pregnancy needs emergency assessment.',
-          _pregnancySources,
-        ),
+        recent
+            ? const SafetyReason(
+                'after-possible-pregnancy-emergency-signs',
+                'Bleeding or pelvic pain after a pregnancy and an emergency warning sign',
+                'Fainting, shoulder pain, or sudden severe pelvic pain alongside bleeding or pelvic pain needs emergency assessment in the year after a pregnancy.',
+                _pregnancySources,
+              )
+            : const SafetyReason(
+                'possible-pregnancy-emergency-signs',
+                'Possible pregnancy with bleeding or pelvic pain and an emergency warning sign',
+                'Fainting, shoulder pain, or sudden severe pelvic pain alongside bleeding or pelvic pain in a possible pregnancy needs emergency assessment.',
+                _pregnancySources,
+              ),
       ),
     if (input.chestPain == true)
       (
@@ -201,22 +212,36 @@ List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
         !pregnancyBleedingOrPain)
       (
         SafetyUrgency.emergency,
-        const SafetyReason(
-          'fainting-in-pregnancy',
-          'Fainting during a possible pregnancy',
-          'Fainting when you are or may be pregnant needs emergency assessment, even without bleeding or pain.',
-          ['CDC_MATERNAL_WARNING_SIGNS', 'MEDLINEPLUS_FAINTING'],
-        ),
+        recent
+            ? const SafetyReason(
+                'after-fainting-in-pregnancy',
+                'Fainting in the year after a pregnancy',
+                'Fainting in the year after a pregnancy needs emergency assessment, even without bleeding or pain.',
+                ['CDC_MATERNAL_WARNING_SIGNS', 'MEDLINEPLUS_FAINTING'],
+              )
+            : const SafetyReason(
+                'fainting-in-pregnancy',
+                'Fainting during a possible pregnancy',
+                'Fainting when you are or may be pregnant needs emergency assessment, even without bleeding or pain.',
+                ['CDC_MATERNAL_WARNING_SIGNS', 'MEDLINEPLUS_FAINTING'],
+              ),
       ),
     if (possiblePregnancy && pregnancyBleedingOrPain)
       (
         SafetyUrgency.sameDay,
-        const SafetyReason(
-          'possible-pregnancy-bleeding-or-pain',
-          'Bleeding or pelvic pain during a possible pregnancy',
-          'Contact an obstetric clinician or urgent-care service today for individualized assessment.',
-          _pregnancySources,
-        ),
+        recent
+            ? const SafetyReason(
+                'after-possible-pregnancy-bleeding-or-pain',
+                'Bleeding or pelvic pain after a pregnancy',
+                'Contact a clinician or urgent-care service today about bleeding or pelvic pain that worries you. Use emergency services if you soak a pad soon after putting it on, feel faint, or the pain is severe.',
+                _pregnancySources,
+              )
+            : const SafetyReason(
+                'possible-pregnancy-bleeding-or-pain',
+                'Bleeding or pelvic pain during a possible pregnancy',
+                'Contact an obstetric clinician or urgent-care service today for individualized assessment.',
+                _pregnancySources,
+              ),
       ),
     if (heavyBleeding)
       (
@@ -263,12 +288,19 @@ List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
         !pregnancyBleedingOrPain)
       (
         SafetyUrgency.sameDay,
-        const SafetyReason(
-          'shoulder-pain-in-pregnancy',
-          'Shoulder pain during a possible pregnancy',
-          'Shoulder pain when you are or may be pregnant needs medical advice right away, even without bleeding. Use emergency services if you feel faint or very unwell.',
-          ['NHS_ECTOPIC_PREGNANCY'],
-        ),
+        recent
+            ? const SafetyReason(
+                'after-shoulder-pain-in-pregnancy',
+                'Shoulder pain after a pregnancy',
+                'Shoulder pain in the weeks after a pregnancy needs medical advice right away, even without bleeding. Use emergency services if you feel faint or very unwell.',
+                ['NHS_ECTOPIC_PREGNANCY'],
+              )
+            : const SafetyReason(
+                'shoulder-pain-in-pregnancy',
+                'Shoulder pain during a possible pregnancy',
+                'Shoulder pain when you are or may be pregnant needs medical advice right away, even without bleeding. Use emergency services if you feel faint or very unwell.',
+                ['NHS_ECTOPIC_PREGNANCY'],
+              ),
       ),
     if (input.betweenPeriods == true)
       (

@@ -13,6 +13,7 @@ import '../../domain/dates.dart';
 import '../../domain/engine/day_safety.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/safety.dart';
+import '../../domain/pregnancy_end.dart';
 import '../components/dialogs.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
@@ -26,6 +27,7 @@ import '../design/tokens.dart';
 import '../design/week_ring.dart';
 import 'log.dart' show openLog;
 import 'pregnancy_dates.dart';
+import 'pregnancy_end.dart';
 
 const _checklistKey = 'pregnancyChecklistCompleted';
 
@@ -88,8 +90,12 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
+    final profile = ref.watch(profileProvider).requireValue;
+    if (endedPregnancy(profile) case final ended?) {
+      return AfterPregnancyScreen(ended);
+    }
     final dating = storedPregnancyDating(
-      ref.watch(profileProvider).requireValue,
+      profile,
       ref.watch(settingsProvider).requireValue,
     );
     final current = dating == null ? null : pregnancyTimeline(dating, today);
@@ -113,6 +119,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
           _ringCard(current),
           ..._guide(current, readOnly),
         ],
+        ?pregnancyEndRow(context, ref),
         Text(
           'Educational only, not prenatal care',
           textAlign: TextAlign.center,

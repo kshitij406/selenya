@@ -32,6 +32,7 @@ class SummaryScreen extends StatefulWidget {
     required this.onTogglePeriod,
     required this.onLog,
     required this.onSettings,
+    this.onAfterPregnancy,
     this.scroll,
     required this.onOpen,
     required this.onSafetyCheck,
@@ -54,6 +55,9 @@ class SummaryScreen extends StatefulWidget {
   final VoidCallback onTogglePeriod;
   final ValueChanged<ISODate> onLog;
   final VoidCallback onSettings;
+
+  /// Opens support and settings after a pregnancy has ended.
+  final VoidCallback? onAfterPregnancy;
   final ScrollController? scroll;
 
   /// Opens another page of the app, by its route.
@@ -151,7 +155,7 @@ class _SummaryScreenState extends State<SummaryScreen>
           ended,
           onSafetyCheck: widget.onSafetyCheck,
           onLog: () => widget.onLog(_model.today),
-          onSettings: widget.onSettings,
+          onSettings: widget.onAfterPregnancy ?? widget.onSettings,
         )
       else ...[
         if (_goal == 'pregnancy')

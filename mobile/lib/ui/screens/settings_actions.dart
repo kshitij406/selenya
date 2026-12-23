@@ -11,6 +11,7 @@ import '../../domain/engine/reminder_preferences.dart';
 import '../../domain/engine/reminders.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/js_text.dart';
+import '../../domain/pregnancy_end.dart';
 import '../../domain/setting_keys.dart';
 import '../../services/native_services.dart';
 
@@ -69,6 +70,96 @@ Future<String?> setGoal(
       ? 'Add a pregnancy date to see your week.'
       : null;
 }
+
+/// Ends the pregnancy: no weeks, countdown or estimates from here on. Reminders
+/// go off too, except the two that someone may depend on.
+Future<void> endPregnancy(
+  HealthStore store,
+  NotificationService notifications,
+  ReminderPreferences reminders,
+  PregnancyEnd kind, {
+  required bool showsHistory,
+  required ISODate today,
+  required DateTime now,
+}) async {
+  await store.transaction(() async {
+    final profile = await store.healthProfile();
+    final lmp = await store.setting(SK.pregnancyLMP);
+    await setGoal(store, profile, 'cycle', hasPregnancyDate: true);
+    await store.putHealthProfile({
+      'reproductive': {
+        'pregnancyEnd': {
+          'kind': kind.name,
+          'date': today,
+          'paused': true,
+          'showsHistory': showsHistory,
+          'dating': ?profile.reproductive.pregnancyDating,
+          'lmp': ?(profile.reproductive.pregnancyLmp ?? lmp),
+        },
+        'pregnancyDating': null,
+        'pregnancyLmp': null,
+      },
+    });
+    await store.removeSetting(SK.pregnancyLMP);
+  });
+  // First, so that one already waiting cannot ring if the rest fails.
+  if (notifications.available) await notifications.cancelAll();
+  await saveReminders(
+    store,
+    notifications,
+    ReminderPreferences(
+      privatePreviews: reminders.privatePreviews,
+      quietHours: reminders.quietHours,
+      plans: [
+        for (final plan in reminders.plans)
+          _keptAfterPregnancy.contains(plan.id)
+              ? plan
+              : plan.copyWith(enabled: false),
+      ],
+    ),
+    now,
+    periodDate: null,
+  );
+}
+
+const _keptAfterPregnancy = {'settings-medication', 'settings-contraception'};
+
+/// Changes what was chosen when the pregnancy ended.
+Future<void> changeEndedPregnancy(
+  HealthStore store,
+  EndedPregnancy ended, {
+  bool? paused,
+  bool? showsHistory,
+}) => store.putHealthProfile({
+  'reproductive': {
+    'pregnancyEnd': {
+      ...ended.json,
+      'paused': ?paused,
+      'showsHistory': ?showsHistory,
+    },
+  },
+});
+
+/// Puts the pregnancy back as it was. Reminders stay off.
+Future<void> undoPregnancyEnd(HealthStore store, EndedPregnancy ended) =>
+    store.transaction(() async {
+      await setGoal(
+        store,
+        await store.healthProfile(),
+        'pregnancy',
+        hasPregnancyDate: true,
+      );
+      await store.putHealthProfile({
+        'reproductive': {
+          'pregnancyEnd': null,
+          'pregnancyDating': ended.dating,
+          'pregnancyLmp': ended.lmp,
+        },
+      });
+      if (ended.lmp case final lmp?) {
+        await store.setSetting(SK.pregnancyLMP, lmp);
+      }
+    });
 
 /// An empty [date] clears the pregnancy timeline.
 Future<String> setPregnancyDate(

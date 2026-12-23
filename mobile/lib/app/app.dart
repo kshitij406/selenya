@@ -12,6 +12,7 @@ import '../ui/design/loading.dart';
 import '../ui/design/opening.dart';
 import '../ui/design/tokens.dart';
 import '../ui/screens/pin_lock.dart';
+import '../ui/screens/summary.dart' show summaryProvider;
 import 'opening.dart';
 import 'providers.dart';
 import 'reminders.dart';
@@ -204,7 +205,12 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     return MaterialApp.router(
       title: 'Selenya',
       debugShowCheckedModeBanner: false,
-      theme: designTheme(_brightness),
+      theme: designTheme(
+        _brightness,
+        plain: ref.watch(
+          summaryProvider.select((summary) => summary?.plain ?? false),
+        ),
+      ),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: _locales,
       routerConfig: ref.watch(routerProvider),

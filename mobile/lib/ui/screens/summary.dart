@@ -15,7 +15,6 @@ import '../design/summary_screen.dart';
 import 'log.dart';
 
 /// What the tabs show, worked out once for all of them. Null while loading.
-/// An ended pregnancy is not passed on, because the app does not store one.
 final summaryProvider = Provider<SummaryModel?>((ref) {
   final today = ref.watch(todayProvider);
   final logs = ref.watch(logsProvider).value;
@@ -44,7 +43,9 @@ class SummaryPage extends ConsumerWidget {
       ref
           .read(widgetServiceProvider)
           .publish(
-            model.goal == 'pregnancy'
+            summary.plain
+                ? quietWidgetSnapshot(summary.today, now)
+                : model.goal == 'pregnancy'
                 ? pregnancyWidgetSnapshot(model.pregnancy, summary.today, now)
                 : cycleWidgetSnapshot(
                     model.forecast,
@@ -75,6 +76,7 @@ class SummaryPage extends ConsumerWidget {
       onSafetyCheck: () => openLog(context, summary.today, safety: true),
       onSettings: () => context.push(Routes.you),
       onOpen: context.push,
+      onAfterPregnancy: () => context.push(Routes.pregnancy),
     );
   }
 }

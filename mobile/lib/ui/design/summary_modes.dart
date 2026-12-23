@@ -276,8 +276,8 @@ List<Widget> pregnancyEndedCards(
           onTap: onLog,
         ),
         CardRow(
-          title: 'Predictions',
-          text: 'Turn them on in You when you want to',
+          title: 'Support and settings',
+          text: 'People to talk to, and predictions when you want them',
           glyph: Glyphs.settings,
           onTap: onSettings,
         ),
