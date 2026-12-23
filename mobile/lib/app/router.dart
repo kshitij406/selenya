@@ -21,19 +21,19 @@ import '../ui/screens/cycle_report.dart';
 import '../ui/screens/cycles.dart';
 import '../ui/screens/doctor_report.dart';
 import '../ui/screens/graphs.dart';
-import '../ui/screens/insights.dart';
+import '../ui/screens/learn.dart';
 import '../ui/screens/log.dart';
 import '../ui/screens/onboarding.dart';
 import '../ui/screens/perimenopause.dart';
 import '../ui/screens/pregnancy.dart';
 import '../ui/screens/privacy.dart';
 import '../ui/screens/settings.dart';
-import '../ui/screens/support_prompt.dart';
 import '../ui/screens/summary.dart';
+import '../ui/screens/support_prompt.dart';
 import '../ui/screens/trackers.dart';
 import '../ui/screens/ttc.dart';
-import '../ui/screens/you.dart';
 import '../ui/screens/update_notice.dart';
+import '../ui/screens/you.dart';
 import '../ui/theme.dart';
 import 'providers.dart';
 
@@ -113,7 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      page(Routes.insights, (_) => const SubPage(child: InsightsScreen())),
+      page(Routes.insights, (_) => const LearnScreen()),
       page(Routes.graphs, (_) => const SubPage(child: GraphsScreen())),
       page(Routes.cycleLength, (_) => const CycleLengthScreen()),
       page(Routes.privacy, (_) => const PrivacyScreen()),

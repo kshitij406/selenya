@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/screens/cycle_report.dart';
-import 'package:selenya/ui/screens/insights.dart';
+import 'package:selenya/ui/screens/learn.dart';
 import 'package:selenya/ui/screens/perimenopause.dart';
 import 'package:selenya/ui/screens/pregnancy.dart';
-import 'package:selenya/ui/screens/you.dart';
 import 'package:selenya/ui/screens/support_prompt.dart';
 import 'package:selenya/ui/screens/ttc.dart';
+import 'package:selenya/ui/screens/you.dart';
 
 import '../support/app.dart';
 
@@ -72,7 +72,7 @@ void main() {
     await app.seed(settings: {...onboarded, SK.goal: 'pregnancy'});
     await app.start();
     await app.tap(find.text('All articles and assistant'));
-    expect(find.byType(InsightsScreen), findsOneWidget);
+    expect(find.byType(LearnScreen), findsOneWidget);
     await app.tap(find.bySemanticsLabel('Back'));
     await app.tap(find.bySemanticsLabel('Settings'));
     expect(find.byType(YouScreen), findsOneWidget);
