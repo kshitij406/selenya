@@ -126,5 +126,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
   wait for the year after. The oldest age is 120 in both. Setup had 100.
 - The wheel for the birth year starts on "Choose a year". Before, "Continue" accepted an adult year that nobody had chosen. In Your
   details, "Save" did the same when no year was stored.
+- Erasing from the lock page: "Erase everything now" lay partly where "Continue to erase" had been, on most phone widths. Now "Keep my
+  data" is there, so a double tap never erases.
+- Titles, text and buttons are a little smaller, so that the app does not feel zoomed in (`DESIGN.md`).
 - With a saved key, the message box names the company that gets the messages.
 - The lowest age, 13, still goes by the birth year alone, as in the original app. Someone who turns 13 later this year can start.

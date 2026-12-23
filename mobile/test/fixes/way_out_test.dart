@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -5,6 +6,7 @@ import 'package:selenya/app/providers.dart';
 import 'package:selenya/data/crypto.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/native_services.dart';
+import 'package:selenya/ui/design/buttons.dart';
 import 'package:selenya/ui/screens/pin_lock.dart';
 
 import '../support/app.dart';
@@ -98,6 +100,32 @@ void main() {
       // The backup is what they need next.
       expect(sent, isEmpty);
     });
+
+    for (final width in [320.0, 360.0, 375.0, 390.0, 412.0, 430.0]) {
+      testApp('a double tap never erases, $width wide', (app) async {
+        await lock(app);
+        addTearDown(
+          app.tester.platformDispatcher.clearTextScaleFactorTestValue,
+        );
+        for (final scale in [1.0, 1.3, 2.0]) {
+          app.tester.platformDispatcher.textScaleFactorTestValue = scale;
+          app.tester.view.physicalSize = Size(width, 844);
+          await app.settle();
+          await app.tap(find.text('Erase Selenya on this phone'));
+          await app.tester.ensureVisible(find.text('Continue to erase'));
+          await app.settle();
+          final button = find.widgetWithText(PillButton, 'Continue to erase');
+          final first = app.tester.getRect(button);
+          await app.tap(find.text('Continue to erase'));
+          final last = app.tester.getRect(
+            find.widgetWithText(PillButton, 'Erase everything now'),
+          );
+          expect(last.overlaps(first), isFalse, reason: 'text $scale');
+          await app.tap(find.text('Keep my data'));
+          await app.tap(find.text('Can’t unlock?'));
+        }
+      });
+    }
 
     testApp('explains and retries the fingerprint', (app) async {
       final finger = app.biometrics = _Face();

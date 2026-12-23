@@ -12,6 +12,7 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/dates.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/services/secure_vault.dart';
+import 'package:selenya/ui/design/wheel.dart';
 
 Future<ProviderContainer> _open(WidgetTester tester) async {
   final container = ProviderContainer();
@@ -64,22 +65,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await press('Get started');
-    await press('Continue');
-    await tester.enterText(find.byType(TextField), '1994');
-    await tester.pumpAndSettle();
-    await press('Continue');
     await press('Store my selected health information locally');
-    await press('Continue');
+    await press('Get started');
     await press('Understand my cycle');
     await press('Continue');
+    // The wheel starts on "Choose a year", below this year.
+    await _waitFor(tester, find.byType(NumberWheel));
+    await tester.drag(
+      find.byType(NumberWheel),
+      Offset(0, (DateTime.now().year + 1 - 1994) * 48),
+    );
+    await tester.pumpAndSettle();
+    await press('Continue');
     await press('None');
-    // Every other question can be passed over.
-    for (var i = 0; i < 30; i++) {
-      if (find.text('Connect later').evaluate().isNotEmpty) break;
-      await press('Continue');
-    }
-    await press('Connect later');
+    await press('Continue');
+    await press('I don’t remember');
+    await press('Not sure');
+    await press('None of these');
     await press('Open Selenya');
     await _waitFor(tester, find.text('Log period'));
 

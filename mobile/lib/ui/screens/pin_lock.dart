@@ -391,12 +391,14 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
             'Copies on a backup server are not deleted. To open one you need '
             'its recovery code.',
           ),
+          // Last here and first on the next page, where "Keep my data" takes
+          // its place. So a double tap never erases.
+          back('Keep my data', _Page.pin),
           PillButton(
             'Continue to erase',
             look: ButtonLook.plain,
             onTap: () => _show(_Page.eraseLast),
           ),
-          back('Keep my data', _Page.pin),
         ],
       ),
       _Page.eraseLast => (
@@ -408,13 +410,13 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
           ),
           if (_eraseFailed)
             _error(context, 'Your data could not be erased. Please try again.'),
-          back('Keep my data', _Page.pin),
           PillButton(
             _erasing ? 'Erasing…' : 'Erase everything now',
             look: ButtonLook.plain,
             glyph: Glyphs.delete,
             onTap: _erasing ? null : _eraseThisPhone,
           ),
+          back('Keep my data', _Page.pin),
         ],
       ),
       _ => (
