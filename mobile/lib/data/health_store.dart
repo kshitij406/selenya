@@ -24,7 +24,10 @@ enum RecordKind {
 
   /// Defined by the original app, which never wrote to it. Kept so that moving
   /// its data over leaves nothing behind.
-  cycles('startDate');
+  cycles('startDate'),
+
+  /// What was here before an import. Not in the original, and in no export.
+  importCopies('id');
 
   const RecordKind(this.keyField);
   final String keyField;
@@ -331,6 +334,21 @@ class HealthStore {
         await _put(RecordKind.healthProfiles, profile.json);
         return profile;
       });
+
+  // Copies from before an import, the newest last.
+
+  Future<List<JsonMap>> importCopies() => _all(RecordKind.importCopies);
+
+  Stream<List<JsonMap>> watchImportCopies() =>
+      _watchAll(RecordKind.importCopies);
+
+  Future<void> deleteImportCopy(String id) =>
+      _delete(RecordKind.importCopies, id);
+
+  /// Deletes every record of [kind]. Only for putting a saved copy back.
+  Future<void> clearKind(RecordKind kind) => (_db.delete(
+    _db.encryptedRecords,
+  )..where((row) => row.kind.equals(kind.name))).go();
 
   // Contraception history.
 

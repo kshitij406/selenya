@@ -158,7 +158,6 @@ List<Widget> pregnancyCards(
           ),
           WeekBar(week: pregnancy.week),
           Text(basis, style: soft),
-          if (pregnancy.daysPast > 0) const Text(pastDueDateText),
           ?log,
         ],
       ),
@@ -196,10 +195,6 @@ String dueDateDistance(PregnancyTimeline pregnancy) {
       : 'your due date';
   return dueDistance(pregnancy.daysRemaining, pregnancy.daysPast, due);
 }
-
-const pastDueDateText =
-    'Your due date has passed. Ask your midwife or clinic what happens next, '
-    'and contact them about anything that worries you.';
 
 /// Forty weeks as small bars, with a gap between the trimesters.
 class WeekBar extends StatelessWidget {

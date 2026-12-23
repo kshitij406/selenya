@@ -116,6 +116,53 @@ void main() {
       expect(find.text('Enter your PIN'), findsOneWidget);
     });
 
+    Future<void> lockedOut(TestApp app, Map<String, String> wait) async {
+      await app.seed(
+        settings: {
+          ...onboarded,
+          SK.pinSalt: 'c2FsdA==',
+          SK.pinHash: 'x',
+          SK.pinFailCount: '6',
+          ...wait,
+        },
+      );
+      await app.start();
+    }
+
+    testApp('a clock set forward does not end the wait', (app) async {
+      var up = const Duration(hours: 5);
+      app.device.clock = () => up;
+      await lockedOut(app, {SK.pinLockWait: '${up.inMilliseconds}:60'});
+      expect(find.textContaining('Try again in 60s'), findsOneWidget);
+      app.now = app.now.add(const Duration(days: 2));
+      await app.tester.pump(const Duration(seconds: 1));
+      await app.tester.pump();
+      expect(find.textContaining('Try again in 60s'), findsOneWidget);
+      up += const Duration(seconds: 61);
+      await app.tester.pump(const Duration(seconds: 1));
+      await app.tester.pump();
+      expect(find.textContaining('Too many attempts'), findsNothing);
+    });
+
+    testApp('nor with the wait that the old version stored', (app) async {
+      const up = Duration(hours: 5);
+      app.device.clock = () => up;
+      await lockedOut(app, {
+        SK.pinLockUntil:
+            '${app.now.add(const Duration(seconds: 90)).millisecondsSinceEpoch}',
+      });
+      app.now = app.now.add(const Duration(days: 2));
+      await app.tester.pump(const Duration(seconds: 1));
+      await app.tester.pump();
+      expect(find.textContaining('Try again in 90s'), findsOneWidget);
+    });
+
+    testApp('a restarted phone starts the wait again', (app) async {
+      app.device.clock = () => const Duration(minutes: 1);
+      await lockedOut(app, {SK.pinLockWait: '18000000:120'});
+      expect(find.textContaining('Try again in 120s'), findsOneWidget);
+    });
+
     testApp('a clock set back does not make the wait longer', (app) async {
       await app.seed(
         settings: {

@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/widget_snapshot.dart';
 import '../ui/components/startup_error.dart';
 import '../ui/design/card.dart';
 import '../ui/design/haptics.dart';
 import '../ui/design/loading.dart';
 import '../ui/design/opening.dart';
 import '../ui/design/tokens.dart';
+import '../ui/design/week_start.dart';
 import '../ui/screens/pin_lock.dart';
 import 'opening.dart';
 import 'providers.dart';
@@ -92,6 +94,11 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     if (brightness != _brightness) setState(() => _brightness = brightness);
   }
 
+  Future<void> _emptyWidget() => ref
+      .read(widgetServiceProvider)
+      .publish(lockedWidgetSnapshot(ref.read(clockProvider)()))
+      .onError<Object>((_, _) {});
+
   /// Back must not reach the pages behind the lock or the opening.
   @override
   Future<bool> didPopRoute() async =>
@@ -161,11 +168,11 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
       _opening ??= ref.read(openingProvider.notifier).style();
       ref.read(reminderRunnerProvider).start();
       // Not before: the settings must stay closed until the data has moved.
-      _pin ??= ref.listenManual(
-        pinSetProvider,
-        (_, set) => unawaited(ref.read(deviceProvider).hidePages(hide: set)),
-        fireImmediately: true,
-      );
+      _pin ??= ref.listenManual(pinSetProvider, (_, set) {
+        unawaited(ref.read(deviceProvider).hidePages(hide: set));
+        // Summary fills the widget, but may not be drawn for a while.
+        if (set) unawaited(_emptyWidget());
+      }, fireImmediately: true);
       _appearance ??= ref.listenManual(
         appearanceProvider,
         (_, _) => didChangePlatformBrightness(),
@@ -205,7 +212,10 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
       title: 'Selenya',
       debugShowCheckedModeBanner: false,
       theme: designTheme(_brightness),
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: [
+        WeekStartLocalizations(weekStart(context)),
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: _locales,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {

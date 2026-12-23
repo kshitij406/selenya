@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/week.dart';
 import 'petal.dart';
 import 'tappable.dart';
 import 'tokens.dart';
+import 'week_start.dart';
 
 class WeekStrip extends StatelessWidget {
   const WeekStrip({
@@ -23,11 +25,14 @@ class WeekStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final monday = addDays(selected, 1 - dateOf(selected).weekday);
+    final first = addDays(
+      selected,
+      -daysIntoWeek(dateOf(selected).weekday, weekStart(context)),
+    );
     return Row(
       children: [
         for (var i = 0; i < 7; i++)
-          Expanded(child: _day(context, addDays(monday, i))),
+          Expanded(child: _day(context, addDays(first, i))),
       ],
     );
   }

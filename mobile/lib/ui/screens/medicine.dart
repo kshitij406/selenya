@@ -14,6 +14,7 @@ import '../../domain/engine/prediction_context.dart';
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/limits.dart';
+import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../components/dialogs.dart';
 import '../design/buttons.dart';
@@ -27,14 +28,20 @@ import '../design/tokens.dart';
 import 'settings_actions.dart';
 
 final _methods = [
-  for (final entry in contraceptionMethodLabels.entries)
+  for (final entry in datedMethodLabels.entries)
     if (!const {'none', 'unknown', 'prefer-not-to-say'}.contains(entry.key))
       entry,
+];
+
+/// What the question from setup can be answered with.
+final _answers = [
+  for (final entry in contraceptionMethodLabels.entries)
+    if (entry.key != 'unknown') entry,
 ];
 const _firstMethod = 'combined-pill-patch-ring';
 
 String _methodOf(ContraceptionRegimen entry) =>
-    contraceptionMethodLabels[entry.method] ?? '';
+    contraceptionMethodName(entry.method);
 
 String _dateText(BuildContext context, ISODate date) =>
     DateFormat.yMMMd(Localizations.localeOf(context).toString())
@@ -60,12 +67,19 @@ class ContraceptionScreen extends ConsumerWidget {
     final before = [...entries.where(_ended)];
     void add() => _push(context, const _AddPage());
     final answer = ref.watch(profileProvider).value?.reproductive.contraception;
+    final today = ref.watch(todayProvider);
     final fromSetup =
         answer != null &&
             isHormonalContraception(answer) &&
-            setupMethodCounts(answer, entries, ref.watch(todayProvider))
+            setupMethodCounts(answer, entries, today)
         ? contraceptionMethodLabels[answer]
         : null;
+    final unclear = answer != null && methodUnclearOn(today, answer, entries);
+    // An entry for an unlisted method is ended below, not answered again.
+    final unanswered =
+        unclear && !current.any((entry) => entry.method == 'other');
+    final sterilized =
+        answer != null && methodUsedOn(today, 'sterilization', answer, entries);
 
     return SubScreen(
       title: 'Medicine',
@@ -118,6 +132,53 @@ class ContraceptionScreen extends ConsumerWidget {
               'stopped using it, add it here with its end date.',
             ),
           ),
+        if (unclear)
+          DesignCard(
+            title: 'Which method do you use?',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(
+                  'Estimates are paused, because some methods change periods '
+                  'and ovulation. '
+                  '${unanswered ? 'Choose your method to see them.' : 'If your '
+                            'method is in the list, end “Another method” and '
+                            'add yours.'}',
+                ),
+                if (!readOnly && unanswered)
+                  PillButton(
+                    'Choose a method',
+                    look: ButtonLook.dark,
+                    onTap: () => _answer(context, ref, answer),
+                  ),
+              ],
+            ),
+          ),
+        if (sterilized && !readOnly)
+          DesignCard(
+            title: 'Sterilization',
+            child: SwitchRow(
+              title: 'Show fertile days',
+              text: 'Hidden unless you turn this on. Period estimates stay.',
+              glyph: Glyphs.fertile,
+              on:
+                  ref
+                      .watch(settingsProvider)
+                      .value?[SK.fertileAfterSterilization] ==
+                  '1',
+              onChanged: (on) => trySave(
+                context,
+                () => on
+                    ? ref
+                          .read(storeProvider)
+                          .setSetting(SK.fertileAfterSterilization, '1')
+                    : ref
+                          .read(storeProvider)
+                          .removeSetting(SK.fertileAfterSterilization),
+              ),
+            ),
+          ),
         // Reminders belong to this phone, not to the data a partner shares.
         if (!readOnly) const _RemindersCard(),
         if (before.isNotEmpty) ...[
@@ -137,6 +198,22 @@ class ContraceptionScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+Future<void> _answer(BuildContext context, WidgetRef ref, String answer) async {
+  final store = ref.read(storeProvider);
+  final method = await Navigator.of(context).push(
+    MaterialPageRoute<String>(
+      builder: (_) => _MethodPage(answer, methods: _answers),
+    ),
+  );
+  if (method == null || !context.mounted) return;
+  await trySave(
+    context,
+    () => store.putHealthProfile({
+      'reproductive': {'contraception': method},
+    }),
+  );
 }
 
 class _CurrentCard extends StatelessWidget {
@@ -171,6 +248,8 @@ class _CurrentCard extends StatelessWidget {
       ),
     );
     final details = [
+      if (entry.method == emergencyCoil)
+        const TextRow(title: 'Pregnancy test', text: emergencyTestAdvice),
       if (entry.productName case final product? when product.isNotEmpty)
         TextRow(title: 'Product', text: product),
       if (entry.nextRenewalDate case final date?)
@@ -340,6 +419,8 @@ class _EntryPageState extends ConsumerState<_EntryPage> {
           rows: [
             if (entry.productName case final product? when product.isNotEmpty)
               TextRow(title: 'Product', text: product),
+            if (entry.method == emergencyCoil)
+              const TextRow(title: 'Pregnancy test', text: emergencyTestAdvice),
             TextRow(
               title: 'Start date',
               text: _dateText(context, entry.startDate),
@@ -452,7 +533,7 @@ class _AddPageState extends ConsumerState<_AddPage> {
           rows: [
             CardRow(
               title: 'Method',
-              text: contraceptionMethodLabels[_method],
+              text: contraceptionMethodName(_method),
               glyph: Glyphs.contraception,
               onTap: _pickMethod,
             ),
@@ -515,8 +596,11 @@ class _AddPageState extends ConsumerState<_AddPage> {
 }
 
 class _MethodPage extends StatelessWidget {
-  const _MethodPage(this.selected);
+  const _MethodPage(this.selected, {this.methods});
   final String selected;
+
+  /// Null offers what a dated entry can have.
+  final List<MapEntry<String, String>>? methods;
 
   @override
   Widget build(BuildContext context) => SubScreen(
@@ -524,13 +608,19 @@ class _MethodPage extends StatelessWidget {
     children: [
       RowsCard(
         rows: [
-          for (final method in _methods)
+          for (final method in methods ?? _methods)
             CheckRow(
               title: method.value,
               selected: method.key == selected,
               onTap: () => Navigator.of(context).pop(method.key),
             ),
         ],
+      ),
+      const NoticeCard(
+        title: 'Emergency pill',
+        text:
+            'It is used once, so it has no entry here. Tick “Emergency '
+            'contraception” in Log on the day you took it.',
       ),
     ],
   );

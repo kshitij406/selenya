@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -17,6 +18,8 @@ import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'page_actions.dart';
 import 'settings_actions.dart';
+
+String _days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -55,24 +58,46 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
   }, failure: 'The export could not be created.');
 
   /// A file can be older than what is on the phone.
-  Future<bool> _confirmImport(ImportPreview preview) async {
-    if (!mounted) return false;
-    String days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
-    return confirmDialog(
+  Future<ImportChoice?> _confirmImport(ImportPreview preview) async {
+    if (!mounted) return null;
+    return choiceDialog(
       context,
-      title: preview.replaced == 0
-          ? 'Add these days?'
-          : 'Replace ${days(preview.replaced)}?',
+      title: 'Import ${_days(preview.days)}?',
       message:
-          'The file holds ${days(preview.days)}. ${preview.added} would be '
-          'added, also days you deleted here. ${preview.replaced} would '
-          'replace a day on this phone completely, even if yours is newer. '
-          'Your setup answers and settings are replaced too. To keep a copy of '
-          'what is here now, export it first.',
-      confirm: 'Import',
-      danger: preview.replaced > 0,
+          '${_days(preview.added)} would be added, also days you deleted here. '
+          '${_days(preview.changed)} ${preview.changed == 1 ? 'differs' : 'differ'} '
+          'from this phone.\n\n'
+          '“Keep mine” adds what is missing. Where both have a date of change, '
+          'the newer one stays. Logged days have none, so yours stay.\n\n'
+          '“Replace with the file” takes every day, answer and setting from '
+          'the file, even if yours is newer.\n\n'
+          'A copy of what is here now is saved first, so you can undo this.',
+      choices: const [
+        (label: 'Keep mine', value: ImportChoice.keepNewer, danger: false),
+        (
+          label: 'Replace with the file',
+          value: ImportChoice.useFile,
+          danger: true,
+        ),
+      ],
     );
   }
+
+  Future<void> _undoImport(String when) => run(() async {
+    final sure = await confirmDialog(
+      context,
+      title: 'Undo the last import?',
+      message:
+          'Everything goes back to how it was on $when. What you logged after '
+          'that is removed. This cannot be undone.',
+      confirm: 'Undo the import',
+      danger: true,
+    );
+    if (!sure) return null;
+    return await undoLastImport(ref.read(storeProvider))
+        ? 'The import was undone.'
+        : 'There is no import to undo.';
+  }, failure: 'The import could not be undone. Nothing changed.');
 
   Future<void> _import() => run(() async {
     final text = await ref.read(deviceProvider).pickTextFile();
@@ -80,7 +105,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
     final file = parseExportFile(text);
     final store = ref.read(storeProvider);
     if (!isEncryptedExport(file)) {
-      return 'Imported ${await applyImport(store, file, confirm: _confirmImport)} days.';
+      final days = await applyImport(store, file, confirm: _confirmImport);
+      return 'Imported ${_days(days)}.';
     }
     final passphrase = await promptDialog(
       context,
@@ -95,7 +121,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       passphrase,
       confirm: _confirmImport,
     );
-    return 'Imported $days days from encrypted file.';
+    return 'Imported ${_days(days)} from encrypted file.';
   }, failure: 'Import failed.');
 
   Future<void> _restore(Map<String, String> settings) => run(() async {
@@ -142,6 +168,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
           (log) => log.healthImports?.isNotEmpty ?? false,
         );
     final soft = Palette.of(context).soft;
+    final undo = switch (ref.watch(importCopyProvider).value) {
+      final time? => DateFormat.yMMMd(
+        Localizations.localeOf(context).toString(),
+      ).add_jm().format(time),
+      null => null,
+    };
     return SubScreen(
       title: 'Backup and export',
       children: [
@@ -195,6 +227,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
               glyph: Glyphs.backup,
               onTap: () => _restore(settings),
             ),
+            if (undo != null)
+              CardRow(
+                title: 'Undo the last import',
+                text: 'Goes back to how it was on $undo',
+                glyph: Glyphs.back,
+                onTap: () => _undoImport(undo),
+              ),
           ],
         ),
         if (imported)

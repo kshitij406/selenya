@@ -297,11 +297,28 @@ class _SummaryScreenState extends State<SummaryScreen>
   }
 
   /// Nothing to count from yet, or a gap too long to count across.
-  Widget _start() => NoticeCard(
-    title: _model.model.startNotice.title,
-    text: _model.model.startNotice.body,
-    glyph: Glyphs.calendar,
-  );
+  Widget _start() {
+    final notice = NoticeCard(
+      title: _model.model.startNotice.title,
+      text: _model.model.startNotice.body,
+      glyph: Glyphs.calendar,
+    );
+    if (_readOnly || _model.model.forecast.pause?.code != 'method-unclear') {
+      return notice;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        notice,
+        PillButton(
+          'Open Medicine',
+          look: ButtonLook.dark,
+          onTap: () => widget.onOpen(Routes.contraception),
+        ),
+      ],
+    );
+  }
 
   Widget _late() {
     final days = _model.daysLate;
@@ -354,6 +371,8 @@ class _SummaryScreenState extends State<SummaryScreen>
             : pause != null
             ? (_model.model.paused
                   ? 'No estimate for now'
+                  : pause.code == 'sterilization'
+                  ? 'Sterilization'
                   : 'Hormonal contraception')
             : 'No estimate yet',
       ),

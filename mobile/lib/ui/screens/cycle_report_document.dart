@@ -178,7 +178,7 @@ ReportDocument cycleReportDocument(CycleReportData data, ISODate today) {
 String _regimenText(ContraceptionRegimen entry) {
   final end = entry.endDate;
   final until = end == null || end.isEmpty ? 'present' : formatShort(end);
-  return '${contraceptionMethodLabels[entry.method]} '
+  return '${contraceptionMethodName(entry.method)} '
       '(${formatShort(entry.startDate)}–$until)';
 }
 

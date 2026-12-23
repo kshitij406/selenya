@@ -24,15 +24,13 @@ ISODate? positiveTestBefore(ISODate date, Iterable<DailyLog> logs) {
   return last == null || last.pregnancyTest == 'negative' ? null : last.date;
 }
 
-/// none | possible | confirmed, for the safety rules.
+/// none | possible | confirmed, for the safety rules. A pregnancy date that is
+/// still stored after the goal changed says nothing about now.
 String pregnancyStatusOn(
   ISODate date,
   HealthProfile? profile,
   Iterable<DailyLog> logs,
-) =>
-    profile != null &&
-        (profile.primaryGoal == 'pregnancy' ||
-            profile.reproductive.pregnancyDating != null)
+) => profile?.primaryGoal == 'pregnancy'
     ? 'confirmed'
     : positiveTestBefore(date, logs) != null
     ? 'possible'

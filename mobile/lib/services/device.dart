@@ -32,6 +32,10 @@ class DeviceServices {
   Future<void> setAppIcon(AppIconChoice icon) =>
       _icon.invokeMethod<void>('set', {'name': icon.name});
 
+  /// Time since the phone started. Changing the phone's clock does not touch it.
+  Future<Duration> uptime() async =>
+      Duration(milliseconds: (await _channel.invokeMethod<int>('uptime'))!);
+
   /// The IANA name of the device's time zone, such as `Europe/Paris`.
   Future<String> timeZone() async =>
       await _channel.invokeMethod<String>('timeZone') ?? 'UTC';

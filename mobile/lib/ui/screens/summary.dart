@@ -44,7 +44,9 @@ class SummaryPage extends ConsumerWidget {
       ref
           .read(widgetServiceProvider)
           .publish(
-            model.goal == 'pregnancy'
+            ref.watch(pinSetProvider)
+                ? lockedWidgetSnapshot(now)
+                : model.goal == 'pregnancy'
                 ? pregnancyWidgetSnapshot(model.pregnancy, summary.today, now)
                 : cycleWidgetSnapshot(
                     model.forecast,

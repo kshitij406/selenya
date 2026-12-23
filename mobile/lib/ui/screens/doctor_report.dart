@@ -515,7 +515,7 @@ const _disclaimer =
     'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.';
 
 String _methodName(String method) =>
-    contraceptionMethodLabels[method] ?? method.replaceAll('-', ' ');
+    datedMethodLabels[method] ?? method.replaceAll('-', ' ');
 
 /// What the dated history says about [today]. It is newer than the answer from
 /// setup, which has no dates.
@@ -624,6 +624,7 @@ class _DoctorModel {
       logs: logs,
       profile: profile,
       regimens: regimens,
+      settings: settings,
     ).context;
 
     // Anchored to the end of the window, so a past range is not reported as

@@ -26,7 +26,13 @@ abstract final class SK {
   static const reminderEmail = 'reminderEmail';
   static const reminderTime = 'reminderTime';
   static const pinFailCount = 'pinFailCount';
+
+  /// The original's end of the wait, by the phone's clock. Only read once.
   static const pinLockUntil = 'pinLockUntil';
+
+  /// The wait after wrong PINs, as `start:seconds`. The start is the time since
+  /// the phone was switched on, in milliseconds. Not in the original.
+  static const pinLockWait = 'pinLockWait';
   static const supportPromptShown = 'supportPromptShown';
   static const partnerShareCode = 'partnerShareCode';
   static const partnerViewCode = 'partnerViewCode';
@@ -40,6 +46,9 @@ abstract final class SK {
   /// The logged day for which the safety questions last opened. This phone
   /// only. Not in the original.
   static const safetyListOpenedFor = 'safetyListOpenedFor';
+
+  /// '1' shows fertile days in spite of sterilization. Not in the original.
+  static const fertileAfterSterilization = 'fertileAfterSterilization';
 
   /// 'light' or 'dark'. Unset follows the phone. This phone only. Not in the
   /// original.

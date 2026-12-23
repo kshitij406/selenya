@@ -3,6 +3,7 @@ package app.lunara.mobile
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -29,6 +30,8 @@ class MainActivity : FlutterActivity() {
         legacyWebData = LegacyWebData(this).also { it.register(messenger) }
         MethodChannel(messenger, "app.lunara.mobile/device").setMethodCallHandler { call, result ->
             when (call.method) {
+                // Counts on while the phone sleeps. Nobody can set it.
+                "uptime" -> result.success(SystemClock.elapsedRealtime())
                 "timeZone" -> result.success(TimeZone.getDefault().id)
                 "openedDirectly" -> result.success(openedDirectly())
                 "hidePages" -> {

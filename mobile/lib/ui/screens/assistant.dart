@@ -253,6 +253,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       logs: logs,
       profile: await store.healthProfile(),
       regimens: await store.contraceptionRegimens(),
+      settings: settings,
     );
     return buildApprovedAssistantContext(
       AssistantContextSource(

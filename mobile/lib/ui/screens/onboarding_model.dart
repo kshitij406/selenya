@@ -103,8 +103,16 @@ const contraceptionOptions = [
     detail: 'Natural-cycle estimates may still be available when enough history exists.',
   ),
   ObOption('barrier', 'Condoms or another barrier method'),
-  ObOption('sterilization', 'Sterilization'),
-  ObOption('other', 'Another method'),
+  ObOption(
+    'sterilization',
+    'Sterilization',
+    detail: 'Periods go on, so their estimate stays. Fertile days are hidden, and you can show them in Medicine.',
+  ),
+  ObOption(
+    'other',
+    'Another method',
+    detail: 'Estimates stay paused, because Selenya cannot tell how it changes your cycle.',
+  ),
   ObOption('prefer-not-to-say', 'Prefer not to say'),
 ];
 

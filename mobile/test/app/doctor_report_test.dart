@@ -198,6 +198,11 @@ void main() {
         {'date': '2026-07-03', 'flow': 'medium', 'pregnancyTest': 'faint'},
       ],
     );
+    await app.tester.runAsync(
+      () => app.store.putHealthProfile({
+        'reproductive': {'contraception': 'unknown'},
+      }),
+    );
     await _open(app);
     expect(
       _row('Cycle regularity', 'Somewhat irregular (range 5 days)'),

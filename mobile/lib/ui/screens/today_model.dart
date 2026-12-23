@@ -50,13 +50,17 @@ class TodayModel {
       logs: logs,
       profile: profile,
       regimens: regimens,
+      settings: settings,
     );
     final recentStart = addDays(date, -27);
     final recent = [
       for (final log in history)
         if (log.date.compareTo(recentStart) >= 0) log,
     ];
-    final dating = storedPregnancyDating(profile, settings);
+    // A date from an earlier pregnancy stays stored and counts for nothing.
+    final dating = profile.primaryGoal == 'pregnancy'
+        ? storedPregnancyDating(profile, settings)
+        : null;
     final log = history.where((log) => log.date == date).firstOrNull;
     return TodayModel._(
       date: date,

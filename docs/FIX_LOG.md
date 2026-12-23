@@ -47,6 +47,14 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | New: leaving partner view | Partner sharing offers "Stop viewing". If everything on the phone is the partner's, it empties the phone after a second yes. Otherwise it only ends the view. Nothing is sent to a server either way. |
 | 21. Closing Log lost entries | Already fixed on `feel`. `test/app/motion_test.dart` checks the question on each way out, the Back button too. |
 | New: store text | The draft says that Selenya is not a medical device, does not diagnose, treat, cure, or prevent any medical condition, and tells people to ask a health professional. |
+| Second round: contraception | Rules for the emergency pill, the emergency coil, sterilization, a stopped injection and unlisted or unknown methods. The words and sources are in `CLINICAL_REVIEW.md`. |
+| Second round: import | Asks "Keep mine" or "Replace with the file". Saves an encrypted copy first, and "Undo the last import" brings it back. |
+| Second round: widget and PIN | With a PIN the widget says only "Open Selenya", from the moment the PIN is set. |
+| Second round: PIN wait | Counted from when the phone was switched on, so changing its clock does nothing. |
+| Second round: weeks | Start on the day of the phone's region, in Summary, Calendar and the date pickers. |
+| Second round: old pregnancy date | Ignored while the goal is not pregnancy. It stays stored. |
+| Second round: proof | `test/fixes/old_code_test.dart` also runs on b67dcf1, where every check for 1, 10, 13, 22 and 25 fails and the control passes. |
+| Second round: due date | The sentence without a source is gone. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -72,3 +80,14 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - Someone who holds the locked phone can erase the app. They could already do that by uninstalling it, and they never see any data.
 - The old app mixed the partner's days with the user's own and did not note which is which. So Selenya asks, and deletes nothing when the answer is "yes" or "not sure".
 - "Pregnancy ended" was taken out of this release. The unfinished work is on the branch `pregnancy-ended`, see `docs/PREGNANCY_ENDED.md` there.
+- The emergency pill is the existing "Emergency contraception" tick in Log. A coil entered within a week of it means that the coil was
+  the emergency method, and nothing pauses.
+- "Prefer not to say" is not "unknown". Its estimates stay as they were.
+- Someone who came from an old version without ever being asked has "unknown", so their estimates pause until they answer. Summary has a
+  button that leads there.
+- The app stores no date of change on a logged day, so "newer" can only be decided for contraception entries and the setup answers.
+  Logged days always stay. Adding such a date would change the stored format, so it is a question.
+- With "Keep mine", settings that repeat a setup answer follow the setup answers, so the two cannot disagree.
+- The last three copies from before an import are kept, encrypted, only on this phone, and in no export or backup.
+- After a restart of the phone the PIN wait starts again, because nothing on the phone can tell how long it was off.
+- A phone that was updated keeps its old widget text until Selenya is opened once.

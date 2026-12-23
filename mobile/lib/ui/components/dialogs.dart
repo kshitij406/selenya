@@ -69,6 +69,37 @@ Future<bool> confirmDialog(
       false;
 }
 
+/// Asks to pick one of several [choices], each on its own line. Null when the
+/// dialog is closed.
+Future<T?> choiceDialog<T>(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required List<({String label, T value, bool danger})> choices,
+}) => showDialog<T>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: Text(message),
+    scrollable: true,
+    actionsOverflowButtonSpacing: 4,
+    actions: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final choice in choices)
+            _Action(
+              choice.label,
+              danger: choice.danger,
+              onTap: () => Navigator.pop(context, choice.value),
+            ),
+          _Action('Cancel', quiet: true, onTap: () => Navigator.pop(context)),
+        ],
+      ),
+    ],
+  ),
+);
+
 Future<void> messageDialog(
   BuildContext context, {
   required String title,

@@ -41,7 +41,12 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   bool _biometricsOn = false;
   String _entered = '';
   int _failCount = 0;
-  int _lockUntil = 0;
+
+  /// Both count from when the phone was switched on, so the wait does not move
+  /// with the phone's clock.
+  int _waitEnds = 0;
+  int _uptime = 0;
+  late final Future<void> _waitRead;
   bool _checking = false;
   bool _authBusy = false;
   String? _authError;
@@ -49,8 +54,19 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   Timer? _ticker;
   AppLifecycleListener? _resume;
 
-  int get _now => ref.read(clockProvider)().millisecondsSinceEpoch;
-  int get _waitSeconds => math.max(0, ((_lockUntil - _now) / 1000).ceil());
+  int get _waitSeconds => math.max(0, ((_waitEnds - _uptime) / 1000).ceil());
+
+  /// Used when the phone does not answer. It starts again with the app, so a
+  /// wait can only get longer.
+  static final _sinceStart = Stopwatch()..start();
+
+  Future<void> _readUptime() async {
+    try {
+      _uptime = (await ref.read(deviceProvider).uptime()).inMilliseconds;
+    } on Object {
+      _uptime = _sinceStart.elapsedMilliseconds;
+    }
+  }
 
   static const _longestWait = 300;
 
@@ -59,7 +75,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     super.initState();
     final settings = ref.read(settingsProvider).value ?? const {};
     _failCount = int.tryParse(settings[SK.pinFailCount] ?? '') ?? 0;
-    _setLockUntil(int.tryParse(settings[SK.pinLockUntil] ?? '') ?? 0);
+    _waitRead = _readWait(settings);
     _biometricsOn = settings[SK.biometricLock] == '1';
     if (_biometricsOn) _offerWhenActive();
   }
@@ -72,12 +88,46 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     super.dispose();
   }
 
-  void _setLockUntil(int value) {
-    // A clock that was set back must not make the wait longer.
-    _lockUntil = math.min(value, _now + _longestWait * 1000);
+  /// Goes on with a wait from before. When the phone was restarted in between,
+  /// nobody can tell how long that took, so the wait starts again.
+  Future<void> _readWait(Map<String, String> settings) async {
+    final saved = settings[SK.pinLockWait]?.split(':').map(int.tryParse);
+    var start = 0, seconds = 0;
+    if (saved?.toList() case [final int from, final int length]) {
+      (start, seconds) = (from, length);
+    } else if (int.tryParse(settings[SK.pinLockUntil] ?? '')
+        case final until?) {
+      final now = ref.read(clockProvider)().millisecondsSinceEpoch;
+      start = -1;
+      seconds = ((until - now) / 1000).ceil();
+    }
+    seconds = seconds.clamp(0, _longestWait);
+    if (seconds == 0) return;
+    await _readUptime();
+    if (!mounted) return;
+    if (start >= 0 && start <= _uptime) {
+      _count(start + seconds * 1000);
+    } else {
+      final from = _uptime;
+      _count(from + seconds * 1000);
+      await _saveWait(from, seconds).onError<Object>((_, _) {});
+    }
+  }
+
+  Future<void> _saveWait(int start, int seconds) async {
+    final store = ref.read(storeProvider);
+    await store.setSetting(SK.pinLockWait, '$start:$seconds');
+    await store.removeSetting(SK.pinLockUntil);
+  }
+
+  void _count(int ends) {
+    _waitEnds = ends;
     _ticker?.cancel();
     if (_waitSeconds == 0) return;
-    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
+    setState(() {});
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      await _readUptime();
+      if (!mounted) return;
       if (_waitSeconds == 0) timer.cancel();
       setState(() {});
     });
@@ -135,6 +185,8 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
 
   Future<void> _press(String digit) async {
     if (_checking) return;
+    if (_failCount >= 5) await _waitRead;
+    if (!mounted) return;
     if (_waitSeconds > 0) {
       _refuse();
       return;
@@ -164,6 +216,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     if (correct) {
       await store.removeSetting(SK.pinFailCount);
       await store.removeSetting(SK.pinLockUntil);
+      await store.removeSetting(SK.pinLockWait);
       if (mounted) ref.read(sessionProvider.notifier).unlock();
       return;
     }
@@ -173,9 +226,10 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
       final seconds = math
           .min(30 * math.pow(2, _failCount - 5), _longestWait)
           .toInt();
-      final until = _now + seconds * 1000;
-      await store.setSetting(SK.pinLockUntil, '$until');
-      _setLockUntil(until);
+      await _readUptime();
+      final from = _uptime;
+      await _saveWait(from, seconds);
+      if (mounted) _count(from + seconds * 1000);
     }
     if (mounted) _refuse();
   }

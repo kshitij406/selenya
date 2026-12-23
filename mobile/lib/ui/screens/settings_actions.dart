@@ -141,7 +141,7 @@ Future<String> restoreCloudBackup(
   );
   await store.setSetting(SK.recoveryCode, normalized);
   await store.setSetting(SK.backupEndpoint, endpoint);
-  return 'Restored $days days.';
+  return 'Restored $days ${days == 1 ? 'day' : 'days'}.';
 }
 
 /// What to tell the user after everything on the device is gone.

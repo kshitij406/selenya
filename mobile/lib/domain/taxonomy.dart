@@ -52,6 +52,22 @@ const Map<String, String> contraceptionMethodLabels = {
   'prefer-not-to-say': 'Prefer not to say',
 };
 
+/// A copper coil fitted as emergency contraception. Not in the original, whose
+/// list above is compared with its recorded answers.
+const emergencyCoil = 'emergency-copper-iud';
+
+/// Every method that a dated entry can have.
+const Map<String, String> datedMethodLabels = {
+  ...contraceptionMethodLabels,
+  emergencyCoil: 'Copper IUD as emergency contraception',
+};
+
+String contraceptionMethodName(String method) =>
+    datedMethodLabels[method] ?? 'Another method';
+
+/// What Log calls an emergency pill or coil on the day it was used.
+const emergencyContraceptionEvent = 'Emergency contraception';
+
 /// Methods with a regular renewal cadence, used to suggest an interval.
 const Map<String, int> contraceptionRenewalDays = {
   'combined-pill-patch-ring': 28,

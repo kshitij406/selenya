@@ -310,7 +310,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
     final product = active.productName?.trim() ?? '';
     return product.isNotEmpty
         ? product
-        : contraceptionMethodLabels[active.method] ?? 'Contraception';
+        : contraceptionMethodName(active.method);
   }
 
   static String _provider(Map<String, String> settings) =>

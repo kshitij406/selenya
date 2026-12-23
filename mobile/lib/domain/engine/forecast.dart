@@ -3,6 +3,7 @@
 import '../contraception.dart';
 import '../daily_log.dart';
 import '../health_profile.dart';
+import '../setting_keys.dart';
 import 'cycle.dart';
 import 'cycle_forecast.dart';
 import 'day_safety.dart';
@@ -61,7 +62,9 @@ class Forecast {
     required List<DailyLog> logs,
     required HealthProfile profile,
     required List<ContraceptionRegimen> regimens,
+    Map<String, String> settings = const {},
   }) {
+    final setupAnswer = profile.reproductive.contraception;
     bool upToToday(ISODate date) => date.compareTo(today) <= 0;
     final periodStarts = periodStartsFromLogs(logs, today: today);
     final ovulations = ovulationsFromLogs(logs).where(upToToday).toList();
@@ -96,12 +99,21 @@ class Forecast {
         positiveOpkThisCycle: forecast.diagnostics.evidence.any(
           (item) => item.kind == ForecastEvidenceKind.opkSuggestive,
         ),
-        hormonal: hormonalOn(
-          today,
-          profile.reproductive.contraception,
-          regimens,
-        ),
-        pause: _pauseOn(today, logs, profile, periodStarts),
+        hormonal: hormonalOn(today, setupAnswer, regimens),
+        hidesFertile:
+            settings[SK.fertileAfterSterilization] != '1' &&
+                methodUsedOn(today, 'sterilization', setupAnswer, regimens)
+            ? sterilizationReason
+            : null,
+        pause:
+            _pauseOn(today, logs, profile, periodStarts) ??
+            contraceptionPause(
+              today,
+              setupAnswer,
+              regimens,
+              logs,
+              periodStarts,
+            ),
       ),
       diagnostics: forecast.diagnostics,
     );

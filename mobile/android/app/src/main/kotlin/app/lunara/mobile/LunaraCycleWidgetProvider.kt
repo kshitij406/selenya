@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -71,7 +72,8 @@ class LunaraCycleWidgetProvider : AppWidgetProvider() {
             for (id in ids) {
                 val views = RemoteViews(context.packageName, R.layout.lunara_cycle_widget)
                 views.setTextViewText(R.id.widget_headline, headline)
-                views.setTextViewText(R.id.widget_detail, detail.ifEmpty { "Tap to check in" })
+                views.setTextViewText(R.id.widget_detail, detail)
+                views.setViewVisibility(R.id.widget_detail, if (detail.isEmpty()) View.GONE else View.VISIBLE)
                 views.setOnClickPendingIntent(R.id.widget_root, open)
                 manager.updateAppWidget(id, views)
             }
@@ -83,11 +85,13 @@ class LunaraCycleWidgetProvider : AppWidgetProvider() {
                 .getString(SNAPSHOT, null) ?: return empty
             return try {
                 val snapshot = JSONObject(json)
+                // With a PIN the home screen says nothing about the cycle.
+                if (snapshot.optBoolean("locked")) return "Open Selenya" to ""
                 // The text of an earlier day would be wrong today. An older app
                 // wrote one text without days, which the next start replaces.
                 val today = snapshot.optJSONObject("days")?.optJSONArray(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
                 val headline = today?.optString(0)?.trim().orEmpty()
-                if (headline.isEmpty()) empty else headline to today!!.optString(1).trim()
+                if (headline.isEmpty()) empty else headline to today!!.optString(1).trim().ifEmpty { "Tap to check in" }
             } catch (_: JSONException) {
                 empty
             }

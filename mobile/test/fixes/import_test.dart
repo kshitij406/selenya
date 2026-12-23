@@ -50,20 +50,151 @@ void main() {
           return {for (final log in logs) log.date: log.notes ?? log.flow};
         }))!;
 
-    testApp('and says how many days it replaces and adds', (app) async {
+    testApp('and says how many days it adds and which differ', (app) async {
       await open(app);
-      expect(find.text('Replace 1 day?'), findsOneWidget);
-      expect(find.textContaining('1 would be added'), findsOneWidget);
+      expect(find.text('Import 3 days?'), findsOneWidget);
+      expect(find.textContaining('1 day would be added'), findsOneWidget);
+      expect(find.textContaining('1 day differs'), findsOneWidget);
       await app.tap(find.text('Cancel'));
       expect(find.text('Nothing was imported.'), findsOneWidget);
       expect(await stored(app), {'2026-07-01': 'mine', '2026-07-02': 'light'});
+      expect(find.text('Undo the last import'), findsNothing);
     });
 
-    testApp('and imports after a yes', (app) async {
+    testApp('and keeps the days of this phone', (app) async {
       await open(app);
-      await app.tap(find.text('Import').last);
+      await app.tap(find.text('Keep mine'));
       await app.settle();
-      expect(await stored(app), hasLength(3));
+      expect(await stored(app), {
+        '2026-07-01': 'mine',
+        '2026-07-02': 'light',
+        '2026-07-03': 'light',
+      });
+    });
+
+    testApp('or takes every day of the file, which can be undone', (app) async {
+      await open(app);
+      await app.tap(find.text('Replace with the file'));
+      await app.settle();
+      expect((await stored(app))['2026-07-01'], 'light');
+      await app.tap(find.text('Undo the last import'));
+      await app.tap(find.text('Undo the import'));
+      await app.settle();
+      expect(await stored(app), {'2026-07-01': 'mine', '2026-07-02': 'light'});
+      expect(find.text('Undo the last import'), findsNothing);
+    });
+  });
+
+  group('19. where both have a date', () {
+    late HealthStore store;
+    setUp(() {
+      store = HealthStore(AppDatabase(NativeDatabase.memory()), MemoryVault());
+    });
+    tearDown(() => store.close());
+    Future<ImportChoice?> keep(ImportPreview _) async => ImportChoice.keepNewer;
+
+    Future<void> seed() => store.putAll({
+      RecordKind.dailyLogs: [
+        {'date': '2026-07-01', 'flow': 'heavy'},
+      ],
+      RecordKind.settings: [
+        {'key': SK.goal, 'value': 'cycle'},
+        {'key': SK.pinHash, 'value': 'secret'},
+      ],
+      RecordKind.contraceptionRegimens: [
+        for (final id in ['older', 'newer', 'undated'])
+          {
+            'id': id,
+            'method': 'barrier',
+            'startDate': '2026-01-01',
+            if (id != 'undated') 'updatedAt': '2026-05-05T00:00:00.000Z',
+          },
+      ],
+    });
+    Map<String, Object?> file(String profileDate) => _file({
+      'settings': [
+        {'key': SK.goal, 'value': 'ttc'},
+        {'key': SK.reminderTime, 'value': '09:00'},
+      ],
+      'healthProfile': {
+        'primaryGoal': 'ttc',
+        'goals': ['ttc'],
+        'updatedAt': profileDate,
+      },
+      'contraceptionRegimens': [
+        for (final (id, date) in [
+          ('older', '2026-04-04T00:00:00.000Z'),
+          ('newer', '2026-06-06T00:00:00.000Z'),
+          ('undated', '2026-06-06T00:00:00.000Z'),
+        ])
+          {
+            'id': id,
+            'method': 'implant',
+            'startDate': '2026-01-01',
+            'updatedAt': date,
+          },
+      ],
+    });
+
+    test('the newer record stays, and mine without a date', () async {
+      await seed();
+      await store.putHealthProfile({'primaryGoal': 'cycle'});
+      await applyImport(store, file('2020-01-01T00:00:00Z'), confirm: keep);
+      final methods = {
+        for (final entry in await store.contraceptionRegimens())
+          entry.id: entry.method,
+      };
+      expect(methods, {
+        'older': 'barrier',
+        'newer': 'implant',
+        'undated': 'barrier',
+      });
+      expect((await store.healthProfile()).primaryGoal, 'cycle');
+      expect(await store.setting(SK.goal), 'cycle');
+      expect(await store.setting(SK.reminderTime), '09:00');
+    });
+
+    test('a newer profile brings the settings that repeat it', () async {
+      await seed();
+      await store.putHealthProfile({'primaryGoal': 'cycle'});
+      await applyImport(store, file('2099-01-01T00:00:00Z'), confirm: keep);
+      expect((await store.healthProfile()).primaryGoal, 'ttc');
+      expect(await store.setting(SK.goal), 'ttc');
+    });
+
+    test('undo brings back every record and keeps the PIN', () async {
+      await seed();
+      await store.putHealthProfile({'primaryGoal': 'cycle'});
+      Map<RecordKind, Object?> without(Map<RecordKind, Object?> all) =>
+          {...all}..remove(RecordKind.importCopies);
+      final before = without(await store.everything());
+      await applyImport(store, file('2099-01-01T00:00:00Z'));
+      await store.setSetting(SK.pinHash, 'changed since');
+      expect(await undoLastImport(store), isTrue);
+      await store.setSetting(SK.pinHash, 'secret');
+      expect(without(await store.everything()), before);
+      expect(await undoLastImport(store), isFalse);
+    });
+
+    test('three copies are kept, and none is exported', () async {
+      await seed();
+      for (var i = 0; i < 5; i++) {
+        await applyImport(store, file('2020-01-01T00:00:00Z'));
+        await Future<void>.delayed(const Duration(milliseconds: 3));
+      }
+      final copies = await store.importCopies();
+      expect(copies, hasLength(3));
+      expect(jsonEncode(copies), isNot(contains('secret')));
+      expect(await exportFile(store), isNot(contains('importCopies')));
+    });
+
+    test('a file that cannot be used changes nothing', () async {
+      await seed();
+      await expectLater(
+        applyImport(store, {'app': 'other'}),
+        throwsFormatException,
+      );
+      expect(await store.importCopies(), isEmpty);
     });
   });
 

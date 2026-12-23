@@ -20,8 +20,7 @@ import '../design/glyphs.dart';
 import '../design/rows.dart';
 import '../design/safety_check.dart';
 import '../design/segments.dart';
-import '../design/summary_modes.dart'
-    show dueDateDistance, pastDueDateText, safetyRow;
+import '../design/summary_modes.dart' show dueDateDistance, safetyRow;
 import '../design/tokens.dart';
 import '../design/week_ring.dart';
 import 'log.dart' show openLog;
@@ -178,10 +177,6 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
             textAlign: TextAlign.center,
             style: TypeScale.small.copyWith(color: p.soft),
           ),
-          if (current.daysPast > 0) ...[
-            const SizedBox(height: 8),
-            const Text(pastDueDateText),
-          ],
           const SizedBox(height: 10),
           const RowLine(),
           CardRow(

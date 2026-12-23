@@ -21,6 +21,9 @@ import UIKit
         name: "app.lunara.mobile/device", binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in
         switch call.method {
+        case "uptime":
+          // Counts on while the phone sleeps. Nobody can set it.
+          result(Int64(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1_000_000))
         case "timeZone":
           result(TimeZone.current.identifier)
         case "hidePages":

@@ -110,6 +110,18 @@ final regimensProvider = StreamProvider<List<ContraceptionRegimen>>(
   (ref) => ref.watch(storeProvider).watchContraceptionRegimens(),
 );
 
+/// When the last import that can be undone was made, by the phone's clock.
+final importCopyProvider = StreamProvider<DateTime?>(
+  (ref) => ref
+      .watch(storeProvider)
+      .watchImportCopies()
+      .map(
+        (copies) => copies.isEmpty
+            ? null
+            : DateTime.parse(copies.last['savedAt'] as String).toLocal(),
+      ),
+);
+
 /// The pregnancy dating in the profile, or the legacy last-period setting.
 PregnancyDatingResult? storedPregnancyDating(
   HealthProfile profile,

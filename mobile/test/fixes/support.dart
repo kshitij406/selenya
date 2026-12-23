@@ -3,8 +3,15 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/health_profile.dart';
 
-HealthProfile profileWith([JsonMap patch = const {}]) =>
-    mergeHealthProfile(null, patch, '2025-01-01T08:00:00.000Z');
+HealthProfile profileWith([JsonMap patch = const {}]) => mergeHealthProfile(
+  // Without an answer to this question every estimate is paused.
+  mergeHealthProfile(null, {
+    'reproductive': {'contraception': 'none'},
+  }, _then),
+  patch,
+  _then,
+);
+const _then = '2025-01-01T08:00:00.000Z';
 
 HealthProfile profileFor(String goal, [JsonMap patch = const {}]) =>
     profileWith({

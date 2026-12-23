@@ -89,6 +89,23 @@ Future<void> _save(String name) async {
 Future<void> _walk() async {
   final store = _container.read(storeProvider);
   final router = _container.read(routerProvider);
+  // It lies over Summary, Calendar and Cycles until it has been read.
+  await store.updateNoticeDone();
+  while (router.canPop()) {
+    router.pop();
+    await _wait();
+  }
+  for (final look in ['light', 'dark']) {
+    await store.setSetting(SK.appearance, look);
+    for (final tab in [Routes.today, Routes.calendar, Routes.cycles]) {
+      router.go(tab);
+      await _wait(1500);
+      await _save(
+        '$look-${tab == Routes.today ? 'summary' : tab.substring(1)}',
+      );
+    }
+  }
+  await store.removeSetting(SK.appearance);
   Future<void> page(String route, String name) async {
     router.push(route).ignore();
     await _save(name);

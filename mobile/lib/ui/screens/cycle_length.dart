@@ -159,7 +159,7 @@ class _CycleLengthScreenState extends ConsumerState<CycleLengthScreen> {
     String day(ISODate date) => DateFormat.yMMMd(locale).format(dateOf(date));
     final methods = [
       for (final entry in entries)
-        '${contraceptionMethodLabels[entry.method]} (${day(entry.startDate)} '
+        '${contraceptionMethodName(entry.method)} (${day(entry.startDate)} '
             'to ${switch (entry.endDate) {
               null || '' => 'present',
               final end => day(end),

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
+import '../../domain/week.dart';
 import 'buttons.dart';
 import 'card.dart';
 import 'glyphs.dart';
@@ -18,6 +19,7 @@ import 'summary_model.dart';
 import 'summary_modes.dart';
 import 'tappable.dart';
 import 'tokens.dart';
+import 'week_start.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({
@@ -156,8 +158,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   /// The month's days in rows of seven. Null where another month has the day.
-  static List<List<ISODate?>> _weeks(DateTime start) {
-    final lead = start.weekday - 1;
+  List<List<ISODate?>> _weeks(DateTime start) {
+    final lead = daysIntoWeek(start.weekday, weekStart(context));
     final count = DateTime(start.year, start.month + 1, 0).day;
     return [
       for (var first = 1 - lead; first <= count; first += 7)
@@ -172,7 +174,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _monthCard(DateTime start) {
     final p = Palette.of(context);
-    final monday = DateTime(2024);
+    // 1 January 2024 was a Monday.
+    final first = weekStart(context);
     return DesignCard(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
       child: Column(
@@ -187,7 +190,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         DateFormat.E(_locale)
-                            .format(monday.add(Duration(days: i))),
+                            .format(DateTime(2024, 1, first + i)),
                         textScaler: MediaQuery.textScalerOf(context)
                             .clamp(maxScaleFactor: 1.2),
                         style: TypeScale.caption.copyWith(

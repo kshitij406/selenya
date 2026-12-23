@@ -58,6 +58,18 @@ few explicit combinations. A no-match is never reassurance.
 | `MEDLINEPLUS_LH_TEST` | what a positive ovulation test suggests, and that it is no proof | [MedlinePlus](https://medlineplus.gov/ency/article/007062.htm) |
 | `NHS_ECTOPIC_PREGNANCY` | shoulder pain in a possible pregnancy | [NHS](https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/) |
 
+Contraception (`mobile/lib/domain/contraception.dart`):
+
+| Covers | Source |
+|---|---|
+| cycle after an emergency pill, and when to test | [CDC](https://www.cdc.gov/contraception/hcp/usspr/emergency-contraception.html) |
+| emergency coil stays as the usual method | [NHS](https://www.nhs.uk/contraception/emergency-contraception/) |
+| copper coil has no hormones | [NHS](https://www.nhs.uk/contraception/methods-of-contraception/iud-coil/what-is-it/) |
+| testing 21 days after unprotected sex | [NHS](https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/) |
+| periods go on after sterilization | [NHS](https://www.nhs.uk/contraception/methods-of-contraception/female-sterilisation/what-is-it/) |
+| up to a year until fertility returns after the injection | [NHS](https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-injection/what-is-it/) |
+| periods return some time after the injection | [MedlinePlus](https://medlineplus.gov/druginfo/meds/a604039.html) |
+
 The assistant's own check (`assistant_safety.dart`) uses the same sources. Its crisis lines come from
 [NIMH](https://www.nimh.nih.gov/health/topics/suicide-prevention) and the
 [NHS](https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/).

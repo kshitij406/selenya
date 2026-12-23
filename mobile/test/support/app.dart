@@ -13,6 +13,7 @@ import 'package:selenya/app/router.dart';
 import 'package:selenya/data/database.dart';
 import 'package:selenya/data/health_store.dart';
 import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/device.dart';
 import 'package:selenya/services/legacy_data.dart';
@@ -28,6 +29,11 @@ class FakeDevice implements DeviceServices {
   var cleared = 0;
   String? picked;
   AppIconChoice? icon = AppIconChoice.selenya;
+
+  /// Time since the phone was switched on.
+  Duration Function() clock = () => Duration.zero;
+  @override
+  Future<Duration> uptime() async => clock();
 
   var direct = false;
   @override
@@ -118,7 +124,8 @@ class TestApp {
   TestApp(this.tester);
   final WidgetTester tester;
   final vault = MemoryVault();
-  final device = FakeDevice();
+  late final device = FakeDevice()
+    ..clock = () => now.difference(DateTime(2026, 7));
   final reports = FakeReports();
   late final store = HealthStore(AppDatabase(NativeDatabase.memory()), vault);
   DateTime now = DateTime(2026, 7, 15, 10);
@@ -141,6 +148,19 @@ class TestApp {
     }
     for (final log in logs) {
       await store.putDailyLog(DailyLog(log));
+    }
+    // Setup cannot be finished without an answer to this.
+    if (settings.containsKey(SK.onboarded) &&
+        await store.record(RecordKind.healthProfiles, 'primary') == null) {
+      await store.putHealthProfile(
+        healthProfileFromLegacySettings(
+          await store.settings(),
+          '2025-01-01T08:00:00.000Z',
+        ).json,
+      );
+      await store.putHealthProfile({
+        'reproductive': {'contraception': 'none'},
+      });
     }
   });
 

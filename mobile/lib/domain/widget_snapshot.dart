@@ -24,6 +24,7 @@ class CycleWidgetSnapshot {
     this.fertileToday,
     this.accent,
     this.days = const {},
+    this.locked = false,
   }) : headline = _clip(headline, 80),
        detail = detail == null ? null : _clip(detail, 140),
        cycleDay = cycleDay?.clamp(1, 999);
@@ -43,7 +44,11 @@ class CycleWidgetSnapshot {
   /// without the app, and shows the text of the day it is.
   final Map<ISODate, (String, String)> days;
 
+  /// Whether a PIN is set. The widget then shows nothing about the cycle.
+  final bool locked;
+
   Map<String, Object?> toJson() => {
+    if (locked) 'locked': true,
     'generatedAt': generatedAt,
     'headline': headline,
     'detail': ?detail,
@@ -58,6 +63,13 @@ class CycleWidgetSnapshot {
     },
   };
 }
+
+/// All that a phone with a PIN may show on its home screen.
+CycleWidgetSnapshot lockedWidgetSnapshot(DateTime now) => CycleWidgetSnapshot(
+  generatedAt: jsIsoString(now),
+  headline: 'Open Selenya',
+  locked: true,
+);
 
 String pregnancyDatingStatus(PregnancyDatingResult dating) =>
     dating.provisional ? 'provisional estimate' : 'clinician assigned';

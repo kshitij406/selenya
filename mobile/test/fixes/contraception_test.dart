@@ -58,9 +58,7 @@ void main() {
       ('hormonal-iud', true),
       ('copper-iud', false),
       ('barrier', false),
-      ('sterilization', false),
-      ('other', false),
-      ('unknown', false),
+      ('sterilization', true),
     ]) {
       expect(_hidden([_entry(method, '2026-06-01')]), hidden, reason: method);
     }

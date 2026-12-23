@@ -37,7 +37,6 @@ void main() {
     );
     await app.start();
     expect(find.text('5 days past your estimated due date'), findsOneWidget);
-    expect(find.text(pastDueDateText), findsOneWidget);
     await app.open(Routes.pregnancy);
     expect(find.text('5 days past your estimated due date'), findsWidgets);
     final timeline = pregnancyTimeline(

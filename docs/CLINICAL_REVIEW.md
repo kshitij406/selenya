@@ -28,7 +28,29 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
 - [ ] **Pause texts.** "You said that you gave birth recently. Bleeding after a birth is not a period, and cycles can take time to return. Estimates start again after three periods are logged." and "You logged a positive or faint pregnancy test. Estimates start again after a negative test, or after three more periods." The number three is our own choice.
 - [ ] **Fertile range.** "These are the most likely days. Ovulation can move, so fertile days may fall anywhere from … to …." and "This date is not one of the six most likely days, but ovulation can move, so it may be fertile too."
 - [ ] **Positive ovulation test.** "You logged a positive ovulation test in the last two days. It suggests that ovulation may be near, whatever the calendar says. It does not confirm that ovulation happens." Source: MedlinePlus, LH urine test: ovulation usually follows in 24 to 36 hours, not for everyone.
-- [ ] Pregnancy after the due date: "Your due date has passed. Ask your midwife or clinic what happens next, and contact them about anything that worries you." Shown up to 21 days after it. No official page was used for this sentence.
+
+## Contraception rules (`mobile/lib/domain/contraception.dart`)
+
+The rules are the owner's decision of 23 December 2026. Where no page supports a part, it says so. Please look at those first.
+
+- [ ] **Emergency pill** (“Emergency contraception” ticked in Log): all estimates pause until the next period is logged. "You logged
+  emergency contraception. Your next period may come early or late. Take a pregnancy test if you have no normal period within
+  3 weeks. Estimates start again when your next period is logged." Source: CDC emergency contraception (cycle "shortened, prolonged,
+  or involve irregular bleeding"; test when no withdrawal bleed within 3 weeks). **Not in the source:** the word "normal", so also
+  after a lighter or shorter period.
+- [ ] **Emergency copper coil:** counts as a copper coil, so estimates go on, with the same sentence about the test in Medicine.
+  Sources: NHS emergency contraception (it can stay in as the usual method), NHS IUD (no hormones). **Not in the source:** the
+  CDC gives the 3-week test advice only for pills. The NHS advises a test at least 21 days after unprotected sex in general.
+- [ ] **Sterilization:** period estimates stay. Fertile days are hidden, and Medicine has a switch to show them. "Fertile days are hidden
+  because of sterilization. You can show them in Medicine." Source: NHS female sterilisation ("you'll still have periods").
+- [ ] **After an injection ends:** all estimates pause until three periods are logged. "You stopped the injection. Periods and fertility can
+  take up to a year to return, but pregnancy is possible before that. Estimates start again after three periods are logged." Source:
+  NHS contraceptive injection (up to 1 year for fertility). **Not in the source:** "up to a year" for periods, and that pregnancy is
+  possible before that. MedlinePlus says only that periods return "some time after". The number three is the app's own.
+- [ ] **Another or unknown method:** all estimates pause. "Selenya does not know which contraception you use, and some methods change
+  periods and ovulation. Choose your method in Medicine to see estimates." Based on the rules above, no page of its own.
+- [ ] **An old pregnancy date** counts for nothing once the goal is no longer pregnancy, also in the safety questions. A positive test in the
+  last 42 weeks still does.
 
 ## Assistant (`mobile/lib/domain/assistant_safety.dart`)
 

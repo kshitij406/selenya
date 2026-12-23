@@ -192,7 +192,7 @@ String? contraceptionContext(
   String day(ISODate date) => DateFormat.yMMMd(locale).format(dateOf(date));
   final methods = [
     for (final entry in used)
-      '${contraceptionMethodLabels[entry.method]} (${day(entry.startDate)} '
+      '${contraceptionMethodName(entry.method)} (${day(entry.startDate)} '
           'to ${switch (entry.endDate) {
             null || '' => 'present',
             final end => day(end),

@@ -286,8 +286,10 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await _enterPin(app, '1111');
       }
-      final until = int.parse((await _settings(app))[SK.pinLockUntil]!);
-      expect(until, app.now.millisecondsSinceEpoch + 30000);
+      expect(
+        (await _settings(app))[SK.pinLockWait],
+        '${app.device.clock().inMilliseconds}:30',
+      );
       await _enterPin(app, '4821');
       expect(find.text('Log period'), findsNothing);
 
@@ -357,8 +359,13 @@ void main() {
 
       app.device.picked = file.text;
       await app.tap(find.text('Import from file'));
-      await app.tap(find.text('Import').last);
-      expect(find.text('Imported 15 days.'), findsOneWidget);
+      await app.tap(find.text('Keep mine'));
+      // The note about the export is shown to its end first.
+      final message = find.text('Imported 1 day.');
+      for (var i = 0; i < 20 && message.evaluate().isEmpty; i++) {
+        await app.settle();
+      }
+      expect(message, findsOneWidget);
       expect(await _log(app, '2026-07-01'), isNotNull);
     });
 

@@ -24,6 +24,7 @@ const Set<String> deviceOnlySettings = {
   SK.pinHash,
   SK.pinFailCount,
   SK.pinLockUntil,
+  SK.pinLockWait,
   SK.aiKey,
   SK.recoveryCode,
   SK.partnerShareCode,
@@ -77,11 +78,21 @@ JsonMap parseExportFile(String text) {
 /// Whether [file] needs a passphrase to open.
 bool isEncryptedExport(JsonMap file) => file['kdf'] != null;
 
-/// What an import would do to the days on this phone.
-typedef ImportPreview = ({int days, int added, int replaced, bool empty});
+/// What an import would find on this phone. [changed] days are here and in the
+/// file, and not the same.
+typedef ImportPreview = ({int days, int added, int changed, bool empty});
 
-/// Asked before anything is written. False leaves everything as it is.
-typedef ConfirmImport = Future<bool> Function(ImportPreview preview);
+enum ImportChoice {
+  /// Adds what is missing. Where both have a record, the one that was changed
+  /// last stays, and without both dates the one on this phone.
+  keepNewer,
+
+  /// Every record in the file replaces the one on this phone.
+  useFile,
+}
+
+/// Asked before anything is written. Null leaves everything as it is.
+typedef ConfirmImport = Future<ImportChoice?> Function(ImportPreview preview);
 
 /// An import that was not confirmed.
 class ImportDeclined implements Exception {
@@ -116,7 +127,7 @@ Future<ImportPreview> previewImport(HealthStore store, Object? payload) async {
   return (
     days: incoming.length,
     added: incoming.keys.where((date) => !stored.containsKey(date)).length,
-    replaced: incoming.entries
+    changed: incoming.entries
         .where(
           (entry) =>
               stored.containsKey(entry.key) &&
@@ -127,57 +138,167 @@ Future<ImportPreview> previewImport(HealthStore store, Object? payload) async {
   );
 }
 
-/// Merges an export into the store, all or nothing. Returns how many days it
-/// held. A day in the file replaces the whole stored day. With days on this
-/// phone, [confirm] is asked first, and no throws [ImportDeclined].
+/// The settings that repeat an answer of the health profile.
+const _profileSettings = {
+  SK.goal,
+  SK.birthYear,
+  SK.cycleLength,
+  SK.pregnancyLMP,
+};
+
+/// Whether [incoming] was changed after [stored]. False when either has no
+/// date. The app does not date a day's log, so a logged day stays as it is.
+bool _isNewer(JsonMap incoming, JsonMap stored) {
+  DateTime? changed(JsonMap record) => switch (record['updatedAt']) {
+    final String text => DateTime.tryParse(text),
+    _ => null,
+  };
+  final (mine, theirs) = (changed(stored), changed(incoming));
+  return mine != null && theirs != null && theirs.isAfter(mine);
+}
+
+/// Merges an export into the store, all or nothing, and first saves a copy of
+/// what is here. Returns how many days it wrote. With days on this phone,
+/// [confirm] is asked first, and null throws [ImportDeclined]. An empty phone
+/// takes the file as it is, and so does a call without [confirm].
 Future<int> applyImport(
   HealthStore store,
   Object? content, {
   ConfirmImport? confirm,
 }) async {
   final payload = _checked(content);
+  var choice = ImportChoice.useFile;
   if (confirm != null) {
     final preview = await previewImport(store, payload);
-    if (!preview.empty && !await confirm(preview)) throw const ImportDeclined();
+    if (!preview.empty) {
+      choice = await confirm(preview) ?? (throw const ImportDeclined());
+    }
   }
-  final dailyLogs = _daysIn(payload);
   final profile = payload['healthProfile'];
-  await store.transaction(() async {
+  final file = {
+    RecordKind.dailyLogs: _daysIn(payload),
+    RecordKind.settings: _rows(
+      payload,
+      'settings',
+      (row) =>
+          _isName(row['key']) &&
+          row['value'] is String &&
+          !deviceOnlySettings.contains(row['key']) &&
+          (row['key'] != SK.pregnancyLMP ||
+              row['value'] == '' ||
+              _isDate(row['value'])),
+    ),
+    RecordKind.contentBookmarks: _rows(
+      payload,
+      'contentBookmarks',
+      (row) => _isName(row['slug']) && row['savedAt'] is String,
+    ),
+    // Missing in files from the original. Entries here are then left alone.
+    RecordKind.contraceptionRegimens: [
+      for (final entry in _rows(
+        payload,
+        'contraceptionRegimens',
+        _isValidRegimen,
+      ))
+        _dropBadRegimenFields(entry),
+    ],
+  };
+  return store.transaction(() async {
+    await _saveCopy(store);
+    var takesProfile = profile is Map<String, Object?>;
+    if (choice == ImportChoice.keepNewer) {
+      takesProfile =
+          takesProfile && _isNewer(profile, (await store.healthProfile()).json);
+      final everything = await store.everything();
+      for (final MapEntry(key: kind, value: rows) in file.entries) {
+        final here = {
+          for (final row in everything[kind]!) row[kind.keyField]: row,
+        };
+        rows.retainWhere((row) {
+          final stored = here[row[kind.keyField]];
+          return stored == null ||
+              _isNewer(row, stored) ||
+              (kind == RecordKind.settings &&
+                  takesProfile &&
+                  _profileSettings.contains(row['key']));
+        });
+      }
+    }
     await store.putAll({
-      RecordKind.dailyLogs: dailyLogs,
-      RecordKind.settings: _rows(
-        payload,
-        'settings',
-        (row) =>
-            _isName(row['key']) &&
-            row['value'] is String &&
-            !deviceOnlySettings.contains(row['key']) &&
-            (row['key'] != SK.pregnancyLMP ||
-                row['value'] == '' ||
-                _isDate(row['value'])),
-      ),
-      RecordKind.contentBookmarks: _rows(
-        payload,
-        'contentBookmarks',
-        (row) => _isName(row['slug']) && row['savedAt'] is String,
-      ),
-      // Missing in files from the original. Entries here are then left alone.
-      RecordKind.contraceptionRegimens: [
-        for (final entry in _rows(
-          payload,
-          'contraceptionRegimens',
-          _isValidRegimen,
-        ))
-          _dropBadRegimenFields(entry),
-      ],
-      if (profile is Map<String, Object?>)
+      ...file,
+      if (takesProfile)
         RecordKind.healthProfiles: [
-          (await store.mergedHealthProfile(_safeProfile(profile))).json,
+          (await store.mergedHealthProfile(
+            _safeProfile(profile as Map<String, Object?>),
+          )).json,
         ],
     });
+    return file[RecordKind.dailyLogs]!.length;
   });
-  return dailyLogs.length;
 }
+
+const _keptCopies = 3;
+const _copiedKinds = [
+  RecordKind.dailyLogs,
+  RecordKind.contentBookmarks,
+  RecordKind.contraceptionRegimens,
+];
+
+/// Encrypted like every other record, and never leaves this phone.
+Future<void> _saveCopy(HealthStore store) async {
+  final all = await store.everything();
+  final copies = all[RecordKind.importCopies]!;
+  // Numbered, because the phone's clock can be set back.
+  final number = copies.isEmpty
+      ? 1
+      : int.parse(copies.last['id'] as String) + 1;
+  await store.putAll({
+    RecordKind.importCopies: [
+      {
+        'id': '$number'.padLeft(9, '0'),
+        'savedAt': jsIsoString(DateTime.now()),
+        for (final kind in _copiedKinds) kind.name: all[kind],
+        RecordKind.settings.name: [
+          for (final row in all[RecordKind.settings]!)
+            if (!deviceOnlySettings.contains(row['key'])) row,
+        ],
+        RecordKind.healthProfiles.name: all[RecordKind.healthProfiles],
+      },
+    ],
+  });
+  // One was just added.
+  for (final old in copies.reversed.skip(_keptCopies - 1)) {
+    await store.deleteImportCopy(old['id'] as String);
+  }
+}
+
+/// Makes everything as it was before the last import, or changes nothing. What
+/// was logged since then goes too. The PIN and other settings of this phone
+/// stay. Returns whether there was a copy.
+Future<bool> undoLastImport(HealthStore store) => store.transaction(() async {
+  final copy = (await store.importCopies()).lastOrNull;
+  if (copy == null) return false;
+  List<JsonMap> rows(RecordKind kind) => [
+    for (final row in copy[kind.name] as List)
+      (row as Map).cast<String, Object?>(),
+  ];
+  for (final kind in _copiedKinds) {
+    await store.clearKind(kind);
+  }
+  for (final key in (await store.settings()).keys) {
+    if (!deviceOnlySettings.contains(key)) await store.removeSetting(key);
+  }
+  await store.putAll({
+    for (final kind in [
+      ..._copiedKinds,
+      RecordKind.settings,
+      RecordKind.healthProfiles,
+    ])
+      kind: rows(kind),
+  });
+  await store.deleteImportCopy(copy['id'] as String);
+  return true;
+});
 
 Future<int> decryptImport(
   HealthStore store,
