@@ -81,11 +81,37 @@ nothing copied from other apps.
 |---|---|---|---|---|
 | 160 ms, to 97% | 280 ms | 340 ms, overshoots | 450 ms | spring for the bead |
 
+- `Bounce`: a chosen face. `CrossFade`: the ring's words, by meaning. `FadeOnChange`: tabs, 160 ms. `GrowOnce`: bars, 30 ms
+  apart, once per session. `FillFromBottom`: a calendar day. `Arrive`: a page after the opening.
+- The bead grows to 108% while held and its petal lifts. A period fills its petal on the ring in 450 ms, with the button.
+- `SheetRoute` with `SheetHandle`: Log comes up in 340 ms and follows the finger down. It goes at 30% of the way or on a
+  flick. `LogScreen` asks first when something is unsaved. Months follow the finger.
+
 Nothing loops while idle. Every duration goes through `Motion.of`, which is zero with reduced motion. Save first, then animate.
 
 ## Haptics (`Haptics`)
 Named by meaning: `tick edge press fill1 fill2 fill3 empty periodLogged saved warning wrongPin opening`. Screens never call a
-platform haptic. The shared parts already play theirs, so do not add a second one.
+platform haptic. The shared parts already play theirs, so do not add a second one. Pass the `context`, so that the plain
+colours after a pregnancy and `Quiet` (safety questions) keep them silent. The stronger effect wins, and ticks are 35 ms apart.
+These are starting values. Nobody has felt them yet. "Try every effect" on the Haptics page has the sliders (test builds).
+
+| Effect | iPhone: intensity, sharpness | Android |
+|---|---|---|
+| `tick` | 0.35, 0.7 | LOW_TICK 0.4 |
+| `edge` | 0.6, 0.5 | TICK 0.8 |
+| `press` | 0.4, 0.5 | TICK 0.5 |
+| `fill1` `fill2` `fill3` | 0.4, 0.6, 0.85 with 0.4 | CLICK 0.4, 0.6, 0.9 |
+| `empty` | 0.3, 0.2 | LOW_TICK 0.6 |
+| `periodLogged` | buzz 0.2 to 0.6 for 180 ms, then 0.9, 0.4 | QUICK_RISE 0.5, THUD 0.7 |
+| `saved` | 0.5, then 0.8 after 90 ms | CLICK 0.5, CLICK 0.8 |
+| `warning` `wrongPin` | the system's own | REJECT or two clicks |
+| `opening` | 8 ticks 0.25 to 0.6, 80 ms apart, then 1.0, 0.3 at 850 ms, fading for 120 ms | LOW_TICK 0.25 to 0.6, THUD 0.8 |
+
+## Opening (`Opening`, `app/opening.dart`)
+32 petals 18 ms apart, 360 ms each. The bead falls from 660 to 1000 ms. At 1020 ms Summary takes over: petals become the
+user's days, parts rise 22 px, 45 ms apart, and the bead travels for 520 ms. It draws nothing about the user, and the lock
+comes after it. A tap ends it. Plain 200 ms fade: reduced motion, pregnancy, an ended one, paused estimates, setup. None: from a
+reminder or the widget, after moving old data, on an error. After 30 minutes away or unlocking, only the bead settles.
 
 ## Accessibility
 - Contrast 4.5:1 for text, 3:1 for large text and icons. `parts_test.dart` checks the palette.

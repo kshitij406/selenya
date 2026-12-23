@@ -1,12 +1,12 @@
 # A push builds an unsigned iPhone app for installing with Sideloadly. It has no
 # widget and no Apple Health. The simulator tests run only when started by hand:
 #   gh workflow run ios.yml --ref flutter
-# On design only a push whose last commit message has [iphone] in it builds.
+# On design and feel only a push whose last commit message has [iphone] in it builds.
 name: iPhone build
 
 on:
   push:
-    branches: [flutter, design]
+    branches: [flutter, design, feel]
     paths:
       - mobile/**
       - "!mobile/**.md"
