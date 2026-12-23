@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
   cupertino_icons: ^1.0.8
+  clock: ^1.1.2
   collection: ^1.19.1
   intl: ^0.20.3
   timezone: ^0.11.2

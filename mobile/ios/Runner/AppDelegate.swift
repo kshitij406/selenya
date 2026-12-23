@@ -16,6 +16,7 @@ import UIKit
       SecureVault.register(messenger: registrar.messenger())
       AppIcon.register(messenger: registrar.messenger())
       Biometrics.register(messenger: registrar.messenger())
+      Haptics.register(messenger: registrar.messenger())
       FlutterMethodChannel(
         name: "app.lunara.mobile/device", binaryMessenger: registrar.messenger()
       ).setMethodCallHandler { call, result in

@@ -44,4 +44,7 @@ abstract final class SK {
   /// 'light' or 'dark'. Unset follows the phone. This phone only. Not in the
   /// original.
   static const appearance = 'appearance';
+
+  /// 'light' or 'off'. Unset is full. This phone only. Not in the original.
+  static const haptics = 'haptics';
 }
