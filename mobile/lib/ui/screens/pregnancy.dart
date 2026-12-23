@@ -125,7 +125,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
     title: 'Check the pregnancy date',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
+      spacing: Space.s12,
       children: [
         const Text(
           'The pregnancy date is missing, or its due date passed more than 21 '
@@ -171,13 +171,13 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
                   : 'Due $due',
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.s8),
           Text(
             dueDateDistance(current),
             textAlign: TextAlign.center,
             style: TypeScale.small.copyWith(color: p.soft),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.s8),
           const RowLine(),
           CardRow(
             title: 'Dates',
@@ -208,7 +208,11 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
     Widget top(List<Widget> below) => DesignCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [switcher, const SizedBox(height: 6), ...below],
+        children: [
+          switcher,
+          const SizedBox(height: Space.s8),
+          ...below,
+        ],
       ),
     );
     return switch (_view) {
@@ -251,9 +255,9 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
             'priority over general week-by-week information.',
       ),
       const RowLine(),
-      const SizedBox(height: 10),
+      const SizedBox(height: Space.s8),
       Row(
-        spacing: 10,
+        spacing: Space.s8,
         children: [
           RoundButton(
             glyph: Glyphs.back,
@@ -278,7 +282,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
         ],
       ),
       if (selected != now) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: Space.s8),
         PillButton(
           'Return to your current week',
           small: true,
@@ -345,7 +349,7 @@ class _PregnancyScreenState extends ConsumerState<PregnancyScreen> {
     title: 'Reviewed sources',
     rows: [
       const Padding(
-        padding: EdgeInsets.only(bottom: 10),
+        padding: EdgeInsets.only(bottom: Space.s8),
         child: Text(
           'Content is original and grounded in current public-health guidance.',
         ),
@@ -378,7 +382,7 @@ class _AnswerScreen extends ConsumerWidget {
         title: faq.question,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
+          spacing: Space.s12,
           children: [
             Text(faq.answer),
             MergeSemantics(

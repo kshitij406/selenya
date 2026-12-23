@@ -6,6 +6,7 @@ import '../../../domain/assistant_models.dart';
 import '../../design/card.dart';
 import '../../design/mark.dart';
 import '../../design/rows.dart';
+import '../../design/tokens.dart';
 import '../onboarding_model.dart';
 import 'frame.dart';
 
@@ -108,7 +109,7 @@ class AssistantPage extends StatelessWidget {
         DesignCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+            spacing: Space.s12,
             children: [
               DraftField(
                 label: anthropic ? 'Anthropic API key' : 'OpenAI project key',
@@ -167,7 +168,7 @@ class FinishPage extends StatelessWidget {
   Widget build(BuildContext context) => SetupFrame(
     setup,
     above: const Padding(
-      padding: EdgeInsets.fromLTRB(4, 8, 4, 4),
+      padding: EdgeInsets.fromLTRB(Space.s4, Space.s8, Space.s4, Space.s4),
       child: Align(
         alignment: Alignment.centerLeft,
         child: SelenyaMark(size: 72),

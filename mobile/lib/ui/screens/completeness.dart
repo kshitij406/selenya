@@ -5,6 +5,7 @@ import '../../domain/engine/cycle.dart';
 import '../design/card.dart';
 import '../design/day_strip.dart';
 import '../design/glyphs.dart';
+import '../design/tokens.dart';
 import 'cycle_details.dart';
 
 class CompletenessScreen extends StatelessWidget {
@@ -13,6 +14,7 @@ class CompletenessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Data completeness',
+    counted: (data) => data.report.completeness.methodology,
     content: (context, data) {
       final counts = data.report.completeness;
       // The same days the report counts, the oldest first.
@@ -28,7 +30,7 @@ class CompletenessScreen extends StatelessWidget {
           trailing: 'last ${counts.windowDays} days',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               BigNumber(
                 '${counts.completeCoveragePercent}%',
@@ -47,7 +49,7 @@ class CompletenessScreen extends StatelessWidget {
           glyph: Glyphs.edit,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               BigNumber(
                 '${counts.entryCoveragePercent}%',
@@ -63,7 +65,6 @@ class CompletenessScreen extends StatelessWidget {
             ],
           ),
         ),
-        CountedNote(counts.methodology),
       ];
     },
   );

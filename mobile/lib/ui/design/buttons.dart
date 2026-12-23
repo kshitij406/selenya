@@ -1,5 +1,7 @@
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_flow.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'tappable.dart';
@@ -53,10 +55,10 @@ class PillButton extends StatelessWidget {
       onTap: onTap,
       onDown: look == ButtonLook.main ? () => Haptics.press(context) : null,
       selected: selected,
-      focusRadius: 100,
+      focusRadius: Corner.round,
       child: _Capsule(
         height: small ? Space.smallButton : Space.button,
-        width: small ? null : double.infinity,
+        width: small && !ChipFlow.fills(context) ? null : double.infinity,
         color: fill,
         child: _Label(label, glyph: glyph, color: ink, small: small),
       ),
@@ -88,32 +90,45 @@ class ChoicePill extends StatelessWidget {
     final ink = selected ? p.card : p.ink;
     return Tappable(
       onTap: onTap,
-      scale: still ? 1 : 0.97,
+      scale: still ? 1 : Motion.pressed,
       hint: hint,
       selected: selected,
-      focusRadius: 100,
+      focusRadius: Corner.round,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        width: ChipFlow.fills(context) ? double.infinity : null,
+        constraints: const BoxConstraints(minHeight: Space.smallButton),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s16,
+          vertical: Space.s8,
+        ),
         decoration: ShapeDecoration(
           color: selected ? p.ink : p.inset,
           shape: const StadiumBorder(),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            if (selected) GlyphIcon(Glyphs.check, size: 14, color: ink),
-            Flexible(
-              child: Text(
-                label,
-                style: TypeScale.small.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: ink,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          // The tick stands in the room beside the words, so that choosing one
+          // does not move the others.
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (selected)
+                Positioned(
+                  left: -Space.s16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: GlyphIcon(Glyphs.check, size: 12, color: ink),
+                  ),
                 ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TypeScale.smallStrong.copyWith(color: ink),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -156,21 +171,18 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: 18, vertical: small ? 11 : 16),
+    padding: EdgeInsets.symmetric(horizontal: Space.s16, vertical: Space.s12),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         if (glyph != null) GlyphIcon(glyph!, color: color),
         Flexible(
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: TypeScale.heading.copyWith(
-              fontSize: small ? 17 : 18,
-              color: color,
-            ),
+            style: TypeScale.heading.copyWith(color: color),
           ),
         ),
       ],
@@ -213,7 +225,6 @@ class RoundButton extends StatelessWidget {
       onTap: onTap,
       onDown: look == ButtonLook.main ? () => Haptics.press(context) : null,
       label: label,
-      scale: 0.96,
       focusRadius: size,
       child: Container(
         width: size,
@@ -248,26 +259,40 @@ class LiquidButton extends StatefulWidget {
 
 class _LiquidButtonState extends State<LiquidButton>
     with SingleTickerProviderStateMixin {
-  late final _level = AnimationController(
+  late final _level = AnimationController.unbounded(
     vsync: this,
-    duration: Motion.liquid,
     value: widget.filled ? 1 : 0,
-  );
-  late final _curve = CurvedAnimation(parent: _level, curve: Motion.rise);
+  )..addListener(_reachesTop);
+
+  /// The thud belongs to the moment the liquid reaches the top.
+  bool _rising = false;
+  void _reachesTop() {
+    if (!_rising || _level.value < 0.98) return;
+    _rising = false;
+    _felt();
+  }
 
   @override
   void didUpdateWidget(LiquidButton old) {
     super.didUpdateWidget(old);
     if (old.filled == widget.filled) return;
+    final to = widget.filled ? 1.0 : 0.0;
+    _rising = widget.filled && !Motion.reduced(context);
+    if (!_rising) _felt();
     if (Motion.reduced(context)) {
-      _level.value = widget.filled ? 1 : 0;
-      _felt();
-    } else if (widget.filled) {
-      _level.forward().then((_) => _felt());
-    } else {
-      _felt();
-      _level.reverse();
+      _level.value = to;
+      return;
     }
+    final spring = widget.filled ? Motion.lively : Motion.standard;
+    _level.animateWith(
+      SpringSimulation(
+        spring.description,
+        _level.value,
+        to,
+        _level.velocity,
+        snapToEnd: true,
+      ),
+    );
   }
 
   void _felt() =>
@@ -275,7 +300,6 @@ class _LiquidButtonState extends State<LiquidButton>
 
   @override
   void dispose() {
-    _curve.dispose();
     _level.dispose();
     super.dispose();
   }
@@ -287,13 +311,13 @@ class _LiquidButtonState extends State<LiquidButton>
       onTap: widget.onTap,
       onDown: () => Haptics.press(context),
       toggled: widget.filled,
-      focusRadius: 100,
+      focusRadius: Corner.round,
       child: _Capsule(
         height: Space.button,
         width: double.infinity,
         color: p.period.tint,
         child: CustomPaint(
-          painter: _LiquidPainter(_curve, p.period.fill),
+          painter: _LiquidPainter(_level, p.period.fill),
           child: _Label(
             widget.filled ? widget.filledLabel : widget.label,
             glyph: Glyphs.drop,

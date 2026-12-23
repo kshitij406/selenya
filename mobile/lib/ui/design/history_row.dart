@@ -22,17 +22,14 @@ class HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 6,
+    spacing: Space.s8,
     children: [
       MergeSemantics(
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
+          spacing: Space.s8,
           children: [
-            Text(
-              name,
-              style: TypeScale.small.copyWith(fontWeight: FontWeight.w600),
-            ),
+            Text(name, style: TypeScale.smallStrong),
             Text(
               length,
               style: TypeScale.small.copyWith(color: Palette.of(context).soft),
@@ -42,7 +39,7 @@ class HistoryRow extends StatelessWidget {
       ),
       ExcludeSemantics(
         child: Row(
-          spacing: slots > 45 ? 1 : 3,
+          spacing: slots > 45 ? 1 : Space.s4,
           children: [
             for (var i = 0; i < slots; i++)
               Expanded(

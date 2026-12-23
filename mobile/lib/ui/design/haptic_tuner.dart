@@ -63,7 +63,7 @@ class _HapticTunerState extends State<HapticTuner> {
           title: effect.name,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 6,
+            spacing: Space.s8,
             children: [
               Text(
                 _values(effect),

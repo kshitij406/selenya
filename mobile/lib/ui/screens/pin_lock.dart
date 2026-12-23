@@ -298,14 +298,17 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
                         ),
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
-                            16,
-                            math.max(16, (short ? 24 : 74) - statusBar),
-                            16,
-                            short ? 16 : 64,
+                            Space.s16,
+                            math.max(
+                              Space.s16,
+                              (short ? Space.s24 : 74) - statusBar,
+                            ),
+                            Space.s16,
+                            short ? Space.s16 : Space.s48,
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            spacing: short ? 16 : 24,
+                            spacing: short ? Space.s16 : Space.s24,
                             children: [
                               _header(context, short),
                               _keypad(size, across, short ? 10 : 14),
@@ -330,7 +333,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   Widget _header(BuildContext context, bool short) => Column(
     children: [
       SelenyaMark(size: short ? 64 : 96),
-      const SizedBox(height: 16),
+      const SizedBox(height: Space.s16),
       Semantics(
         header: true,
         child: Text(
@@ -339,10 +342,10 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
           // Larger would push the digits off a small phone.
           textScaler: MediaQuery.textScalerOf(context)
               .clamp(maxScaleFactor: 1.5),
-          style: TypeScale.cardTitle.copyWith(fontSize: 24, height: 1.25),
+          style: TypeScale.section,
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: Space.s16),
       AnimatedBuilder(
         animation: _shake,
         builder: (context, child) => Transform.translate(
@@ -420,7 +423,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
             title: 'Use $name',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
+              spacing: Space.s12,
               children: [
                 Text(
                   _biometricKind != 'none'
@@ -447,7 +450,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
             title: 'If you forgot the PIN',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
+              spacing: Space.s12,
               children: [
                 const Text(
                   'A PIN cannot be recovered. You can erase Selenya on this '
@@ -470,22 +473,19 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     return Center(
       child: SingleChildScrollView(
         key: ValueKey(_page),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s16,
+          vertical: Space.s24,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 16,
+            spacing: Space.s16,
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: TypeScale.cardTitle.copyWith(
-                    fontSize: 24,
-                    height: 1.25,
-                  ),
-                ),
+                child: Text(title, style: TypeScale.section),
               ),
               ...children,
             ],
@@ -496,12 +496,12 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   }
 
   Widget _error(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(top: 16),
+    padding: const EdgeInsets.only(top: Space.s16),
     child: Semantics(
       liveRegion: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           GlyphIcon(Glyphs.warning, color: Palette.of(context).ink),
           Flexible(child: Text(text, style: TypeScale.small)),
@@ -575,7 +575,7 @@ class _Key extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        padding: EdgeInsets.all(digit ? 4 : 0),
+        padding: EdgeInsets.all(digit ? Space.s4 : 0),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: digit ? p.card : null,
@@ -584,11 +584,8 @@ class _Key extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             label,
-            style:
-                (digit
-                        ? TypeScale.number(34)
-                        : TypeScale.small.copyWith(fontWeight: FontWeight.w600))
-                    .copyWith(color: onTap == null ? p.soft : p.ink),
+            style: (digit ? TypeScale.number(34) : TypeScale.smallStrong)
+                .copyWith(color: onTap == null ? p.soft : p.ink),
           ),
         ),
       ),

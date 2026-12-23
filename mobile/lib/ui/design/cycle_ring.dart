@@ -114,7 +114,7 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
   /// A period was added to this day or taken away.
   late final _fill = AnimationController(
     vsync: this,
-    duration: Motion.liquid,
+    duration: Motion.lively.settling,
     value: 1,
   );
   ({int index, DayMark before})? _filling;
@@ -133,9 +133,14 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
 
   /// The size goes back to 1 like something soft that was let go.
   void _drop() => _size.animateWith(
-    SpringSimulation(_soft, _size.value, 1, 0, snapToEnd: true),
+    SpringSimulation(
+      Motion.quick.description,
+      _size.value,
+      1,
+      0,
+      snapToEnd: true,
+    ),
   );
-  static const _soft = SpringDescription(mass: 1, stiffness: 900, damping: 34);
 
   @override
   void didUpdateWidget(CycleRing old) {
@@ -175,7 +180,13 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
       _bead.value = target;
     } else {
       _bead.animateWith(
-        SpringSimulation(Motion.snap, _bead.value, target, 0, snapToEnd: true),
+        SpringSimulation(
+          Motion.lively.description,
+          _bead.value,
+          target,
+          0,
+          snapToEnd: true,
+        ),
       );
     }
   }
@@ -352,7 +363,7 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
         if (below) {
           return Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 12,
+            spacing: Space.s12,
             children: [ring, widget.centre],
           );
         }
@@ -497,7 +508,7 @@ class RingPainter extends CustomPainter {
   /// A period rises from the inner end of its petal, and drains the same way.
   void _paintFilling(Canvas canvas, Rect rect, DayMark before, DayMark after) {
     final rises = after.tone == Tone.period && !after.estimate;
-    final t = Motion.rise.transform(fill!.value);
+    final t = Motion.easeOut.transform(fill!.value);
     final full = rises ? t : 1 - t;
     paintRingPetal(canvas, rect, rises ? before : after, palette);
     canvas
@@ -594,32 +605,27 @@ class RingCentre extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final line = TypeScale.body.copyWith(fontSize: 16, height: 20 / 16);
+    final line = TypeScale.small;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           top,
           textAlign: TextAlign.center,
-          style: line.copyWith(fontWeight: FontWeight.w500, color: p.soft),
+          style: line.copyWith(color: p.soft),
         ),
-        Text(
-          value,
-          textAlign: TextAlign.center,
-          style: TypeScale.number(43, weight: FontWeight.w800),
-        ),
+        Text(value, textAlign: TextAlign.center, style: TypeScale.number(44)),
         Text(
           unit,
           textAlign: TextAlign.center,
           style: line.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Space.s4),
         // Keeps its line when empty, so the number stays in place.
         Text(
           note ?? '',
           textAlign: TextAlign.center,
-          style: TypeScale.small.copyWith(
-            fontWeight: FontWeight.w600,
+          style: TypeScale.smallStrong.copyWith(
             color: tone == null ? p.soft : p.tone(tone!).text,
           ),
         ),

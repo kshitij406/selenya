@@ -49,30 +49,27 @@ class WeekStrip extends StatelessWidget {
           '${mark.description}',
       selected: chosen,
       onTap: canSelect(date) ? () => onSelected(date) : null,
-      focusRadius: 18,
+      focusRadius: Corner.round,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 3,
+        spacing: Space.s4,
         children: [
           Text(
             weekdayNarrow(date, locale),
-            style: TypeScale.caption.copyWith(
-              fontWeight: FontWeight.w600,
-              color: p.soft,
-            ),
+            style: TypeScale.label.copyWith(color: p.soft),
           ),
           if (chosen)
             Container(
               width: 36,
               height: 36,
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
               decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   number,
-                  style: TypeScale.number(19).copyWith(color: p.card),
+                  style: TypeScale.number(20).copyWith(color: p.card),
                 ),
               ),
             )

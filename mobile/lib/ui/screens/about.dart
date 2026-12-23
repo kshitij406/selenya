@@ -25,7 +25,7 @@ class AboutScreen extends ConsumerWidget {
         const DesignCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+            spacing: Space.s12,
             children: [
               SelenyaMark(size: 48),
               Text(
@@ -77,7 +77,7 @@ class AboutScreen extends ConsumerWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: Text(
             'Selenya is open source (AGPL-3.0), based on Lunara, and not affiliated with Flo Health Inc. '
             'Not a medical device. Removing the app deletes its local history, keep an encrypted backup.',

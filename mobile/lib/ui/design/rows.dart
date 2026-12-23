@@ -50,7 +50,6 @@ class SubScreen extends StatelessWidget {
     body: DesignPage(
       plain: plain,
       scroll: scroll,
-      top: 20,
       bottom: bottom,
       children: [
         Row(
@@ -90,6 +89,8 @@ class RowsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DesignCard(
     title: title,
+    rowsFirst: rows.isNotEmpty,
+    rowsLast: footer == null && rows.isNotEmpty,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,7 +98,7 @@ class RowsCard extends StatelessWidget {
           if (index > 0) const RowLine(),
           row,
         ],
-        if (footer != null) ...[const SizedBox(height: 6), footer!],
+        if (footer != null) ...[const SizedBox(height: Space.s4), footer!],
       ],
     ),
   );
@@ -120,7 +121,7 @@ class PetalSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final duration = Motion.of(context, Motion.press);
+    final duration = Motion.time(context, Motion.quick);
     return AnimatedContainer(
       duration: duration,
       width: 54,
@@ -141,7 +142,7 @@ class PetalSwitch extends StatelessWidget {
               ? p.ink
               : p.soft,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(Corner.round),
       ),
       child: AnimatedAlign(
         duration: duration,
@@ -152,7 +153,7 @@ class PetalSwitch extends StatelessWidget {
           height: 26,
           decoration: BoxDecoration(
             color: enabled && on ? p.card : p.soft,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(Corner.round),
           ),
         ),
       ),
@@ -182,8 +183,7 @@ class SwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tappable(
-    scale: 0.98,
-    focusRadius: 12,
+    focusRadius: Corner.control,
     label: text == null ? title : '$title, $text',
     toggled: on,
     onTap: onChanged == null
@@ -197,10 +197,10 @@ class SwitchRow extends StatelessWidget {
         ? SizedBox(
             width: double.infinity,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: Space.row),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
+                spacing: Space.s8,
                 children: [
                   Text(title, style: TypeScale.heading),
                   if (text case final text?)
@@ -251,20 +251,20 @@ class CheckRow extends StatelessWidget {
               if (!selected) Haptics.tick(context);
               onTap!();
             },
-      scale: 0.98,
-      focusRadius: 12,
+      focusRadius: Corner.control,
       selected: selected,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: Space.rowText),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: Space.row),
           child: Row(
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               ?leading,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.titleText,
                   children: [
                     Text(title, style: TypeScale.heading),
                     if (text != null)
@@ -316,16 +316,16 @@ class PetalRow extends StatelessWidget {
     final p = Palette.of(context);
     final fill = tone == null ? p.ink : p.tone(tone!).fill;
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
+      padding: const EdgeInsets.symmetric(vertical: Space.s12),
       child: Row(
-        spacing: 14,
+        spacing: Space.s12,
         children: [
           AnimatedContainer(
-            duration: Motion.of(context, Motion.press),
+            duration: Motion.time(context, Motion.quick),
             width: 16,
             height: 38,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(Corner.round),
               color: filled ? fill : fill.withValues(alpha: 0),
               border: Border.all(
                 color: filled
@@ -340,6 +340,7 @@ class PetalRow extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.titleText,
               children: [
                 Text(title, style: TypeScale.heading),
                 if (text != null)
@@ -350,8 +351,7 @@ class PetalRow extends StatelessWidget {
           if (state != null)
             Text(
               state!,
-              style: TypeScale.small.copyWith(
-                fontWeight: FontWeight.w600,
+              style: TypeScale.smallStrong.copyWith(
                 color: !filled
                     ? p.soft
                     : tone == null
@@ -374,8 +374,7 @@ class PetalRow extends StatelessWidget {
               }
               onTap!();
             },
-      scale: 0.98,
-      focusRadius: 12,
+      focusRadius: Corner.control,
       toggled: toggles ? filled : null,
       child: row,
     );
@@ -390,9 +389,10 @@ class TextRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+    padding: const EdgeInsets.symmetric(vertical: Space.row),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.titleText,
       children: [
         Semantics(header: true, child: Text(title, style: TypeScale.heading)),
         Text(
@@ -424,27 +424,24 @@ class DarkCard extends StatelessWidget {
     final p = Palette.of(context);
     return Tappable(
       onTap: onTap,
-      scale: 0.98,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.s16),
         decoration: BoxDecoration(
           color: p.ink,
-          borderRadius: BorderRadius.circular(Space.cardRadius),
+          borderRadius: BorderRadius.circular(Corner.card),
         ),
         child: Row(
-          spacing: 14,
+          spacing: Space.s12,
           children: [
             GlyphIcon(glyph, size: 34, color: p.card),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.titleText,
                 children: [
                   Text(
                     title,
-                    style: TypeScale.cardTitle.copyWith(
-                      fontSize: 19,
-                      color: p.card,
-                    ),
+                    style: TypeScale.cardTitle.copyWith(color: p.card),
                   ),
                   Text(text, style: TypeScale.small.copyWith(color: p.card)),
                 ],
@@ -478,16 +475,21 @@ class GlyphChoice extends StatelessWidget {
     return Tappable(
       onTap: onTap,
       selected: selected,
-      focusRadius: 27,
+      focusRadius: Corner.round,
       child: Container(
         constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.fromLTRB(7, 7, 10, 7),
+        padding: const EdgeInsets.fromLTRB(
+          Space.s8,
+          Space.s8,
+          Space.s8,
+          Space.s8,
+        ),
         decoration: BoxDecoration(
           color: selected ? p.ink : p.inset,
-          borderRadius: BorderRadius.circular(27),
+          borderRadius: BorderRadius.circular(Corner.round),
         ),
         child: Row(
-          spacing: 8,
+          spacing: Space.s8,
           children: [
             Container(
               width: 40,
@@ -503,8 +505,7 @@ class GlyphChoice extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   label,
-                  style: TypeScale.small.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: TypeScale.smallStrong.copyWith(
                     color: selected ? p.card : p.ink,
                   ),
                 ),

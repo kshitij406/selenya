@@ -21,12 +21,12 @@ class LoadingPage extends StatelessWidget {
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 20,
+            spacing: Space.s16,
             children: [
               const SelenyaMark(size: 64),
               if (visible)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  padding: const EdgeInsets.symmetric(horizontal: Space.s32),
                   child: Text(
                     label,
                     textAlign: TextAlign.center,

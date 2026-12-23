@@ -13,6 +13,7 @@ import '../../domain/taxonomy.dart';
 import '../design/loading.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
+import '../design/info.dart';
 import '../design/petal_chart.dart';
 import '../design/rows.dart';
 import '../design/segments.dart';
@@ -47,6 +48,20 @@ class _CycleLengthScreenState extends ConsumerState<CycleLengthScreen> {
     final regimens = ref.watch(regimensProvider).value ?? const [];
     return SubScreen(
       title: 'Cycle length',
+      trailing: summary.plain || summary.cycles.isEmpty
+          ? null
+          : InfoButton(
+              round: true,
+              Info(
+                'How this is counted',
+                'From the first day of one period to the day before the next '
+                    'one starts. A gap of more than $maxPlausibleCycleDay days '
+                    'is missing data, not a cycle. Days you did not log are '
+                    'never filled in, so a period can look shorter than it '
+                    'was.\n\n'
+                    'Completed cycles logged: ${summary.cycles.length}.',
+              ),
+            ),
       plain: summary.plain,
       children: summary.cycles.isEmpty
           ? const [
@@ -139,18 +154,6 @@ class _CycleLengthScreenState extends ConsumerState<CycleLengthScreen> {
           ),
         ),
       ),
-      DesignCard(
-        padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-        child: TextRow(
-          title: 'How this is counted',
-          text:
-              'From the first day of one period to the day before the next one '
-              'starts. A gap of more than $maxPlausibleCycleDay days is missing '
-              'data, not a cycle. Days you did not log are never filled in, so '
-              'a period can look shorter than it was.\n\n'
-              'Completed cycles logged: ${summary.cycles.length}.',
-        ),
-      ),
     ];
   }
 
@@ -239,7 +242,7 @@ class _ChartCard extends StatelessWidget {
         : Tappable(
             onTap: () => onSelect(null),
             label: 'Show average',
-            focusRadius: 12,
+            focusRadius: Corner.control,
             child: Text('Tap again for average', style: soft),
           );
 
@@ -254,10 +257,10 @@ class _ChartCard extends StatelessWidget {
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 12,
+              spacing: Space.s12,
               children: [number, side],
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.s16),
           LayoutBuilder(
             builder: (context, constraints) {
               // Only the first letter of a month where the name does not fit.
@@ -286,16 +289,16 @@ class _ChartCard extends StatelessWidget {
             },
           ),
           if (!one) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.s12),
             BandLegend(
               short == long
                   ? 'Every one $short days'
                   : 'From $short to $long days',
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.s12),
           const RowLine(),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.s12),
           Text(_direction(context), style: TypeScale.small),
         ],
       ),

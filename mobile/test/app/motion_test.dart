@@ -37,6 +37,7 @@ void main() {
 
     await app.tester.drag(find.text('Today'), const Offset(0, 500));
     await app.settle();
+    await app.settle();
     expect(find.text(question), findsOneWidget);
     // The page is back in its place behind the question.
     expect(app.tester.getTopLeft(find.byType(LogScreen)).dy, 0);

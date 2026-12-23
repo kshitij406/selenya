@@ -157,11 +157,11 @@ class _FeltCard extends StatelessWidget {
       child: symptoms.isEmpty
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
+              spacing: Space.s8,
               children: [
-                const Text(
+                Text(
                   'No tracked midlife symptoms in this window',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: TypeScale.heading,
                 ),
                 Text(
                   'This means none were logged; it does not mean none occurred.',
@@ -185,8 +185,8 @@ class _FeltCard extends StatelessWidget {
                 final width = (box.maxWidth - (columns - 1) * 8) / columns;
                 return Wrap(
                   alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 16,
+                  spacing: Space.s8,
+                  runSpacing: Space.s16,
                   children: [
                     for (final symptom in symptoms)
                       SizedBox(width: width, child: _petal(context, symptom)),
@@ -214,7 +214,7 @@ class _FeltCard extends StatelessWidget {
             width: 66,
             height: 110,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.s8),
           Text(
             symptom.name,
             textAlign: TextAlign.center,
@@ -267,12 +267,12 @@ class _ScoreCardState extends State<_ScoreCard> {
       tone: Tone.body,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           Semantics(
             label: '${current.score} out of 100',
             excludeSemantics: true,
-            child: BigNumber('${current.score}', size: 40, unit: 'of 100'),
+            child: BigNumber('${current.score}', size: 44, unit: 'of 100'),
           ),
           Text(
             logged == 0
@@ -297,7 +297,7 @@ class _ScoreCardState extends State<_ScoreCard> {
             PeriTrend.steady => 'Similar to the prior 28 days',
             PeriTrend.notEnoughData => 'Log 5+ days in each window to compare',
           }, style: TypeScale.small),
-          const SizedBox(height: 4),
+          const SizedBox(height: Space.s4),
           PetalChart(
             tone: Tone.body,
             fromZero: true,
@@ -360,13 +360,10 @@ class _CyclesCard extends StatelessWidget {
       trailing: 'Descriptive only',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
+        spacing: Space.s8,
         children: [
           if (observations.isEmpty) ...[
-            const Text(
-              'No strong cycle marker yet',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
+            Text('No strong cycle marker yet', style: TypeScale.heading),
             Text(
               'Continue logging dates and flow. A quiet summary is not proof '
               'that a transition is or is not happening.',
@@ -382,13 +379,13 @@ class _CyclesCard extends StatelessWidget {
                   Text(observation.detail, style: soft),
                   if (observation.worthDiscussing)
                     Row(
-                      spacing: 6,
+                      spacing: Space.s8,
                       children: [
                         GlyphIcon(Glyphs.info, size: 16, color: p.ink),
-                        const Flexible(
+                        Flexible(
                           child: Text(
                             'Worth discussing',
-                            style: TextStyle(fontWeight: FontWeight.w600),
+                            style: TypeScale.heading,
                           ),
                         ),
                       ],
@@ -422,12 +419,12 @@ class _Points extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 8,
+    spacing: Space.s8,
     children: [
       for (final point in points)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
+          spacing: Space.s8,
           children: [
             const ExcludeSemantics(child: Text('•')),
             Expanded(child: Text(point)),
@@ -485,7 +482,7 @@ class _TopicPage extends ConsumerWidget {
       DesignCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+          spacing: Space.s12,
           children: [Text(relief.intro), _Points(relief.tryNow)],
         ),
       ),
@@ -493,12 +490,14 @@ class _TopicPage extends ConsumerWidget {
         title: 'Questions for a clinician',
         child: _Points(relief.askAbout),
       ),
-      DesignCard(
-        child: LinkRow(
-          'Read public-health guidance',
-          onTap: () =>
-              ref.read(deviceProvider).openLink(Uri.parse(relief.sourceUrl)),
-        ),
+      RowsCard(
+        rows: [
+          LinkRow(
+            'Read public-health guidance',
+            onTap: () =>
+                ref.read(deviceProvider).openLink(Uri.parse(relief.sourceUrl)),
+          ),
+        ],
       ),
     ],
   );
@@ -534,7 +533,7 @@ class _SourcesPage extends ConsumerWidget {
       RowsCard(
         rows: [
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
+            padding: EdgeInsets.symmetric(vertical: Space.s8),
             child: Text(
               'Educational content is grounded in current public-health '
               'guidance.',

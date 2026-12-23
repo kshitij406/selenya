@@ -383,6 +383,10 @@ void main() {
     await _open(app, settings: {SK.partnerViewerMode: 'true'});
     await _enterPin(app, '1357');
     expect(await _setting(app, SK.pinHash), isNotNull);
+    // The note about the PIN stands in front of the button for a moment.
+    for (var i = 0; i < 12; i++) {
+      await app.tester.pump(const Duration(seconds: 1));
+    }
     await app.tap(find.text('Delete all data'));
     expect(find.text('Delete all data?'), findsOneWidget);
     await app.tap(find.text('Cancel'));

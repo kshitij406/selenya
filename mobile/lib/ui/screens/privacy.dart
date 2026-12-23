@@ -133,7 +133,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen>
           ),
         const SectionTitle('What leaves this phone'),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: Text(
             'A filled petal means something is being sent.',
             style: TypeScale.small.copyWith(color: soft),

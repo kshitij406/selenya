@@ -252,19 +252,15 @@ class _Featured extends StatelessWidget {
     final isSaved = saved.contains(article.slug);
     return Tappable(
       onTap: () => context.push(Routes.article(article.slug)),
-      scale: 0.98,
       child: DesignCard(
         title: article.category,
         glyph: look.glyph,
         tone: look.tone,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
+          spacing: Space.s8,
           children: [
-            Text(
-              article.title,
-              style: TypeScale.largeTitle.copyWith(fontSize: 26, height: 1.2),
-            ),
+            Text(article.title, style: TypeScale.section),
             Text(
               '${article.minutes} minutes${isSaved ? ', saved' : ''}',
               style: TypeScale.small.copyWith(color: Palette.of(context).soft),
@@ -297,15 +293,15 @@ class _TopicTile extends StatelessWidget {
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(minHeight: 104),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(Space.card),
         decoration: BoxDecoration(
           color: colors?.tint ?? p.card,
-          borderRadius: BorderRadius.circular(Space.cardRadius),
+          borderRadius: BorderRadius.circular(Corner.card),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          spacing: 8,
+          spacing: Space.s8,
           children: [
             GlyphIcon(look.glyph, size: 32, color: ink),
             Column(
@@ -317,18 +313,12 @@ class _TopicTile extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     category,
-                    style: TypeScale.heading.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                    ),
+                    style: TypeScale.heading.copyWith(color: ink),
                   ),
                 ),
                 Text(
                   _count(count),
-                  style: TypeScale.label.copyWith(
-                    fontWeight: FontWeight.w400,
-                    color: ink,
-                  ),
+                  style: TypeScale.caption.copyWith(color: ink),
                 ),
               ],
             ),
@@ -349,13 +339,13 @@ class _SearchField extends StatelessWidget {
     final p = Palette.of(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.only(left: 16, right: 4),
+      padding: const EdgeInsets.only(left: Space.s16, right: Space.s4),
       decoration: BoxDecoration(
         color: p.card,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Corner.round),
       ),
       child: Row(
-        spacing: 10,
+        spacing: Space.s8,
         children: [
           GlyphIcon(Glyphs.search, size: 20, color: p.soft),
           Expanded(
@@ -369,7 +359,7 @@ class _SearchField extends StatelessWidget {
                   decoration: const InputDecoration(
                     hintText: 'Search',
                     filled: false,
-                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    contentPadding: EdgeInsets.symmetric(vertical: Space.s12),
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                   ),

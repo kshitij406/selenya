@@ -15,6 +15,9 @@ class SymptomsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Symptoms',
+    counted: (data) =>
+        'Each symptom, mood or event counts once for every day it was '
+        'logged.',
     content: (context, data) {
       // Every signal, not only the report's first eight.
       final signals = symptomFrequency(data.logs);
@@ -36,6 +39,8 @@ class SymptomsScreen extends StatelessWidget {
       return [
         DesignCard(
           title: 'Most logged',
+          rowsFirst: true,
+          rowsLast: true,
           trailing: 'all time',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,10 +60,6 @@ class SymptomsScreen extends StatelessWidget {
             title: 'Logged together',
             rows: [for (final pattern in together) PatternRow(pattern)],
           ),
-        const CountedNote(
-          'Each symptom, mood or event counts once for every day it was '
-          'logged.',
-        ),
       ];
     },
   );
@@ -70,6 +71,10 @@ class SymptomsByPhaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Symptoms by phase',
+    counted: (data) =>
+        'Unlogged and partial days are excluded. These are associations in '
+        'your entries. They do not show that a phase caused a symptom and '
+        'they do not diagnose a condition.',
     content: (context, data) {
       final summaries = data.report.symptomPhaseSummaries;
       final complete = data.report.completeness.completeCheckInDays;
@@ -85,6 +90,8 @@ class SymptomsByPhaseScreen extends StatelessWidget {
         else
           DesignCard(
             title: 'Complete check-ins only',
+            rowsFirst: true,
+            rowsLast: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -111,11 +118,6 @@ class SymptomsByPhaseScreen extends StatelessWidget {
             unit: complete == 1 ? 'check-in' : 'check-ins',
             note: 'in the last 90 days',
           ),
-        ),
-        const CountedNote(
-          'Unlogged and partial days are excluded. These are associations in '
-          'your entries. They do not show that a phase caused a symptom and '
-          'they do not diagnose a condition.',
         ),
       ];
     },

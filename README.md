@@ -29,7 +29,7 @@ You need [Git](https://git-scm.com/downloads) and
 Android Studio for its SDK.
 
 ```sh
-git clone https://github.com/kshitij406/selenya.git
+git clone https://github.com/team-blackreef/selenya.git
 cd selenya/mobile
 flutter pub get
 flutter run        # on a connected phone or an emulator

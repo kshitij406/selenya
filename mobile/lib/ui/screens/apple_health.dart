@@ -152,7 +152,7 @@ class _AppleHealthScreenState extends ConsumerState<AppleHealthScreen>
           ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: Text(
             'Health imports are read-only, permission-scoped, and copied into your local Selenya timeline. Manual entries are never silently replaced, and nothing is uploaded by this step.',
             style: TypeScale.small.copyWith(color: Palette.of(context).soft),

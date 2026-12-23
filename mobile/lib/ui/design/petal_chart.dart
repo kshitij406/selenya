@@ -88,7 +88,7 @@ class PetalChart extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: p.inset,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(Corner.control),
               ),
             ),
           ),
@@ -100,19 +100,19 @@ class PetalChart extends StatelessWidget {
                 child: Tappable(
                   label: petal.description,
                   selected: onSelect == null ? null : index == selected,
-                  focusRadius: 14,
+                  focusRadius: Corner.control,
                   onTap: onSelect == null
                       ? null
                       : () => onSelect!(index == selected ? null : index),
                   child: Column(
-                    spacing: 7,
+                    spacing: Space.s8,
                     children: [
                       SizedBox(
                         height: height,
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: AnimatedContainer(
-                            duration: Motion.of(context, Motion.level),
+                            duration: Motion.time(context, Motion.standard),
                             curve: Motion.easeOut,
                             width: width,
                             height: math.max(width, tall(petal.value)),
@@ -135,11 +135,10 @@ class PetalChart extends StatelessWidget {
                         child: Text(
                           petal.label,
                           maxLines: 1,
-                          style: TypeScale.caption.copyWith(
-                            fontSize: many ? 12 : 14,
+                          style: TypeScale.tiny.copyWith(
                             fontWeight: index == selected
                                 ? FontWeight.w700
-                                : FontWeight.w500,
+                                : FontWeight.w600,
                             color: index == selected ? p.ink : p.soft,
                           ),
                         ),
@@ -164,14 +163,14 @@ class BandLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Row(
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         Container(
           width: 26,
           height: 14,
           decoration: BoxDecoration(
             color: p.inset,
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(Corner.round),
           ),
         ),
         Expanded(

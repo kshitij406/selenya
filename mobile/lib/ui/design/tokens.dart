@@ -1,7 +1,7 @@
 // Colours, type, spacing and motion of the new design. docs/DESIGN.md says how
-// to use them. ui/theme.dart
-// gives the same values to pages that have not been rebuilt yet.
+// to use them. This is the one place for values.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -207,34 +207,132 @@ class Palette extends ThemeExtension<Palette> {
       other == null || t < 0.5 ? this : other;
 }
 
+/// Every distance in the app, in points. Nothing in between is allowed:
+/// test/screens/shared_values_test.dart looks for one-off numbers.
 abstract final class Space {
-  /// Between the screen edge and a card.
-  static const side = 16.0;
+  static const s4 = 4.0;
+  static const s8 = 8.0;
+  static const s12 = 12.0;
+  static const s16 = 16.0;
+  static const s24 = 24.0;
+  static const s32 = 32.0;
+  static const s48 = 48.0;
+  static final all = {0.0, s4, s8, s12, s16, s24, s32, s48};
 
-  /// Between two cards.
-  static const gap = 12.0;
-  static const cardPadding = EdgeInsets.fromLTRB(16, 14, 16, 16);
-  static const cardRadius = 26.0;
+  /// Between the screen edge and a card or a page title.
+  static const side = s16;
+
+  /// Between two cards of one group, and from a group's title to its cards.
+  static const gap = s12;
+
+  /// Between two groups.
+  static const group = s32;
+
+  /// Inside every card, on all four sides.
+  static const card = s16;
+  static const cardPadding = EdgeInsets.all(card);
+
+  /// Above and below what is in a row. A card of rows adds [rowsEdge], so its
+  /// first row starts [card] from the edge and still takes taps up to its line.
+  static const row = s12;
+  static const rowsEdge = card - row;
+
+  /// From a row's title to its description.
+  static const titleText = s4;
+
+  /// From an icon to its text in cards and rows. Buttons and chips use [s8].
+  static const iconText = s12;
+
   static const button = 56.0;
   static const smallButton = 44.0;
+
+  /// The icon circle of a row, and so the height of one line in a row.
+  static const rowIcon = 40.0;
+
+  /// A row of one line without an icon.
+  static const rowText = 48.0;
 
   /// The smallest area that takes a tap.
   static double get target =>
       defaultTargetPlatform == TargetPlatform.iOS ? 44 : 48;
 }
 
+/// Corners.
+abstract final class Corner {
+  static const card = 24.0;
+
+  /// A control inside a card.
+  static const control = 12.0;
+
+  /// Buttons and chips: fully round, whatever their height.
+  static const round = 100.0;
+  static final all = {card, control, round};
+}
+
+/// A spring by how long it seems to take and how far it goes past its end.
+/// Whatever it moves can be caught on the way and keeps its speed.
+class Spring {
+  Spring(this.name, this.usualMs, this.usualBounce);
+  final String name;
+  final int usualMs;
+  final double usualBounce;
+
+  /// Only the Feel lab changes these, in test builds.
+  late int ms = usualMs;
+  late double bounce = usualBounce;
+
+  Duration get duration => Duration(milliseconds: ms);
+  SpringDescription get description => SpringDescription.withDurationAndBounce(
+    duration: duration,
+    bounce: bounce,
+  );
+
+  /// For the few things that only take a curve. It lasts [settling].
+  Curve get curve => _SpringCurve(this);
+  Duration get settling => duration * (1.2 + bounce * 2);
+}
+
+class _SpringCurve extends Curve {
+  const _SpringCurve(this.spring);
+  final Spring spring;
+
+  @override
+  double transformInternal(double t) {
+    final simulation = SpringSimulation(spring.description, 0, 1, 0);
+    final end = spring.settling.inMicroseconds / 1e6;
+    // Ends at exactly 1.
+    return simulation.x(t * end) + (1 - simulation.x(end)) * t;
+  }
+}
+
+/// Every movement in the app.
 abstract final class Motion {
-  static const press = Duration(milliseconds: 160);
-  static const slide = Duration(milliseconds: 280);
-  static const level = Duration(milliseconds: 340);
-  static const liquid = Duration(milliseconds: 450);
+  /// A finger goes down on a card or a button.
+  static final press = Spring('press', 150, 0);
 
-  static const easeOut = Cubic(0.2, 0.8, 0.3, 1);
+  /// Chips, switches and the highlight of the tab bar.
+  static final quick = Spring('quick', 250, 0);
 
-  /// Goes a little past the end, like liquid.
-  static const overshoot = Cubic(0.3, 1.25, 0.5, 1);
-  static const rise = Cubic(0.3, 0.9, 0.3, 1);
-  static const snap = SpringDescription(mass: 1, stiffness: 420, damping: 34);
+  /// Pages, sheets and cards that move.
+  static final standard = Spring('standard', 350, 0);
+
+  /// The ring settling and a period being logged. Nowhere else.
+  static final lively = Spring('lively', 450, 0.2);
+  static final springs = [press, quick, standard, lively];
+
+  /// A bar growing or a petal filling, which has no end to swing past.
+  static Curve get easeOut => standard.curve;
+
+  /// Changed words, and everything that would move with reduced motion.
+  static const fade = Duration(milliseconds: 150);
+
+  /// How far a card or a button shrinks under the finger.
+  static const pressed = 0.97;
+
+  /// Cards that follow each other onto a page.
+  static const rise = 12.0;
+  static const apart = Duration(milliseconds: 30);
+  static const entry = Duration(milliseconds: 300);
 
   static bool reduced(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context);
@@ -242,9 +340,17 @@ abstract final class Motion {
   /// [duration], or none when the phone asks for less motion.
   static Duration of(BuildContext context, Duration duration) =>
       reduced(context) ? Duration.zero : duration;
+
+  /// How long an implicit animation with [Spring.curve] runs.
+  static Duration time(BuildContext context, Spring spring) =>
+      of(context, spring.settling);
 }
 
 /// Text styles without a colour: they take it from what surrounds them.
+///
+/// On an iPhone the values are the ones Apple publishes for SF Pro and SF Pro
+/// Rounded. Every style says its letter spacing, because Flutter does not add
+/// Apple's own and Material would add its own.
 abstract final class TypeScale {
   static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -255,42 +361,76 @@ abstract final class TypeScale {
   /// Null means the system font.
   static String? get textFamily => _ios ? null : 'Inter';
 
+  /// [apple] is the letter spacing in points on an iPhone. Inter is drawn for
+  /// no extra spacing at these sizes.
   static TextStyle _text(
     double size,
     double line,
-    FontWeight weight, [
-    double tracking = 0,
-  ]) => TextStyle(
+    FontWeight weight,
+    double apple,
+  ) => TextStyle(
     fontFamily: textFamily,
     fontSize: size,
     height: line / size,
     leadingDistribution: TextLeadingDistribution.even,
     fontWeight: weight,
-    letterSpacing: size * tracking,
+    letterSpacing: _ios ? apple : 0,
   );
 
-  static TextStyle get largeTitle => _text(34, 41, FontWeight.w700, -0.01);
-  static TextStyle get section => _text(22, 28, FontWeight.w700);
-  static TextStyle get cardTitle => _text(20, 25, FontWeight.w700);
-  static TextStyle get heading => _text(17, 22, FontWeight.w600);
-  static TextStyle get body => _text(17, 22, FontWeight.w400);
-  static TextStyle get small => _text(15, 20, FontWeight.w400);
-  static TextStyle get label => _text(14, 18, FontWeight.w600);
-  static TextStyle get caption => _text(13, 18, FontWeight.w400);
-  static TextStyle get tab => _text(12, 16, FontWeight.w600);
+  static TextStyle get largeTitle => _text(34, 41, FontWeight.w700, 0.40);
+  static TextStyle get title => _text(28, 34, FontWeight.w700, 0.38);
+  static TextStyle get section => _text(22, 28, FontWeight.w700, -0.26);
+  static TextStyle get cardTitle => _text(20, 25, FontWeight.w600, -0.45);
+  static TextStyle get heading => _text(17, 22, FontWeight.w600, -0.43);
+  static TextStyle get body => _text(17, 22, FontWeight.w400, -0.43);
+  static TextStyle get small => _text(15, 20, FontWeight.w400, -0.23);
+  static TextStyle get caption => _text(13, 18, FontWeight.w400, -0.08);
+  static TextStyle get tiny => _text(12, 16, FontWeight.w400, 0);
+
+  // The same sizes for words that name something.
+  static TextStyle get smallStrong =>
+      small.copyWith(fontWeight: FontWeight.w600);
+  static TextStyle get label => caption.copyWith(fontWeight: FontWeight.w600);
+  static TextStyle get tinyStrong => tiny.copyWith(fontWeight: FontWeight.w600);
+
+  static List<TextStyle> get all => [
+    largeTitle,
+    title,
+    section,
+    cardTitle,
+    heading,
+    body,
+    small,
+    caption,
+    tiny,
+  ];
+
+  /// Size, line height and letter spacing of SF Pro Rounded.
+  static final numbers = <double, (double, double)>{
+    12: (16, 0.54),
+    17: (22, 0.37),
+    20: (25, 0.36),
+    22: (28, 0.34),
+    28: (34, 0.36),
+    34: (41, 0.38),
+    44: (52, 0.37),
+  };
 
   /// Rounded digits of equal width, so changing ones do not move the rest.
-  static TextStyle number(double size, {FontWeight weight = FontWeight.w700}) =>
-      TextStyle(
-        fontFamily: _ios ? '.AppleSystemUIFontRounded' : 'Nunito',
-        fontFamilyFallback: const ['Nunito'],
-        fontSize: size,
-        height: 1.1,
-        leadingDistribution: TextLeadingDistribution.even,
-        fontWeight: weight,
-        letterSpacing: size >= 38 ? size * -0.02 : 0,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  /// [size] is one of [numbers].
+  static TextStyle number(double size) {
+    final (line, apple) = numbers[size]!;
+    return TextStyle(
+      fontFamily: _ios ? '.AppleSystemUIFontRounded' : 'Nunito',
+      fontFamilyFallback: const ['Nunito'],
+      fontSize: size,
+      height: line / size,
+      leadingDistribution: TextLeadingDistribution.even,
+      fontWeight: FontWeight.w700,
+      letterSpacing: _ios ? apple : 0,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
 }
 
 /// Text on what is chosen in a date or time picker, and on the rest.
@@ -313,7 +453,7 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
   final colours = brightness == Brightness.light ? Palette.light : Palette.dark;
   final p = plain ? colours.toPlain() : colours;
   OutlineInputBorder field([Color? line]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(Corner.control),
     borderSide: line == null
         ? BorderSide.none
         : BorderSide(color: line, width: 2),
@@ -333,15 +473,29 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       onSurfaceVariant: p.soft,
       outlineVariant: p.line,
     ),
+    // All of them, or Material adds its own letter spacing to the rest.
     textTheme: TextTheme(
-      bodyMedium: TypeScale.body.copyWith(color: p.ink),
-      bodyLarge: TypeScale.body.copyWith(color: p.ink),
-    ),
+      displayLarge: TypeScale.largeTitle,
+      displayMedium: TypeScale.largeTitle,
+      displaySmall: TypeScale.largeTitle,
+      headlineLarge: TypeScale.largeTitle,
+      headlineMedium: TypeScale.title,
+      headlineSmall: TypeScale.section,
+      titleLarge: TypeScale.section,
+      titleMedium: TypeScale.heading,
+      titleSmall: TypeScale.smallStrong,
+      bodyLarge: TypeScale.body,
+      bodyMedium: TypeScale.body,
+      bodySmall: TypeScale.caption,
+      labelLarge: TypeScale.heading,
+      labelMedium: TypeScale.label,
+      labelSmall: TypeScale.tinyStrong,
+    ).apply(bodyColor: p.ink, displayColor: p.ink),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: p.inset,
       hintStyle: TypeScale.body.copyWith(color: p.soft),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: const EdgeInsets.all(Space.s12),
       border: field(),
       enabledBorder: field(),
       focusedBorder: field(p.ink),
@@ -357,7 +511,7 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       titleTextStyle: TypeScale.cardTitle.copyWith(color: p.ink),
       contentTextStyle: TypeScale.small.copyWith(color: p.soft),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Space.cardRadius),
+        borderRadius: BorderRadius.circular(Corner.card),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -385,7 +539,7 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       subHeaderForegroundColor: p.ink,
       dividerColor: p.line,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Space.cardRadius),
+        borderRadius: BorderRadius.circular(Corner.card),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
@@ -401,7 +555,7 @@ ThemeData designTheme(Brightness brightness, {bool plain = false}) {
       dialTextColor: _picked(p),
       entryModeIconColor: p.ink,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Space.cardRadius),
+        borderRadius: BorderRadius.circular(Corner.card),
       ),
     ),
     extensions: [p],

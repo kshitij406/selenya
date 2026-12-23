@@ -54,7 +54,7 @@ class AreasPage extends StatelessWidget {
           onChanged: (values) => setup.edit(() => draft.trackingAreas = values),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: Space.s4),
           child: Text(
             '$count ${count == 1 ? 'area' : 'areas'} selected. You can choose what Log shows later, in You under What you log.',
             style: TypeScale.small.copyWith(color: Palette.of(context).soft),
@@ -318,7 +318,7 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
       children: [
         DesignCard(
           child: Column(
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               DraftField(
                 label: 'Height, cm',

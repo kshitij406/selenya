@@ -37,6 +37,7 @@ class RepeatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'What repeats',
+    counted: (data) => data.report.methodology,
     content: (context, data) {
       final patterns = data.report.patterns;
       if (patterns.isEmpty) {
@@ -56,7 +57,6 @@ class RepeatsScreen extends StatelessWidget {
           title: '${patterns.length} found',
           rows: [for (final pattern in patterns) PatternRow(pattern)],
         ),
-        CountedNote(data.report.methodology),
       ];
     },
   );

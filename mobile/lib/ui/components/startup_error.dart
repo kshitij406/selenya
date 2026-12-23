@@ -37,7 +37,6 @@ class StartupErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: DesignPage(
       plain: true,
-      top: 32,
       children: [
         const Align(
           alignment: Alignment.centerLeft,

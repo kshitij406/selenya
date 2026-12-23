@@ -8,6 +8,7 @@ import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/engine/safety.dart';
 import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/ui/design/info.dart';
 import 'package:selenya/ui/design/cycles_screen.dart';
 import 'package:selenya/ui/design/day_strip.dart';
 import 'package:selenya/ui/design/line_chart.dart';
@@ -89,11 +90,24 @@ Future<void> _start(
 
 Future<void> _back(TestApp app) => app.tap(find.bySemanticsLabel('Back').last);
 
-/// Opens [route], runs [check] and comes back.
-Future<void> _visit(TestApp app, String route, void Function() check) async {
+/// Opens [route], runs [check], reads how it is [counted] and comes back.
+Future<void> _visit(
+  TestApp app,
+  String route,
+  void Function() check, {
+  String? counted,
+}) async {
   await app.open(route);
   check();
+  if (counted != null) await _counted(app, counted);
   await _back(app);
+}
+
+/// Opens the info button at the top, finds [words] in it and closes it.
+Future<void> _counted(TestApp app, String words) async {
+  await app.tap(find.bySemanticsLabel('How this is counted'));
+  expect(find.textContaining(words), findsOneWidget);
+  await app.tap(find.text('Close'));
 }
 
 void _shows(List<String> texts) {
@@ -114,7 +128,7 @@ void main() {
       await _back(app);
     }
     expect(find.text('Cycle length'), findsOneWidget);
-    expect(find.text('How this is counted'), findsOneWidget);
+    await _counted(app, 'Missing days are never filled in');
     expect(find.text('Cycle report'), findsNothing);
     expect(find.text('Graphs'), findsNothing);
     expect(find.text('Contraception'), findsNothing);
@@ -174,11 +188,7 @@ void main() {
         );
       }
       expect(find.textContaining('At least 3 completed'), findsOneWidget);
-      expect(
-        find.textContaining('Completed cycles logged: 2.'),
-        findsOneWidget,
-      );
-    });
+    }, counted: 'Completed cycles logged: 2.');
     await _visit(app, Routes.bleeding, () {
       _shows(['3 logged episodes', '5 days']);
       expect(find.text('5 days, heaviest flow: medium'), findsNWidgets(3));
@@ -186,17 +196,17 @@ void main() {
         find.bySemanticsLabel('July 1: 5 days, heaviest flow: medium'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('at most two days without one'),
-        findsOneWidget,
-      );
-    });
-    await _visit(app, Routes.symptoms, () => _shows(['Calm', '2 days']));
+    }, counted: 'at most two days without one');
+    await _visit(
+      app,
+      Routes.symptoms,
+      () => _shows(['Calm', '2 days']),
+      counted: 'counts once for every day',
+    );
     await _visit(app, Routes.completeness, () {
       _shows(['0 complete check-ins', '15 days with any entry']);
       expect(find.byType(DayStrip), findsNWidgets(2));
-      expect(find.textContaining('Entry coverage counts'), findsOneWidget);
-    });
+    }, counted: 'Entry coverage counts');
   });
 
   testApp('the window switch changes the cycles described', (app) async {
@@ -217,8 +227,7 @@ void main() {
     await _visit(app, Routes.symptomsByPhase, () {
       _shows(['3 of 3 check-ins', 'During bleeding days · 3 cycles']);
       _shows(['2 check-ins']);
-      expect(find.textContaining('Unlogged and partial days'), findsOneWidget);
-    });
+    }, counted: 'Unlogged and partial days');
     await _visit(app, Routes.temperature, () {
       _shows(['36.41 °C', '3 readings', 'July 10']);
       expect(find.text('July 12'), findsNWidgets(2));
@@ -228,12 +237,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('confirms pregnancy'), findsOneWidget);
-    });
+    }, counted: 'confirms pregnancy');
     await _visit(app, Routes.ovulationTests, () {
       _shows(['1', 'July 11', 'Positive']);
-      expect(find.textContaining('confirms pregnancy'), findsOneWidget);
-    });
+    }, counted: 'confirms pregnancy');
     await _visit(app, Routes.completeness, () => _shows(['2% complete']));
     await _visit(app, Routes.bleeding, () {
       expect(find.textContaining('heaviest flow: clots'), findsOneWidget);
@@ -344,7 +351,7 @@ void main() {
     for (final row in [..._pages.keys, 'Cycle length', 'What repeats']) {
       expect(find.text(row), findsNothing, reason: row);
     }
-    expect(find.text('How this is counted'), findsNothing);
+    expect(find.byType(InfoButton), findsNothing);
     expect(find.textContaining('Jul 14:'), findsOneWidget);
   });
 

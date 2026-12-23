@@ -19,7 +19,7 @@ Future<void> showSupportPrompt(
   useSafeArea: true,
   backgroundColor: Palette.of(context).page,
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(Space.cardRadius)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(Corner.card)),
   ),
   builder: (context) {
     void open(Uri uri) {
@@ -30,7 +30,12 @@ Future<void> showSupportPrompt(
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(Space.side, 24, Space.side, 16),
+        padding: const EdgeInsets.fromLTRB(
+          Space.side,
+          Space.s24,
+          Space.side,
+          Space.s16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,

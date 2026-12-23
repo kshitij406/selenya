@@ -155,7 +155,7 @@ class _FertileCard extends StatelessWidget {
       trailing: known ? 'Estimate' : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           if (known) ...[
             Row(
@@ -184,9 +184,9 @@ class _FertileCard extends StatelessWidget {
                 style: soft,
               ),
           ] else if (paused)
-            const Text('Hidden for now', style: _strong)
+            Text('Hidden for now', style: _strong)
           else ...[
-            const Text('More cycle history needed', style: _strong),
+            Text('More cycle history needed', style: _strong),
             const Text('Two period starts create the first calendar estimate.'),
           ],
           const RowLine(),
@@ -207,7 +207,7 @@ class _FertileCard extends StatelessWidget {
   }
 }
 
-const _strong = TextStyle(fontWeight: FontWeight.w600);
+TextStyle get _strong => TypeScale.heading;
 
 /// One day. Fertile ones are all the same height: there is no daily chance.
 class _Day extends StatelessWidget {
@@ -237,13 +237,13 @@ class _Day extends StatelessWidget {
       value: fertile ? 'may be fertile, estimate' : 'outside the estimate',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.zero,
         child: Column(
-          spacing: 6,
+          spacing: Space.s8,
           children: [
             Container(
               height: 136,
-              padding: const EdgeInsets.only(bottom: 3),
+              padding: const EdgeInsets.only(bottom: Space.s4),
               alignment: Alignment.bottomCenter,
               child: DayCapsule(
                 fertile ? const DayMark.fertile() : const DayMark.ordinary(),
@@ -261,7 +261,7 @@ class _Day extends StatelessWidget {
             ),
             fit(
               DateFormat.d(locale).format(dateOf(date)),
-              TypeScale.number(19),
+              TypeScale.number(20),
             ),
           ],
         ),
@@ -302,12 +302,12 @@ class _TestsCard extends StatelessWidget {
       trailing: '${_count(summary.testsThisCycle, 'test')} this cycle',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           if (shown.isNotEmpty)
             Wrap(
-              spacing: 14,
-              runSpacing: 12,
+              spacing: Space.s12,
+              runSpacing: Space.s12,
               children: [for (final log in shown) _test(context, log)],
             ),
           if (positive != null)
@@ -327,7 +327,7 @@ class _TestsCard extends StatelessWidget {
     };
     return MergeSemantics(
       child: Column(
-        spacing: 4,
+        spacing: Space.s4,
         children: [
           FillPetal(
             level: positive ? 1 : 0,
@@ -387,7 +387,7 @@ class _TemperatureCard extends StatelessWidget {
       trailing: values.isEmpty ? null : degrees(values.last),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           if (values.isNotEmpty)
             LineChart(
@@ -442,7 +442,7 @@ class _PrenatalCard extends StatelessWidget {
       trailing: '${data.prenatalVitaminDaysLast14} of 14',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           DayStrip([
             for (var back = 13; back >= 0; back--)
@@ -480,7 +480,7 @@ class _TestTimingPage extends StatelessWidget {
               : 'Calendar marker: ${_short(context, date)}',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
+            spacing: Space.s8,
             children: [
               Text(message),
               if (expected != null)
@@ -510,7 +510,7 @@ class _GuidePage extends ConsumerWidget {
           title: card.title,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: Space.s8,
             children: [
               Text(card.body),
               LinkRow(

@@ -18,7 +18,7 @@ class WelcomePage extends StatelessWidget {
   Widget build(BuildContext context) => SetupFrame(
     setup,
     above: const Padding(
-      padding: EdgeInsets.fromLTRB(4, 32, 4, 8),
+      padding: EdgeInsets.fromLTRB(Space.s4, Space.s32, Space.s4, Space.s8),
       child: Align(
         alignment: Alignment.centerLeft,
         child: SelenyaMark(size: 88, label: 'Selenya'),
@@ -42,7 +42,7 @@ class WelcomePage extends StatelessWidget {
         ],
       ),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
         child: Text(
           'Educational estimates only, not diagnosis or birth control.',
           style: TypeScale.small.copyWith(color: Palette.of(context).soft),
@@ -102,7 +102,7 @@ class BirthYearPage extends StatelessWidget {
         DesignCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
+            spacing: Space.s8,
             children: [
               DraftField(
                 label: 'Birth year',

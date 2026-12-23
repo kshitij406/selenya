@@ -12,6 +12,7 @@ import '../screens/today_model.dart';
 import 'buttons.dart';
 import 'card.dart';
 import 'glyphs.dart';
+import 'rows.dart';
 import 'summary_model.dart';
 import 'tokens.dart';
 
@@ -22,13 +23,15 @@ Widget partnerNotice(String label) => NoticeCard(
 );
 
 /// Every article, the search in them and the assistant.
-Widget libraryCard(ValueChanged<String> onOpen) => DesignCard(
-  child: CardRow(
-    title: 'All articles and assistant',
-    text: 'Read, search or ask a question.',
-    glyph: Glyphs.search,
-    onTap: () => onOpen(Routes.insights),
-  ),
+Widget libraryCard(ValueChanged<String> onOpen) => RowsCard(
+  rows: [
+    CardRow(
+      title: 'All articles and assistant',
+      text: 'Read, search or ask a question.',
+      glyph: Glyphs.search,
+      onTap: () => onOpen(Routes.insights),
+    ),
+  ],
 );
 
 /// The article that suits the day.
@@ -51,30 +54,35 @@ Widget readingCard(TodayModel model, ValueChanged<String> onOpen) {
           'Learn what may be changing, and what can vary from person to person.',
           'cycle-phases',
         );
-  return DesignCard(
-    child: CardRow(
-      title: title,
-      text: text,
-      glyph: Glyphs.article,
-      onTap: () => onOpen(Routes.article(slug)),
-    ),
+  return RowsCard(
+    rows: [
+      CardRow(
+        title: title,
+        text: text,
+        glyph: Glyphs.article,
+        onTap: () => onOpen(Routes.article(slug)),
+      ),
+    ],
   );
 }
 
-Widget tryingCard(ValueChanged<String> onOpen) => DesignCard(
-  child: CardRow(
-    title: 'Trying to conceive',
-    text: 'Logging discharge, ovulation tests, and temperature can add useful context.',
-    glyph: Glyphs.conceive,
-    tone: Tone.fertile,
-    onTap: () => onOpen(Routes.ttc),
-  ),
+Widget tryingCard(ValueChanged<String> onOpen) => RowsCard(
+  rows: [
+    CardRow(
+      title: 'Trying to conceive',
+      text: 'Logging discharge, ovulation tests, and temperature can add useful context.',
+      glyph: Glyphs.conceive,
+      tone: Tone.fertile,
+      onTap: () => onOpen(Routes.ttc),
+    ),
+  ],
 );
 
 Widget periCard(int score, ValueChanged<String> onOpen) => DesignCard(
   title: 'Your monthly symptom summary',
   glyph: Glyphs.perimenopause,
   tone: Tone.body,
+  rowsLast: true,
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -121,15 +129,17 @@ List<Widget> pregnancyCards(
   );
   if (pregnancy == null) {
     return [
-      DesignCard(
-        child: CardRow(
-          title: 'Your pregnancy',
-          text:
-              'Add or check your pregnancy date in You to see your progress. '
-              'Weeks are shown until 21 days after the due date.',
-          glyph: Glyphs.pregnancy,
-          onTap: onSettings,
-        ),
+      RowsCard(
+        rows: [
+          CardRow(
+            title: 'Your pregnancy',
+            text:
+                'Add or check your pregnancy date in You to see your progress. '
+                'Weeks are shown until 21 days after the due date.',
+            glyph: Glyphs.pregnancy,
+            onTap: onSettings,
+          ),
+        ],
       ),
       today,
       ?log,
@@ -147,11 +157,11 @@ List<Widget> pregnancyCards(
       trailing: 'Trimester ${pregnancy.trimester}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
+        spacing: Space.s12,
         children: [
           BigNumber(
             '${pregnancy.week}',
-            size: 45,
+            size: 44,
             unit:
                 'weeks, ${pregnancy.dayOfWeek} '
                 '${pregnancy.dayOfWeek == 1 ? 'day' : 'days'}',
@@ -168,22 +178,24 @@ List<Widget> pregnancyCards(
         glyph: Glyphs.calendar,
         child: BigNumber(
           formatShort(pregnancy.estimatedDueDate, locale),
-          size: 26,
+          size: 28,
           note: dueDateDistance(pregnancy),
         ),
       ),
       today,
     ),
     const SectionTitle('Read more'),
-    DesignCard(
-      child: CardRow(
-        title: 'What to expect at ${pregnancy.week} weeks',
-        text:
-            pregnancyWeeks.elementAtOrNull(pregnancy.week) ??
-            'Growing steadily, one quiet day at a time.',
-        glyph: Glyphs.article,
-        onTap: () => onOpen(Routes.pregnancy),
-      ),
+    RowsCard(
+      rows: [
+        CardRow(
+          title: 'What to expect at ${pregnancy.week} weeks',
+          text:
+              pregnancyWeeks.elementAtOrNull(pregnancy.week) ??
+              'Growing steadily, one quiet day at a time.',
+          glyph: Glyphs.article,
+          onTap: () => onOpen(Routes.pregnancy),
+        ),
+      ],
     ),
   ];
 }
@@ -212,19 +224,19 @@ class WeekBar extends StatelessWidget {
         child: Row(
           children: [
             for (var i = 0; i < 40; i++) ...[
-              if (i == 14 || i == 28) const SizedBox(width: 7),
+              if (i == 14 || i == 28) const SizedBox(width: Space.s8),
               Expanded(
                 child: Center(
                   child: Container(
                     height: i == week ? 32 : 22,
-                    margin: const EdgeInsets.symmetric(horizontal: 1.25),
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
                     decoration: BoxDecoration(
                       color: i == week
                           ? p.ink
                           : i < week
                           ? p.soft
                           : p.idle,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(Corner.round),
                     ),
                   ),
                 ),
@@ -238,13 +250,15 @@ class WeekBar extends StatelessWidget {
 }
 
 /// The row that opens Log at the safety questions.
-Widget safetyRow(VoidCallback onTap) => DesignCard(
-  child: CardRow(
-    title: 'Feeling unwell or unsafe?',
-    text: 'Check for signs that need care',
-    glyph: Glyphs.info,
-    onTap: onTap,
-  ),
+Widget safetyRow(VoidCallback onTap) => RowsCard(
+  rows: [
+    CardRow(
+      title: 'Feeling unwell or unsafe?',
+      text: 'Check for signs that need care',
+      glyph: Glyphs.info,
+      onTap: onTap,
+    ),
+  ],
 );
 
 /// Plain cards only: no ring, petals, countdown, dates or estimates.
@@ -261,22 +275,20 @@ List<Widget> pregnancyEndedCards(
     ),
   ),
   safetyRow(onSafetyCheck),
-  DesignCard(
-    child: Column(
-      children: [
-        CardRow(
-          title: 'Write something down',
-          text: 'Only if it helps you',
-          glyph: Glyphs.edit,
-          onTap: onLog,
-        ),
-        CardRow(
-          title: 'Predictions',
-          text: 'Turn them on in You when you want to',
-          glyph: Glyphs.settings,
-          onTap: onSettings,
-        ),
-      ],
-    ),
+  RowsCard(
+    rows: [
+      CardRow(
+        title: 'Write something down',
+        text: 'Only if it helps you',
+        glyph: Glyphs.edit,
+        onTap: onLog,
+      ),
+      CardRow(
+        title: 'Predictions',
+        text: 'Turn them on in You when you want to',
+        glyph: Glyphs.settings,
+        onTap: onSettings,
+      ),
+    ],
   ),
 ];

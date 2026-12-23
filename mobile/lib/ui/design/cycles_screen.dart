@@ -15,6 +15,7 @@ import '../../domain/taxonomy.dart';
 import '../components/safety_banner.dart';
 import 'card.dart';
 import 'glyphs.dart';
+import 'info.dart';
 import 'motion.dart';
 import 'history_row.dart';
 import 'petal.dart';
@@ -52,11 +53,22 @@ class CyclesScreen extends StatelessWidget {
 
   static const _window = 6;
 
+  static const _counted = Info(
+    'How this is counted',
+    'Cycle statistics use completed cycles. Symptom-phase comparisons use only '
+        'check-ins explicitly marked complete. Missing days are never filled in '
+        'or treated as symptom-free. Associations describe your logs; they do '
+        'not establish a cause or diagnose a condition. Bring the original '
+        'dates and details, not only this summary, to a healthcare '
+        'appointment.',
+  );
+
   @override
   Widget build(BuildContext context) {
     final cycles = model.cycles.reversed.take(_window).toList();
     return DesignPage(
       scroll: scroll,
+      smallTitle: 'Cycles',
       children: [
         PageHeader(
           above: switch (cycles.length) {
@@ -66,6 +78,9 @@ class CyclesScreen extends StatelessWidget {
             final count => 'Last $count cycles',
           },
           title: 'Cycles',
+          trailing: model.plain
+              ? null
+              : const InfoButton(_counted, round: true),
         ),
         ?_safetyNotice(context),
         if (model.plain) ...[
@@ -98,6 +113,8 @@ class CyclesScreen extends StatelessWidget {
         ],
         DesignCard(
           title: 'More',
+          rowsFirst: true,
+          rowsLast: true,
           child: Column(
             children: [
               // All but the last are about averages and patterns.
@@ -135,21 +152,6 @@ class CyclesScreen extends StatelessWidget {
             ],
           ),
         ),
-        if (!model.plain)
-          const DesignCard(
-            padding: EdgeInsets.fromLTRB(14, 2, 14, 4),
-            child: TextRow(
-              title: 'How this is counted',
-              text:
-                  'Cycle statistics use completed cycles. Symptom-phase '
-                  'comparisons use only check-ins explicitly marked complete. '
-                  'Missing days are never filled in or treated as '
-                  'symptom-free. Associations describe your logs; they do not '
-                  'establish a cause or diagnose a condition. Bring the '
-                  'original dates and details, not only this summary, to a '
-                  'healthcare appointment.',
-            ),
-          ),
       ],
     );
   }
@@ -186,6 +188,8 @@ class CyclesScreen extends StatelessWidget {
     }
     return DesignCard(
       title: 'What repeats',
+      rowsFirst: patterns.isNotEmpty,
+      rowsLast: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -211,6 +215,7 @@ class CyclesScreen extends StatelessWidget {
                   : onPattern!(pattern),
             ),
           ],
+          if (patterns.isEmpty) const SizedBox(height: Space.s12),
           const _Line(),
           _row('All patterns', Glyphs.cycles, Routes.repeats),
         ],
@@ -250,18 +255,19 @@ class _LengthCard extends StatelessWidget {
       title: 'Cycle length',
       glyph: Glyphs.flow,
       tone: Tone.period,
+      rowsLast: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BigNumber(
             '${statistics.averageDays!.round()}',
-            size: 38,
+            size: 34,
             unit: cycles.length == 1 ? 'days' : 'days on average',
             note: short == long
                 ? 'Every one $short days'
                 : 'From $short to $long days',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Space.s12),
           GrowOnce(
             id: 'cycles',
             builder: (context, grown) => Row(
@@ -275,12 +281,12 @@ class _LengthCard extends StatelessWidget {
                           '${cycle.length} days',
                       excludeSemantics: true,
                       child: Column(
-                        spacing: 5,
+                        spacing: Space.s4,
                         children: [
                           FittedBox(
                             child: Text(
                               '${cycle.length}',
-                              style: TypeScale.number(16),
+                              style: TypeScale.number(17),
                             ),
                           ),
                           SizedBox(
@@ -292,7 +298,9 @@ class _LengthCard extends StatelessWidget {
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
                                   color: p.period.fill,
-                                  borderRadius: BorderRadius.circular(11),
+                                  borderRadius: BorderRadius.circular(
+                                    Corner.round,
+                                  ),
                                 ),
                               ),
                             ),
@@ -311,7 +319,7 @@ class _LengthCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.s12),
           const RowLine(),
           CardRow(
             title: 'More about cycle length',
@@ -342,7 +350,7 @@ class _BleedingCard extends StatelessWidget {
           ? const Text('No bleeding logged.')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 13,
+              spacing: Space.s12,
               children: [
                 for (final episode in episodes)
                   HistoryRow(
@@ -409,7 +417,7 @@ class _HistoryCard extends StatelessWidget {
       title: 'History',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 13,
+        spacing: Space.s12,
         children: [
           for (final row in rows)
             HistoryRow(

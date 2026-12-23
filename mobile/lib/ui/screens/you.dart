@@ -236,14 +236,14 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
       title: 'What are you tracking?',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           if (TypeScale.isLarge(context))
             for (final index in [0, 1, 2, 3]) choice(index)
           else
             for (final index in [0, 2])
               Row(
-                spacing: 8,
+                spacing: Space.s8,
                 children: [
                   Expanded(child: choice(index)),
                   Expanded(child: choice(index + 1)),

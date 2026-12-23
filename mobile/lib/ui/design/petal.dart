@@ -187,17 +187,17 @@ class DayCapsule extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Padding(
                 // Keeps large digits off the edge.
-                padding: const EdgeInsets.symmetric(horizontal: 5),
+                padding: const EdgeInsets.symmetric(horizontal: Space.s4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: 3,
+                  spacing: Space.s4,
                   children: [
                     Text(
                       label!,
                       // The petal cannot grow, so all days stop at one size.
                       textScaler: MediaQuery.textScalerOf(context)
                           .clamp(maxScaleFactor: 1.3),
-                      style: TypeScale.number(19).copyWith(color: ink),
+                      style: TypeScale.number(20).copyWith(color: ink),
                     ),
                     if (height > width)
                       Container(
@@ -271,8 +271,8 @@ class FillPetal extends StatelessWidget {
           color: onTint ? colors.tint : p.inset,
           child: TweenAnimationBuilder(
             tween: Tween(end: level),
-            duration: Motion.of(context, Motion.level),
-            curve: Motion.overshoot,
+            duration: Motion.time(context, Motion.standard),
+            curve: Motion.quick.curve,
             builder: (_, value, icon) => Stack(
               alignment: Alignment.center,
               children: [
@@ -380,7 +380,7 @@ class StrengthPetal extends StatelessWidget {
           tinted: strength != Strength.off,
           dot: strength == Strength.unrated,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: Space.s8),
         // Two words go on two lines, so they need not shrink.
         _Fit(
           Text(
@@ -393,8 +393,7 @@ class StrengthPetal extends StatelessWidget {
         _Fit(
           Text(
             strength.word,
-            style: TypeScale.caption.copyWith(
-              fontWeight: FontWeight.w600,
+            style: TypeScale.label.copyWith(
               color: Palette.of(context).body.text,
             ),
           ),
@@ -434,7 +433,7 @@ class AmountPetal extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.all(5.5),
+          padding: const EdgeInsets.all(Space.s4),
           child: FillPetal(
             level: level,
             tone: tone,
@@ -476,7 +475,7 @@ class FaceChoice extends StatelessWidget {
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 5,
+        spacing: Space.s4,
         children: [
           Bounce(
             on: selected,
@@ -520,7 +519,7 @@ class _Fit extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 3),
+    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
     child: FittedBox(fit: BoxFit.scaleDown, child: child),
   );
 }
@@ -549,7 +548,7 @@ class ChoiceGrid extends StatelessWidget {
       );
       final width = constraints.maxWidth / count;
       return Wrap(
-        runSpacing: 12,
+        runSpacing: Space.s12,
         children: [
           for (final child in children)
             SizedBox(

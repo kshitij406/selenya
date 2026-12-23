@@ -11,6 +11,7 @@ import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
+import '../design/tokens.dart';
 import 'page_actions.dart';
 import 'settings_actions.dart';
 
@@ -88,8 +89,8 @@ class _PregnancyDatesScreenState extends ConsumerState<PregnancyDatesScreen>
           DesignCard(
             title: 'Dating source',
             child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Space.s8,
+              runSpacing: Space.s8,
               children: [
                 for (final item in datingSources)
                   ChoicePill(

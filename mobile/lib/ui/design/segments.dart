@@ -42,10 +42,10 @@ class Segments<T> extends StatelessWidget {
       explicitChildNodes: true,
       label: label,
       child: Container(
-        padding: EdgeInsets.all(onCard ? 4 : 3),
+        padding: const EdgeInsets.all(Space.s4),
         decoration: BoxDecoration(
           color: onCard ? p.inset : p.card,
-          borderRadius: BorderRadius.circular(onCard ? 27 : 23),
+          borderRadius: BorderRadius.circular(Corner.round),
         ),
         child: large
             ? Column(
@@ -67,7 +67,7 @@ class Segments<T> extends StatelessWidget {
     final on = value == selected;
     return Tappable(
       selected: on,
-      focusRadius: 20,
+      focusRadius: Corner.round,
       onTap: onSelect == null
           ? null
           : () {
@@ -76,19 +76,20 @@ class Segments<T> extends StatelessWidget {
             },
       child: Container(
         width: double.infinity,
-        constraints: BoxConstraints(minHeight: onCard ? 46 : 40),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        constraints: BoxConstraints(minHeight: Space.smallButton),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s8,
+          vertical: Space.s8,
+        ),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: on ? p.ink : null,
-          borderRadius: BorderRadius.circular(onCard ? 23 : 20),
+          borderRadius: BorderRadius.circular(Corner.round),
         ),
         child: Text(
           words,
           textAlign: TextAlign.center,
-          style: TypeScale.small.copyWith(
-            fontSize: onCard ? 16 : 15,
-            fontWeight: FontWeight.w600,
+          style: TypeScale.smallStrong.copyWith(
             color: on
                 ? p.card
                 : onSelect == null

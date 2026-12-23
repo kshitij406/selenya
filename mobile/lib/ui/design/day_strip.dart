@@ -19,7 +19,7 @@ class DayStrip extends StatelessWidget {
     final narrow = perRow > 20;
     return ExcludeSemantics(
       child: Column(
-        spacing: narrow ? 5 : 8,
+        spacing: narrow ? Space.s4 : Space.s8,
         children: [
           for (var start = 0; start < days.length; start += perRow)
             Row(
@@ -31,13 +31,11 @@ class DayStrip extends StatelessWidget {
                         : Container(
                             height: narrow ? 14 : 34,
                             margin: EdgeInsets.symmetric(
-                              horizontal: narrow ? 1.5 : 4,
+                              horizontal: narrow ? 1.5 : 3,
                             ),
                             decoration: BoxDecoration(
                               color: days[i] ? fill : p.idle,
-                              borderRadius: BorderRadius.circular(
-                                narrow ? 4 : 8,
-                              ),
+                              borderRadius: BorderRadius.circular(Corner.round),
                             ),
                           ),
                   ),
@@ -72,11 +70,11 @@ class StepPetals extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: of > 8 ? 4 : 7,
+          spacing: of > Space.s8 ? Space.s4 : Space.s8,
           children: [
             for (var i = 1; i <= of; i++)
               AnimatedContainer(
-                duration: Motion.of(context, Motion.level),
+                duration: Motion.time(context, Motion.standard),
                 curve: Motion.easeOut,
                 width: width,
                 height: i == step ? 34 : 26,
@@ -106,11 +104,11 @@ class CodePetals extends StatelessWidget {
       liveRegion: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 14,
+        spacing: Space.s12,
         children: [
           for (var i = 0; i < of; i++)
             AnimatedContainer(
-              duration: Motion.of(context, Motion.press),
+              duration: Motion.time(context, Motion.quick),
               width: 20,
               height: 46,
               decoration: BoxDecoration(
@@ -119,7 +117,7 @@ class CodePetals extends StatelessWidget {
                   color: i < filled ? p.ink : p.idle,
                   width: 2.5,
                 ),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(Corner.round),
               ),
             ),
         ],

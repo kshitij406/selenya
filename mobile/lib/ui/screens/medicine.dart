@@ -108,7 +108,7 @@ class ContraceptionScreen extends ConsumerWidget {
           DesignCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 const Text('No current method or medicine recorded.'),
                 if (!readOnly)
@@ -145,7 +145,7 @@ class ContraceptionScreen extends ConsumerWidget {
             title: 'Which method do you use?',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 Text(
                   'Estimates are paused, because some methods change periods '
@@ -168,7 +168,7 @@ class ContraceptionScreen extends ConsumerWidget {
             title: 'Which method do you use?',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 Text(notGiven.message),
                 if (!readOnly)
@@ -211,7 +211,7 @@ class ContraceptionScreen extends ConsumerWidget {
           RowsCard(rows: [for (final entry in before) _EntryRow(entry)]),
         ],
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.zero,
           child: Text(
             'Stored on this phone and encrypted, like the rest of your data. '
             'Reports use this history to read bleeding patterns by time '
@@ -290,14 +290,14 @@ class _CurrentCard extends StatelessWidget {
     return DesignCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           if (large) ...[
             Align(alignment: Alignment.centerLeft, child: icon),
             name,
           ] else
             Row(
-              spacing: 14,
+              spacing: Space.s12,
               children: [
                 icon,
                 Expanded(child: name),
@@ -580,7 +580,7 @@ class _AddPageState extends ConsumerState<_AddPage> {
         DesignCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               LabelField(
                 label: 'Product name (optional)',
@@ -611,7 +611,7 @@ class _AddPageState extends ConsumerState<_AddPage> {
             liveRegion: true,
             child: DesignCard(
               child: Row(
-                spacing: 12,
+                spacing: Space.s12,
                 children: [
                   GlyphIcon(Glyphs.warning, color: p.ink),
                   Expanded(child: Text(error)),

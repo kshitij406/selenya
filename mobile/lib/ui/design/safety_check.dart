@@ -7,6 +7,7 @@ import '../../domain/daily_log.dart';
 import '../../domain/engine/safety.dart';
 import 'buttons.dart';
 import 'card.dart';
+import 'chip_flow.dart';
 import 'glyphs.dart';
 import 'tappable.dart';
 import 'tokens.dart';
@@ -104,7 +105,8 @@ class SafetyCheck extends StatelessWidget {
       onTap: () => onAnswer(question.$1),
     );
     return DesignCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      rowsFirst: true,
+      rowsLast: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -112,11 +114,11 @@ class SafetyCheck extends StatelessWidget {
             onTap: () => onOpen(!open),
             scale: 1,
             expanded: open,
-            focusRadius: 16,
+            focusRadius: Corner.control,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: const EdgeInsets.symmetric(vertical: Space.row),
               child: Row(
-                spacing: 10,
+                spacing: Space.s8,
                 children: [
                   GlyphIcon(Glyphs.info, color: p.ink),
                   Expanded(
@@ -147,10 +149,10 @@ class SafetyCheck extends StatelessWidget {
             AbsorbPointer(
               absorbing: locked,
               child: Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 10),
+                padding: const EdgeInsets.only(top: Space.s4, bottom: Space.s8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
+                  spacing: Space.s8,
                   children: [
                     Semantics(
                       header: true,
@@ -164,11 +166,9 @@ class SafetyCheck extends StatelessWidget {
                       style: small,
                     ),
                     // On a line of its own and first, so it is easy to find.
-                    question(selfHarmQuestion),
+                    ChipFlow(children: [question(selfHarmQuestion)]),
                     Divider(height: 1, thickness: 1, color: p.line),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
+                    ChipFlow(
                       children: [
                         for (final item in [
                           ...safetyQuestions,

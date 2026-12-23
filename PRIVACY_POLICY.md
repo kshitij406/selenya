@@ -5,7 +5,7 @@
 Selenya is a local-first menstrual and reproductive health tracker. This policy
 says what data the app handles and where it goes. If anything here does not match
 what the app does, please open an issue at
-[github.com/kshitij406/selenya](https://github.com/kshitij406/selenya).
+[github.com/team-blackreef/selenya](https://github.com/team-blackreef/selenya).
 
 ## The short version
 
@@ -102,7 +102,7 @@ least 13.
 ## Open source
 
 The code is public at
-[github.com/kshitij406/selenya](https://github.com/kshitij406/selenya) under
+[github.com/team-blackreef/selenya](https://github.com/team-blackreef/selenya) under
 AGPL-3.0. Selenya is a fork of
 [Lunara](https://github.com/Blueturboguy07/lunara).
 
@@ -110,5 +110,5 @@ AGPL-3.0. Selenya is a fork of
 
 If this policy changes, so does the date at the top. Earlier versions are in the
 repository's history. Questions:
-[open an issue](https://github.com/kshitij406/selenya/issues), or use the email
+[open an issue](https://github.com/team-blackreef/selenya/issues), or use the email
 link under "About & contact" in Settings.

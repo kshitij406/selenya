@@ -15,6 +15,7 @@ import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
 import 'glyphs.dart';
+import 'rows.dart';
 import 'motion.dart';
 import 'safety_check.dart';
 import 'summary_model.dart';
@@ -85,7 +86,7 @@ class _SummaryScreenState extends State<SummaryScreen>
   /// At its end except while the page takes over from the opening.
   late final _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 780),
+    duration: Motion.entry,
     value: widget.enters ? 0 : 1,
   );
   late final _travel = CurvedAnimation(
@@ -138,6 +139,7 @@ class _SummaryScreenState extends State<SummaryScreen>
   @override
   Widget build(BuildContext context) => DesignPage(
     scroll: widget.scroll,
+    smallTitle: 'Summary',
     children: Arrive.each(_entrance, [
       PageHeader(
         above: DateFormat.MMMMEEEEd(_locale).format(dateOf(_model.today)),
@@ -173,7 +175,7 @@ class _SummaryScreenState extends State<SummaryScreen>
           ..._cycleCards(),
         libraryCard(widget.onOpen),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
           child: Text(
             disclaimerText,
             textAlign: TextAlign.center,
@@ -238,7 +240,7 @@ class _SummaryScreenState extends State<SummaryScreen>
                   setState(() => _day = daysBetween(_model.cycleStart!, date)),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.s8),
           CycleRing(
             days: _model.days,
             slots: _model.slots,
@@ -253,7 +255,7 @@ class _SummaryScreenState extends State<SummaryScreen>
             entrance: entrance == null ? null : _travel,
             settles: widget.settles,
           ),
-          if (!_readOnly) const SizedBox(height: 14),
+          if (!_readOnly) const SizedBox(height: Space.s12),
           if (!_readOnly)
             Arrive(
               entrance: entrance,
@@ -315,7 +317,7 @@ class _SummaryScreenState extends State<SummaryScreen>
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         notice,
         PillButton(
@@ -332,7 +334,7 @@ class _SummaryScreenState extends State<SummaryScreen>
     glyph: Glyphs.contraception,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: Space.s12,
       children: [
         const Text(
           'Selenya hides fertile days until it knows. Some methods also change '
@@ -391,7 +393,7 @@ class _SummaryScreenState extends State<SummaryScreen>
       child: BigNumber(
         value,
         unit: unit,
-        size: window != null && unit == null ? 22 : 30,
+        size: window != null && unit == null ? 22 : 28,
         note: window != null
             ? (range == null
                   ? 'Estimate only'
@@ -440,16 +442,18 @@ class _SummaryScreenState extends State<SummaryScreen>
     final reason = _model.model.paused
         ? null
         : _model.model.context.reasons.firstOrNull;
-    return DesignCard(
-      child: CardRow(
-        title: window == null
-            ? 'No period estimate'
-            : 'Period estimate $period',
-        text: [_model.model.predictionBasis, ?reason?.message].join('. '),
-        glyph: Glyphs.info,
-        onTap: () =>
-            widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleLength),
-      ),
+    return RowsCard(
+      rows: [
+        CardRow(
+          title: window == null
+              ? 'No period estimate'
+              : 'Period estimate $period',
+          text: [_model.model.predictionBasis, ?reason?.message].join('. '),
+          glyph: Glyphs.info,
+          onTap: () =>
+              widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleLength),
+        ),
+      ],
     );
   }
 }
@@ -474,17 +478,14 @@ class _HighlightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            highlight.pattern.title,
-            style: TypeScale.body.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 2),
+          Text(highlight.pattern.title, style: TypeScale.heading),
+          const SizedBox(height: Space.titleText),
           Text(
             '${evidence.occurrences} complete check-ins in '
             '${evidence.cyclesObserved} cycles. Association only.',
             style: TypeScale.small.copyWith(color: p.soft),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Space.s12),
           ExcludeSemantics(
             child: SizedBox(
               height: 46,
@@ -501,7 +502,7 @@ class _HighlightCard extends StatelessWidget {
                             height: 7 + 37.5 * count / peak,
                             decoration: BoxDecoration(
                               color: count == 0 ? p.idle : p.tone(tone).fill,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(Corner.round),
                             ),
                           ),
                         ),
@@ -511,7 +512,7 @@ class _HighlightCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Space.s8),
           ExcludeSemantics(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -16,6 +16,7 @@ class BleedingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Bleeding',
+    counted: (data) => data.report.bleedingTrend.methodology,
     content: (context, data) {
       final trend = data.report.bleedingTrend;
       final average = data.report.averageBleedingDays;
@@ -29,7 +30,7 @@ class BleedingScreen extends StatelessWidget {
           trailing: counted(trend.sampleSize, 'logged episode'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               BigNumber(
                 NumberFormat('0.#', locale).format(average),
@@ -56,7 +57,6 @@ class BleedingScreen extends StatelessWidget {
           ),
         ),
         _episodes(context, data, trend.episodes),
-        CountedNote(trend.methodology),
       ];
     },
     plain: (context, data) => data.report.bleedingTrend.episodes.isEmpty

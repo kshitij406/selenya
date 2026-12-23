@@ -150,7 +150,7 @@ class _OpeningState extends State<Opening> with TickerProviderStateMixin {
                             onSelected: (_) {},
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: Space.s8),
                         LayoutBuilder(
                           builder: (context, constraints) => RepaintBoundary(
                             child: CustomPaint(

@@ -53,7 +53,7 @@ class _SamplePartsState extends State<SampleParts> {
       DesignCard(
         title: 'Petal chart',
         child: Column(
-          spacing: 12,
+          spacing: Space.s12,
           children: [
             PetalChart(
               tone: Tone.period,
@@ -76,7 +76,7 @@ class _SamplePartsState extends State<SampleParts> {
       DesignCard(
         title: 'Choices',
         child: Row(
-          spacing: 8,
+          spacing: Space.s8,
           children: [
             for (final (label, glyph) in const [
               ('My cycle', Glyphs.flow),
@@ -147,7 +147,7 @@ class _SamplePartsState extends State<SampleParts> {
         title: 'Form',
         rows: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: Space.s12),
             child: LabelField(
               label: 'Name',
               controller: _name,
@@ -204,7 +204,7 @@ class _SamplePartsState extends State<SampleParts> {
       const DesignCard(
         title: 'Steps',
         child: Column(
-          spacing: 14,
+          spacing: Space.s12,
           children: [
             StepPetals(step: 3, of: 5),
             StepPetals(step: 7, of: 20),

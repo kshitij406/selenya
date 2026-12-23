@@ -13,6 +13,7 @@ import '../../domain/engine/patterns.dart';
 import '../../domain/taxonomy.dart';
 import '../design/loading.dart';
 import '../design/card.dart';
+import '../design/info.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
 import '../design/summary_model.dart';
@@ -48,7 +49,11 @@ class DetailPage extends ConsumerWidget {
     required this.title,
     required this.content,
     this.plain,
+    this.counted,
   });
+
+  /// How the numbers are counted, behind an info button.
+  final String Function(CycleDetails data)? counted;
   final String title;
   final List<Widget> Function(BuildContext context, CycleDetails data) content;
   final List<Widget> Function(BuildContext context, CycleDetails data)? plain;
@@ -63,6 +68,12 @@ class DetailPage extends ConsumerWidget {
     return SubScreen(
       title: title,
       plain: ended,
+      trailing: ended || counted == null
+          ? null
+          : InfoButton(
+              Info('How this is counted', counted!(data)),
+              round: true,
+            ),
       children: !ended
           ? content(context, data)
           : plain?.call(context, data) ??
@@ -76,18 +87,6 @@ class DetailPage extends ConsumerWidget {
                 ],
     );
   }
-}
-
-/// The closing card of a page.
-class CountedNote extends StatelessWidget {
-  const CountedNote(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => DesignCard(
-    padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-    child: TextRow(title: 'How this is counted', text: text),
-  );
 }
 
 /// A name, an amount in words and a flat petal as long as its share.
@@ -114,14 +113,14 @@ class AmountRow extends StatelessWidget {
     final soft = TypeScale.small.copyWith(color: p.soft);
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: Space.s12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 6,
+          spacing: Space.s8,
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 Text(title, style: TypeScale.heading),
                 Text(amount, style: soft),
@@ -134,7 +133,7 @@ class AmountRow extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 decoration: BoxDecoration(
                   color: p.inset,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(Corner.round),
                 ),
                 child: FractionallySizedBox(
                   widthFactor: share.clamp(0, 1),
@@ -142,7 +141,7 @@ class AmountRow extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: p.tone(tone).fill,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(Corner.round),
                     ),
                   ),
                 ),

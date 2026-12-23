@@ -7,6 +7,7 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
+import 'package:selenya/ui/design/info.dart';
 import 'package:selenya/ui/design/petal_chart.dart';
 import 'package:selenya/ui/design/segments.dart';
 import 'package:selenya/ui/design/summary_model.dart';
@@ -57,7 +58,7 @@ void main() {
     expect(find.byType(PetalChart), findsNothing);
     expect(find.byType(Segments<int>), findsNothing);
     expect(find.text('Logged'), findsNothing);
-    expect(find.text('How this is counted'), findsNothing);
+    expect(find.byType(InfoButton), findsNothing);
   });
 
   testApp('a gap of more than 90 days is not a cycle', (app) async {
@@ -137,7 +138,9 @@ void main() {
     expect(find.text('Shortest 22, longest 32'), findsOneWidget);
     expect(find.text('average of the last 12 logged periods'), findsOneWidget);
     expect(find.textContaining('getting longer, by about'), findsOneWidget);
+    await app.tap(find.bySemanticsLabel('How this is counted'));
     expect(find.textContaining('Completed cycles logged: 12.'), findsOneWidget);
+    await app.tap(find.text('Close'));
     expect(await app.tester.runAsync(app.store.settings), before);
   });
 

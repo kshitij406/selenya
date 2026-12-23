@@ -16,9 +16,9 @@ class SheetRoute<T> extends PageRoute<T> {
   @override
   bool get maintainState => true;
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 340);
+  Duration get transitionDuration => Motion.standard.settling;
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 240);
+  Duration get reverseTransitionDuration => Motion.standard.duration;
 
   @override
   Widget buildPage(
@@ -81,7 +81,7 @@ class SheetRoute<T> extends PageRoute<T> {
 
   TickerFuture _back(double speed) => controller!.animateWith(
     SpringSimulation(
-      Motion.snap,
+      Motion.standard.description,
       controller!.value,
       1,
       -speed,

@@ -47,8 +47,8 @@ class _AppIconScreenState extends ConsumerState<AppIconScreen>
                 onTap: icon == current ? null : () => _pick(icon),
                 leading: Image.asset(
                   'assets/app_icons/${icon.name}.png',
-                  width: 52,
-                  height: 52,
+                  width: 40,
+                  height: 40,
                   excludeFromSemantics: true,
                 ),
               ),

@@ -62,16 +62,13 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen>
       ),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          padding: const EdgeInsets.only(top: Space.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 16,
+            spacing: Space.s16,
             children: [
               for (final paragraph in article.body)
-                Text(
-                  paragraph,
-                  style: TypeScale.body.copyWith(fontSize: 18, height: 1.5),
-                ),
+                Text(paragraph, style: TypeScale.body),
               Text(
                 'Educational content only, not medical advice. '
                 'Talk to a clinician about your health.',

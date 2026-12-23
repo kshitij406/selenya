@@ -88,5 +88,5 @@ Health & Fitness
 
 ## Contact / support
 
-Link to https://github.com/kshitij406/selenya/issues (or a support email,
+Link to https://github.com/team-blackreef/selenya/issues (or a support email,
 if you'd rather not route support through GitHub).

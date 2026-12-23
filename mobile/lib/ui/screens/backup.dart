@@ -214,7 +214,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
           title: 'Save a copy',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: Space.s8,
             children: [
               PillButton(
                 'Export encrypted',

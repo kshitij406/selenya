@@ -91,7 +91,7 @@ void main() {
       Column(
         children: [
           for (var i = 0; i < 10; i++)
-            Text('$i$i$i', style: TypeScale.number(43)),
+            Text('$i$i$i', style: TypeScale.number(44)),
         ],
       ),
     );

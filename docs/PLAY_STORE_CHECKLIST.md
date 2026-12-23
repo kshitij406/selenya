@@ -15,7 +15,7 @@ developer account, so the permissions and import button were removed
    the same upload key as before. With Play App Signing, Google can reset a lost
    upload key on request. Without it, the listing can never be updated.
 2. **Host the privacy policy at a public URL.** For example
-   `https://github.com/kshitij406/selenya/blob/main/PRIVACY_POLICY.md`, or
+   `https://github.com/team-blackreef/selenya/blob/main/PRIVACY_POLICY.md`, or
    GitHub Pages. The page must show the current text before you submit.
 3. **Create a Play Console developer account** ($25, identity verification can
    take days). A personal account is why Health Connect was rejected.

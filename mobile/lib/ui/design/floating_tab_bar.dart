@@ -85,7 +85,7 @@ class FloatingTabBar extends StatelessWidget {
     final shape = BorderRadius.circular(height / 2);
 
     final bar = Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(Space.s4),
       decoration: BoxDecoration(
         color: glass ? p.glass : p.card,
         borderRadius: shape,
@@ -96,7 +96,7 @@ class FloatingTabBar extends StatelessWidget {
         children: [
           AnimatedAlign(
             alignment: AlignmentDirectional(active.index - 1, 0),
-            duration: Motion.of(context, Motion.slide),
+            duration: Motion.time(context, Motion.quick),
             curve: Motion.easeOut,
             child: FractionallySizedBox(
               widthFactor: 1 / MainTab.values.length,
@@ -127,9 +127,9 @@ class FloatingTabBar extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(Space.side, 0, Space.side, 22),
+      minimum: const EdgeInsets.fromLTRB(Space.side, 0, Space.side, Space.s24),
       child: Row(
-        spacing: 10,
+        spacing: Space.s8,
         children: [
           Expanded(
             child: CustomPaint(
@@ -213,8 +213,7 @@ class _Tab extends StatelessWidget {
       onTap: onTap,
       label: tab.label,
       selected: active,
-      scale: 0.96,
-      focusRadius: 28,
+      focusRadius: Corner.round,
       child: SizedBox.expand(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -222,7 +221,7 @@ class _Tab extends StatelessWidget {
           children: [
             GlyphIcon(tab.glyph, size: 25, color: color),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
               // All three stop growing at the same size, so they stay alike.
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.2,
@@ -230,7 +229,7 @@ class _Tab extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     tab.label,
-                    style: TypeScale.tab.copyWith(color: color),
+                    style: TypeScale.tinyStrong.copyWith(color: color),
                   ),
                 ),
               ),

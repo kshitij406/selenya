@@ -40,7 +40,7 @@ class WeekRing extends StatelessWidget {
           ),
         );
         if (below) {
-          return Column(spacing: 12, children: [ring, centre]);
+          return Column(spacing: Space.s12, children: [ring, centre]);
         }
         return Center(
           heightFactor: 1,
@@ -77,9 +77,9 @@ class WeekRingCentre extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(value, style: TypeScale.number(50, weight: FontWeight.w800)),
+      Text(value, style: TypeScale.number(44)),
       Text(unit, textAlign: TextAlign.center, style: TypeScale.heading),
-      const SizedBox(height: 5),
+      const SizedBox(height: Space.s4),
       Text(
         note,
         textAlign: TextAlign.center,

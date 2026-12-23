@@ -82,7 +82,7 @@ Future<T?> choiceDialog<T>(
     title: Text(title),
     content: Text(message),
     scrollable: true,
-    actionsOverflowButtonSpacing: 4,
+    actionsOverflowButtonSpacing: Space.s4,
     actions: [
       Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -180,7 +180,7 @@ class _PromptDialogState extends State<_PromptDialog> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
+      spacing: Space.s12,
       children: [
         if (widget.message case final message?) Text(message),
         TextField(

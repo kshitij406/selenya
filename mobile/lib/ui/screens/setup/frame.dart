@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/buttons.dart';
 import '../../design/card.dart';
+import '../../design/chip_flow.dart';
 import '../../design/day_strip.dart';
 import '../../design/fields.dart';
 import '../../design/glyphs.dart';
@@ -75,18 +76,17 @@ class SetupFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return DesignPage(
-      top: 20,
       scroll: setup.scroll,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
+        spacing: Space.s8,
         children: [
           if (error != null)
             Semantics(
               liveRegion: true,
               child: Row(
-                spacing: 8,
+                spacing: Space.s8,
                 children: [
                   GlyphIcon(Glyphs.warning, color: p.ink),
                   Expanded(child: Text(error!, style: TypeScale.small)),
@@ -97,9 +97,9 @@ class SetupFrame extends StatelessWidget {
           if (onSkip != null)
             Tappable(
               onTap: onSkip,
-              focusRadius: 100,
+              focusRadius: Corner.round,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: Space.s8),
                 child: Text(
                   skip,
                   textAlign: TextAlign.center,
@@ -182,9 +182,7 @@ class Answers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DesignCard(
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    child: ChipFlow(
       children: [
         for (final option in options)
           ChoicePill(

@@ -53,12 +53,9 @@ class LabelField extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 6,
+      spacing: Space.s8,
       children: [
-        Text(
-          label,
-          style: TypeScale.small.copyWith(fontWeight: FontWeight.w600),
-        ),
+        Text(label, style: TypeScale.smallStrong),
         TextField(
           controller: controller,
           enabled: enabled,
@@ -189,18 +186,18 @@ class LinkRow extends StatelessWidget {
         link: true,
         child: Tappable(
           onTap: onTap,
-          scale: 0.98,
-          focusRadius: 12,
+          focusRadius: Corner.control,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: Space.rowText),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: Space.row),
               child: Row(
-                spacing: 12,
+                spacing: Space.s12,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Space.titleText,
                       children: [
                         Text(title, style: TypeScale.heading),
                         if (text != null)

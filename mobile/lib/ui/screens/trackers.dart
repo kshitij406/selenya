@@ -167,7 +167,7 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.zero,
           child: Text(
             'Hiding only changes what Log shows. Your entries are never '
             'deleted, and history, reports, patterns, imports and exports '
@@ -228,19 +228,19 @@ class _OrderRow extends StatelessWidget {
     );
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+      spacing: Space.s8,
       children: [move(_up, 'up', onUp), move(Glyphs.down, 'down', onDown)],
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: Space.s8),
       child: large
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
+              spacing: Space.s8,
               children: [name, buttons],
             )
           : Row(
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 Container(
                   width: 42,

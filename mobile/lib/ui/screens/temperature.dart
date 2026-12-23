@@ -31,6 +31,9 @@ class TemperatureScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Temperature',
+    counted: (data) =>
+        'Basal body temperature (BBT). The line shows up to the last 30 '
+        'readings. $_observations',
     content: (context, data) {
       final readings = _readings(data);
       final total = data.report.fertilitySignals
@@ -53,7 +56,7 @@ class TemperatureScreen extends StatelessWidget {
             trailing: counted(total, 'reading'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
+              spacing: Space.s12,
               children: [
                 BigNumber(
                   degrees(values.last),
@@ -74,7 +77,7 @@ class TemperatureScreen extends StatelessWidget {
                   ),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
-                    spacing: 12,
+                    spacing: Space.s12,
                     children: [
                       for (final point in [readings.first, readings.last])
                         Text(
@@ -97,10 +100,6 @@ class TemperatureScreen extends StatelessWidget {
                 'pattern.',
             glyph: Glyphs.temperature,
           ),
-        const CountedNote(
-          'Basal body temperature (BBT). The line shows up to the last 30 '
-          'readings. $_observations',
-        ),
       ];
     },
     plain: (context, data) => [
@@ -125,6 +124,7 @@ class OvulationTestsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DetailPage(
     title: 'Ovulation tests',
+    counted: (data) => 'Ovulation test (OPK). $_observations',
     content: (context, data) {
       final tests = _tests(data);
       final positive = tests.where((point) => point.opk == 'positive').length;
@@ -147,7 +147,6 @@ class OvulationTestsScreen extends StatelessWidget {
           )
         else
           _results(context, data),
-        const CountedNote('Ovulation test (OPK). $_observations'),
       ];
     },
     plain: (context, data) => [_results(context, data)],

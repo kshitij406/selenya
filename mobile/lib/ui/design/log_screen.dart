@@ -21,6 +21,7 @@ import '../../domain/log_draft.dart';
 import '../../domain/taxonomy.dart';
 import 'buttons.dart';
 import 'card.dart';
+import 'chip_flow.dart';
 import '../components/dialogs.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
@@ -360,7 +361,7 @@ class _LogScreenState extends State<LogScreen> {
                 hintText: 'Search symptoms, tests, activity…',
                 fillColor: Palette.of(context).card,
                 prefixIcon: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: EdgeInsets.symmetric(horizontal: Space.s12),
                   child: Align(
                     widthFactor: 1,
                     child: GlyphIcon(Glyphs.search, size: 20),
@@ -408,7 +409,7 @@ class _LogScreenState extends State<LogScreen> {
           child: Text(
             title,
             textAlign: TextAlign.center,
-            style: TypeScale.heading.copyWith(fontWeight: FontWeight.w700),
+            style: TypeScale.heading,
           ),
         ),
         Text(
@@ -589,7 +590,7 @@ class _LogScreenState extends State<LogScreen> {
       trailing: _plain ? null : 'Tap again for stronger',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: Space.s12,
         children: [
           if (_plain) ...[
             _Choices([
@@ -620,8 +621,8 @@ class _LogScreenState extends State<LogScreen> {
             ),
           Wrap(
             alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
+            spacing: Space.s8,
+            runSpacing: Space.s4,
             children: [
               if (!searching)
                 _more(
@@ -681,7 +682,7 @@ class _LogScreenState extends State<LogScreen> {
     List<Widget> Function(String name) choices,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 10,
+    spacing: Space.s8,
     children: [
       _Subtitle(title, note: 'Optional detail'),
       for (final name in names)
@@ -691,7 +692,7 @@ class _LogScreenState extends State<LogScreen> {
           label: '$name: ${title.toLowerCase()}',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+            spacing: Space.s8,
             children: [
               ExcludeSemantics(child: Text(name, style: TypeScale.label)),
               _Choices(choices(name)),
@@ -721,7 +722,7 @@ class _LogScreenState extends State<LogScreen> {
       tone: Tone.mood,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: Space.s12,
         children: [
           if (_plain)
             _Choices([
@@ -783,7 +784,7 @@ class _LogScreenState extends State<LogScreen> {
     tone: tone,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: Space.s12,
       children: [
         if (text != null)
           Text(
@@ -911,7 +912,7 @@ class _LogScreenState extends State<LogScreen> {
       tone: Tone.fertile,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
+        spacing: Space.s16,
         children: parts,
       ),
     );
@@ -920,7 +921,7 @@ class _LogScreenState extends State<LogScreen> {
   Widget _single(String title, String field, List<TaxonomyOption> options) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
+        spacing: Space.s8,
         children: [
           _Subtitle(title, note: _imported(field)),
           _Choices([
@@ -969,14 +970,14 @@ class _LogScreenState extends State<LogScreen> {
       glyph: Glyphs.weight,
       child: LayoutBuilder(
         builder: (context, constraints) => Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: Space.s12,
+          runSpacing: Space.s12,
           children: [
             for (final field in fields)
               SizedBox(
                 width: TypeScale.isLarge(context)
                     ? constraints.maxWidth
-                    : (constraints.maxWidth - 12) / 2,
+                    : (constraints.maxWidth - Space.s12) / 2,
                 child: field,
               ),
           ],
@@ -1037,8 +1038,7 @@ class _Choices extends StatelessWidget {
   const _Choices(this.children);
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) =>
-      Wrap(spacing: 8, runSpacing: 4, children: children);
+  Widget build(BuildContext context) => ChipFlow(children: children);
 }
 
 class _Subtitle extends StatelessWidget {
@@ -1047,10 +1047,10 @@ class _Subtitle extends StatelessWidget {
   final String? note;
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 8,
+    spacing: Space.s8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(text, style: TypeScale.small.copyWith(fontWeight: FontWeight.w600)),
+      Text(text, style: TypeScale.smallStrong),
       if (note != null)
         Text(
           note!,
@@ -1085,7 +1085,7 @@ class _NumberField extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 6,
+      spacing: Space.s8,
       children: [
         _Subtitle(label, note: note),
         TextFormField(
@@ -1168,7 +1168,7 @@ class ReadOnlyLogScreen extends StatelessWidget {
           DesignCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
+              spacing: Space.s12,
               children: [
                 if (rows.isEmpty) const Text('Nothing logged for this day.'),
                 for (final (name, value) in rows)

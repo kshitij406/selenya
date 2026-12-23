@@ -25,7 +25,7 @@ class _BounceState extends State<Bounce> with SingleTickerProviderStateMixin {
     // A push outwards or inwards that the spring takes back.
     _scale.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 520, damping: 26),
+        Motion.quick.description,
         _scale.value,
         1,
         widget.on ? 5 : -2.5,
@@ -59,7 +59,7 @@ class _FadeOnChangeState extends State<FadeOnChange>
     with SingleTickerProviderStateMixin {
   late final _fade = AnimationController(
     vsync: this,
-    duration: Motion.press,
+    duration: Motion.fade,
     // A fade stays with reduced motion.
     animationBehavior: AnimationBehavior.preserve,
     value: 1,
@@ -162,7 +162,7 @@ class _FillFromBottomState extends State<FillFromBottom>
     if (old.filled == widget.filled || Motion.reduced(context)) return;
     final level = _level ??= AnimationController(
       vsync: this,
-      duration: Motion.level,
+      duration: Motion.standard.settling,
       value: old.filled ? 1 : 0,
     )..addStatusListener((_) => setState(() {}));
     widget.filled ? level.forward() : level.reverse();
@@ -185,7 +185,7 @@ class _FillFromBottomState extends State<FillFromBottom>
       children: [
         ExcludeSemantics(child: widget.builder(context, filled: false)),
         ClipRect(
-          clipper: _Bottom(level.drive(CurveTween(curve: Motion.rise))),
+          clipper: _Bottom(level.drive(CurveTween(curve: Motion.easeOut))),
           child: widget.builder(context, filled: true),
         ),
       ],
@@ -219,7 +219,7 @@ class CrossFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: Motion.press,
+    duration: Motion.fade,
     // Screen readers get only the new words.
     transitionBuilder: (child, animation) => ExcludeSemantics(
       excluding: animation.status == AnimationStatus.reverse,

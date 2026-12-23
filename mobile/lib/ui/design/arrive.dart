@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-/// Rises 22 px into place and fades in, after the opening. The parts of a page
-/// follow each other, 45 ms apart.
+/// Rises into place and fades in. The parts of a page follow each other, and
+/// all are there after [Motion.entry].
 class Arrive extends StatelessWidget {
   const Arrive({
     super.key,
@@ -12,27 +12,22 @@ class Arrive extends StatelessWidget {
     required this.child,
   });
 
-  /// Runs for [_length]. Null leaves [child] as it is.
+  /// Runs for [Motion.entry]. Null leaves [child] as it is.
   final Animation<double>? entrance;
   final int index;
   final Widget child;
 
-  static const _length = 780.0;
-
-  static Animatable<double> _part(int index, double length, Curve curve) {
+  static Animatable<double> _part(int index, Curve curve) {
+    final whole = Motion.entry.inMilliseconds;
     // What is further down is not on screen yet, so it need not wait.
-    final start = index.clamp(0, 8) * 45.0;
+    final start = index.clamp(0, 4) * Motion.apart.inMilliseconds;
+    final length = whole - 4 * Motion.apart.inMilliseconds;
     return CurveTween(
-      curve: Interval(
-        start / _length,
-        (start + length) / _length,
-        curve: curve,
-      ),
+      curve: Interval(start / whole, (start + length) / whole, curve: curve),
     );
   }
 
-  static Animatable<double> fade(int index) =>
-      _part(index, 280, Curves.easeOut);
+  static Animatable<double> fade(int index) => _part(index, Curves.easeOut);
 
   /// Wraps each part of a page, except those from [itself].
   static List<Widget> each(Animation<double> entrance, List<Widget> children) =>
@@ -57,7 +52,7 @@ class Arrive extends StatelessWidget {
         builder: (context, child) => Transform.translate(
           offset: Offset(
             0,
-            22 * (1 - _part(index, 420, Motion.easeOut).evaluate(entrance)),
+            Motion.rise * (1 - _part(index, Motion.easeOut).evaluate(entrance)),
           ),
           child: child,
         ),

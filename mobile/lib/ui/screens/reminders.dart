@@ -173,7 +173,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
           ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: Text(
             '${available ? 'No account or server is used to deliver these notifications. ' : ''}'
             'Estimates, tests, and medication logs stay informational. A notification never confirms fertility, pregnancy, contraception protection, or a diagnosis.',
@@ -214,7 +214,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
         ),
         if (plan.enabled)
           Padding(
-            padding: const EdgeInsets.only(left: 54, bottom: 10),
+            padding: const EdgeInsets.only(bottom: Space.s8),
             child: MergeSemantics(
               child: Semantics(
                 label: '${definition.label} reminder time',
@@ -245,7 +245,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
           ),
         if (plan.enabled && arrival != null)
           Padding(
-            padding: const EdgeInsets.only(left: 54, bottom: 12),
+            padding: const EdgeInsets.only(bottom: Space.s12),
             child: Text(
               'Quiet hours move this to ${_clock(context, arrival)}. Change '
               'them below to get it at $time.',

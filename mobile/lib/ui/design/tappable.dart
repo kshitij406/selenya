@@ -10,14 +10,14 @@ class Tappable extends StatefulWidget {
     required this.onTap,
     required this.child,
     this.onDown,
-    this.scale = 0.97,
+    this.scale = Motion.pressed,
     this.label,
     this.value,
     this.selected,
     this.toggled,
     this.expanded,
     this.hint,
-    this.focusRadius = Space.cardRadius,
+    this.focusRadius = Corner.card,
   });
   final VoidCallback? onTap;
 
@@ -104,8 +104,8 @@ class _TappableState extends State<Tappable> {
                 ),
                 child: AnimatedScale(
                   scale: _down ? widget.scale : 1,
-                  duration: Motion.of(context, Motion.press),
-                  curve: Motion.easeOut,
+                  duration: Motion.time(context, Motion.press),
+                  curve: Motion.press.curve,
                   child: widget.child,
                 ),
               ),

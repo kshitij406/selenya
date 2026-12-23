@@ -342,7 +342,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final end = _scroll.position.maxScrollExtent;
     Motion.reduced(context)
         ? _scroll.jumpTo(end)
-        : _scroll.animateTo(end, duration: Motion.level, curve: Motion.easeOut);
+        : _scroll.animateTo(
+            end,
+            duration: Motion.standard.settling,
+            curve: Motion.easeOut,
+          );
   });
 
   @override
@@ -363,7 +367,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     note: 'Ask questions about cycles and health.',
     bottom: Column(
       mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         PillButton(
           'Set up the assistant',
@@ -434,7 +438,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         if (_messages.isEmpty) ...[
           const SectionTitle('What would you like to understand?'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.zero,
             child: Text(
               'Ask a general question, or share some tracker data for a more personal answer.',
               style: TypeScale.small.copyWith(color: soft),
@@ -476,7 +480,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           Semantics(
             liveRegion: true,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: EdgeInsets.zero,
               child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
             ),
           ),
@@ -514,10 +518,13 @@ class _BubbleBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s16,
+        vertical: Space.s12,
+      ),
       decoration: BoxDecoration(
         color: mine ? p.ink : p.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(Corner.card),
       ),
       child: child,
     );
@@ -533,7 +540,10 @@ class _Bubble extends StatelessWidget {
     final p = Palette.of(context);
     final mine = message.fromUser;
     return Padding(
-      padding: EdgeInsets.only(left: mine ? 40 : 0, right: mine ? 0 : 24),
+      padding: EdgeInsets.only(
+        left: mine ? Space.s48 : 0,
+        right: mine ? 0 : Space.s24,
+      ),
       child: Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: _BubbleBox(
@@ -561,17 +571,17 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
-    spacing: 8,
+    spacing: Space.s8,
     children: [
       Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(Space.s8),
         decoration: BoxDecoration(
           color: Palette.of(context).card,
-          borderRadius: BorderRadius.circular(Space.cardRadius),
+          borderRadius: BorderRadius.circular(Corner.card),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 6,
+          spacing: Space.s8,
           children: [
             Expanded(
               child: Semantics(
@@ -782,7 +792,7 @@ class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
         DesignCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: Space.s8,
             children: [
               LabelField(
                 label: _info.keyLabel,
@@ -806,7 +816,7 @@ class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
           Semantics(
             liveRegion: true,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: EdgeInsets.zero,
               child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
             ),
           ),
@@ -891,7 +901,7 @@ class _SharingPageState extends ConsumerState<_SharingPage> {
             glyph: Glyphs.lock,
           ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: Text(
             'Choose what goes with your next message. Nothing is added unless you turn it on here.',
             style: TypeScale.small.copyWith(color: Palette.of(context).soft),

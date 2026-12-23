@@ -241,8 +241,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget _screensCard() => DesignCard(
     title: 'Screens',
     child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Space.s8,
+      runSpacing: Space.s8,
       children: [
         for (final sample in SampleCase.values)
           PillButton(
@@ -274,7 +274,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       tone: Tone.period,
       trailing: _day == _today ? 'Day 12' : _shortDate(_day),
       child: Column(
-        spacing: 14,
+        spacing: Space.s12,
         children: [
           Row(
             children: [
@@ -313,17 +313,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
       label: known ? '${_dateText(day)}, ${mark.description}' : _dateText(day),
       selected: day == _day,
       onTap: known ? () => setState(() => _day = day) : null,
-      focusRadius: 18,
+      focusRadius: Corner.round,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 3,
+        spacing: Space.s4,
         children: [
           Text(
             'MTWTFSS'[_dateOf(day).weekday - 1],
-            style: TypeScale.caption.copyWith(
-              fontWeight: FontWeight.w600,
-              color: p.soft,
-            ),
+            style: TypeScale.label.copyWith(color: p.soft),
           ),
           if (day == _day)
             Container(
@@ -331,12 +328,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   number,
-                  style: TypeScale.number(19).copyWith(color: p.card),
+                  style: TypeScale.number(20).copyWith(color: p.card),
                 ),
               ),
             )
@@ -350,12 +347,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget _lengthsCard() => DesignCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+      spacing: Space.s12,
       children: [
         const Text('Changes the ring at the top.'),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Space.s8,
+          runSpacing: Space.s8,
           children: [
             for (final length in [20, 28, 32, 35, 60, null])
               PillButton(
@@ -455,11 +452,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     title: 'Small petals',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: Space.s16,
       children: [
         const Wrap(
-          spacing: 14,
-          runSpacing: 14,
+          spacing: Space.s12,
+          runSpacing: Space.s12,
           children: [
             DayCapsule(DayMark.period(), label: '11'),
             DayCapsule(DayMark.period(noted: true), label: '12'),
@@ -475,7 +472,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ),
         ExcludeSemantics(
           child: Row(
-            spacing: 3,
+            spacing: Space.s4,
             children: [
               for (final day in sampleCycle(29))
                 Expanded(
@@ -492,8 +489,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
         ),
         Wrap(
-          spacing: 18,
-          runSpacing: 8,
+          spacing: Space.s16,
+          runSpacing: Space.s8,
           children: [
             for (final (mark, label) in const [
               (DayMark.period(), 'Period'),
@@ -502,7 +499,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ])
               Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 6,
+                spacing: Space.s8,
                 children: [
                   DayCapsule(mark, width: 10, height: 18),
                   Flexible(child: Text(label, style: TypeScale.label)),
@@ -511,8 +508,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ],
         ),
         const Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Space.s8,
+          runSpacing: Space.s8,
           children: [
             LoggedTag(label: 'Tired', glyph: Glyphs.tired, tone: Tone.body),
             LoggedTag(label: 'Calm', glyph: Glyphs.calm, tone: Tone.mood),
@@ -525,15 +522,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget _buttonsCard() => DesignCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+      spacing: Space.s12,
       children: [
         PillButton('Main action', glyph: Glyphs.check, onTap: () {}),
         PillButton('Quiet action', look: ButtonLook.tinted, onTap: () {}),
         PillButton('Other action', look: ButtonLook.plain, onTap: () {}),
         const PillButton('Not available', onTap: null),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: Space.s12,
+          runSpacing: Space.s12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PillButton('Save', small: true, onTap: () {}),
@@ -566,11 +563,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
       children: [
         for (final MapEntry(:key, :value) in glyphs.entries)
           Column(
-            spacing: 4,
+            spacing: Space.s4,
             children: [
               Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 8,
+                spacing: Space.s8,
                 children: [
                   GlyphIcon(value, size: 34),
                   GlyphIcon(value, size: 20),
@@ -592,11 +589,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget _coloursCard(Palette p) => DesignCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         for (final tone in Tone.values)
           Row(
-            spacing: 8,
+            spacing: Space.s8,
             children: [
               for (final (fill, ink, name) in [
                 (p.tone(tone).fill, p.tone(tone).onFill, 'Fill'),
@@ -609,7 +606,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: fill,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(Corner.card),
                     ),
                     child: Text(
                       name,
@@ -626,7 +623,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget _typeCard() => DesignCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
+      spacing: Space.s8,
       children: [
         Text('Large title', style: TypeScale.largeTitle),
         Text('Section title', style: TypeScale.section),
@@ -634,15 +631,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
         Text('Card heading', style: TypeScale.heading),
         Text('Body text', style: TypeScale.body),
         Text('Small text', style: TypeScale.small),
-        Text('0123456789', style: TypeScale.number(38)),
+        Text('0123456789', style: TypeScale.number(44)),
       ],
     ),
   );
 
   Widget _hapticsCard() => DesignCard(
     child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Space.s8,
+      runSpacing: Space.s8,
       children: [
         for (final (name, play) in const [
           ('tick', Haptics.tick),

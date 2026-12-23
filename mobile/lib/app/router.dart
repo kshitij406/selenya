@@ -183,8 +183,8 @@ class _TabsState extends ConsumerState<_Tabs> {
         ? scroll.jumpTo(0)
         : scroll.animateTo(
             0,
-            duration: const Duration(milliseconds: 420),
-            curve: Motion.easeOut,
+            duration: Motion.standard.settling,
+            curve: Motion.standard.curve,
           );
   }
 

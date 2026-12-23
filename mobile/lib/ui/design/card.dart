@@ -2,7 +2,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'edges.dart';
 import 'glyphs.dart';
+import 'info.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -14,12 +16,10 @@ class DesignPage extends StatelessWidget {
     this.plain = false,
     this.header,
     this.scroll,
-    this.top = 28,
     this.bottom,
+    this.smallTitle,
   });
 
-  /// Above the first child, below the status bar.
-  final double top;
   final List<Widget> children;
 
   /// Stays at the top while the cards scroll under it.
@@ -28,6 +28,9 @@ class DesignPage extends StatelessWidget {
 
   /// Stays below the cards, such as the main button of a step.
   final Widget? bottom;
+
+  /// Shows in the middle of the top once the large title has scrolled away.
+  final String? smallTitle;
 
   /// Leaves the fade out: pregnancy loss, safety and self-harm pages.
   final bool plain;
@@ -43,25 +46,33 @@ class DesignPage extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 Space.side + insets.left,
-                22 + insets.top,
+                Space.s16 + insets.top,
                 Space.side + insets.right,
                 0,
               ),
               child: header,
             ),
           Expanded(
-            child: SingleChildScrollView(
-              controller: scroll,
-              padding: EdgeInsets.fromLTRB(
-                Space.side + insets.left,
-                header == null ? top + insets.top : Space.gap,
-                Space.side + insets.right,
-                24 + (bottom == null ? insets.bottom : 0),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Space.gap,
-                children: children,
+            child: SoftEdges(
+              title: smallTitle,
+              top: header != null
+                  ? Space.s16
+                  : insets.top +
+                        (smallTitle == null ? Space.s16 : Space.smallButton),
+              bottom: bottom != null ? Space.s32 : insets.bottom + Space.s16,
+              child: SingleChildScrollView(
+                controller: scroll,
+                padding: EdgeInsets.fromLTRB(
+                  Space.side + insets.left,
+                  Space.s16 + (header == null ? insets.top : 0),
+                  Space.side + insets.right,
+                  Space.s24 + (bottom == null ? insets.bottom : 0),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.gap,
+                  children: children,
+                ),
               ),
             ),
           ),
@@ -69,9 +80,9 @@ class DesignPage extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 Space.side + insets.left,
-                8,
+                Space.s8,
                 Space.side + insets.right,
-                16 + insets.bottom,
+                Space.s16 + insets.bottom,
               ),
               child: bottom,
             ),
@@ -156,61 +167,54 @@ class PageHeader extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: 8,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (above != null)
-                Text(
-                  above!,
-                  style: TypeScale.small.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: aboveTone == null
-                        ? Palette.of(context).soft
-                        : Palette.of(context).tone(aboveTone!).text,
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    spacing: Space.s8,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (above != null)
+              Text(
+                above!,
+                style: TypeScale.smallStrong.copyWith(
+                  color: aboveTone == null
+                      ? Palette.of(context).soft
+                      : Palette.of(context).tone(aboveTone!).text,
+                ),
+              ),
+            if (onTitle == null)
+              _title()
+            else
+              Tappable(
+                onTap: onTitle,
+                hint: titleHint,
+                focusRadius: Corner.control,
+                child: _title(),
+              ),
+            if (note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s4),
+                child: Text(
+                  note!,
+                  style: TypeScale.body.copyWith(
+                    color: Palette.of(context).soft,
                   ),
                 ),
-              if (onTitle == null)
-                _title()
-              else
-                Tappable(
-                  onTap: onTitle,
-                  hint: titleHint,
-                  focusRadius: 12,
-                  child: _title(),
-                ),
-              if (note != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    note!,
-                    style: TypeScale.body.copyWith(
-                      color: Palette.of(context).soft,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
-        ?trailing,
-      ],
-    ),
+      ),
+      ?trailing,
+    ],
   );
 
   // One word that is too wide shrinks instead of breaking.
   Widget _title() => Semantics(
     header: true,
     child: wraps
-        ? Text(
-            title,
-            style: TypeScale.largeTitle.copyWith(fontSize: 32, height: 1.2),
-          )
+        ? Text(title, style: TypeScale.title)
         : FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -219,13 +223,13 @@ class PageHeader extends StatelessWidget {
   );
 }
 
-/// A title between cards.
+/// A title above a group of cards.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+    padding: const EdgeInsets.only(top: Space.group - Space.gap),
     child: Semantics(header: true, child: Text(text, style: TypeScale.section)),
   );
 }
@@ -240,7 +244,9 @@ class DesignCard extends StatelessWidget {
     this.glyph,
     this.tone,
     this.trailing,
-    this.padding = Space.cardPadding,
+    this.info,
+    this.rowsFirst = false,
+    this.rowsLast = false,
     this.reveal,
   });
   final String? title;
@@ -249,7 +255,15 @@ class DesignCard extends StatelessWidget {
 
   /// Short grey text at the end of the heading.
   final String? trailing;
-  final EdgeInsets padding;
+
+  /// Behind an info button at the end of the heading.
+  final Info? info;
+
+  /// Says that [child] starts or ends with a row. A row has its own room above
+  /// and below for the finger, so the card leaves that much out and what shows
+  /// is still [Space.card] from every edge.
+  final bool rowsFirst;
+  final bool rowsLast;
 
   /// Fades the card and its heading in, but not [child].
   final Animation<double>? reveal;
@@ -279,10 +293,13 @@ class DesignCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.card.withValues(alpha: shown),
-        borderRadius: BorderRadius.circular(Space.cardRadius),
+        borderRadius: BorderRadius.circular(Corner.card),
       ),
       child: Padding(
-        padding: padding,
+        padding: Space.cardPadding.copyWith(
+          top: rowsFirst && heading == null ? Space.rowsEdge : null,
+          bottom: rowsLast ? Space.rowsEdge : null,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -293,28 +310,26 @@ class DesignCard extends StatelessWidget {
                 child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 7,
+                  spacing: Space.s8,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
-                      spacing: 7,
+                      spacing: Space.iconText,
                       children: [
                         if (glyph != null) GlyphIcon(glyph!, color: color),
                         Flexible(child: heading),
+                        if (info case final info?) InfoButton(info),
                       ],
                     ),
                     if (trailing != null)
                       Text(
                         trailing!,
-                        style: TypeScale.small.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: p.soft,
-                        ),
+                        style: TypeScale.smallStrong.copyWith(color: p.soft),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              if (!rowsFirst) const SizedBox(height: Space.gap),
             ],
             child,
           ],
@@ -378,13 +393,13 @@ class CardRow extends StatelessWidget {
     final p = Palette.of(context);
     final colors = tone == null ? null : p.tone(tone!);
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: Space.row),
       child: Row(
-        spacing: 12,
+        spacing: Space.iconText,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: Space.rowIcon,
+            height: Space.rowIcon,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors?.tint ?? p.inset,
@@ -395,6 +410,7 @@ class CardRow extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.titleText,
               children: [
                 Text(title, style: TypeScale.heading),
                 if (text != null)
@@ -411,7 +427,7 @@ class CardRow extends StatelessWidget {
     );
     return onTap == null
         ? MergeSemantics(child: row)
-        : Tappable(onTap: onTap, scale: 0.98, focusRadius: 12, child: row);
+        : Tappable(onTap: onTap, focusRadius: Corner.control, child: row);
   }
 }
 
@@ -440,13 +456,13 @@ class NoticeCard extends StatelessWidget {
     glyph: glyph,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      spacing: Space.s8,
       children: [
         Text(text),
         for (final point in points)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
+            spacing: Space.s8,
             children: [
               const ExcludeSemantics(child: Text('•')),
               Expanded(child: Text(point)),
@@ -469,7 +485,7 @@ class BigNumber extends StatelessWidget {
     super.key,
     this.unit,
     this.note,
-    this.size = 30,
+    this.size = 28,
   });
   final String value;
   final String? unit;
@@ -500,7 +516,7 @@ class BigNumber extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: Space.titleText),
         if (note != null)
           Text(note!, style: TypeScale.small.copyWith(color: soft)),
       ],
@@ -525,23 +541,25 @@ class LoggedTag extends StatelessWidget {
     final colors = Palette.of(context).tone(tone);
     return Container(
       constraints: const BoxConstraints(minHeight: 36),
-      padding: const EdgeInsets.fromLTRB(10, 6, 13, 6),
+      padding: const EdgeInsets.fromLTRB(
+        Space.s8,
+        Space.s8,
+        Space.s12,
+        Space.s8,
+      ),
       decoration: BoxDecoration(
         color: colors.tint,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Corner.round),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: Space.s8,
         children: [
           GlyphIcon(glyph, size: 19, color: colors.text),
           Flexible(
             child: Text(
               label,
-              style: TypeScale.small.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.text,
-              ),
+              style: TypeScale.smallStrong.copyWith(color: colors.text),
             ),
           ),
         ],

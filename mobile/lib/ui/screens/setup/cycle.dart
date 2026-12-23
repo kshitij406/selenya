@@ -107,7 +107,6 @@ class _LastPeriodPageState extends State<LastPeriodPage> {
       },
       children: [
         DesignCard(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
           child: Column(
             children: [
               _Month(
@@ -134,7 +133,7 @@ class _LastPeriodPageState extends State<LastPeriodPage> {
             title: 'Bring in period history from Apple Health',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
+              spacing: Space.s8,
               children: [
                 const Text(
                   'Selenya requests read-only access to menstrual-flow records, keeps their source attached, and never replaces a period date you entered yourself.',
@@ -320,7 +319,7 @@ class _LengthsPageState extends State<LengthsPage> {
       children: [
         DesignCard(
           child: Column(
-            spacing: 14,
+            spacing: Space.s12,
             children: [
               DraftField(
                 label: 'Usual cycle, days',

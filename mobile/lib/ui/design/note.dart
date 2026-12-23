@@ -16,8 +16,13 @@ void showNote(BuildContext context, String text) {
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         margin: const EdgeInsets.all(Space.side),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s16,
+          vertical: Space.s16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Corner.card),
+        ),
         duration: Duration(milliseconds: 2500 + words * 350),
       ),
     );

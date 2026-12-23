@@ -11,6 +11,7 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/week.dart';
 import 'buttons.dart';
 import 'card.dart';
+import 'chip_flow.dart';
 import 'glyphs.dart';
 import 'motion.dart';
 import 'haptics.dart';
@@ -106,6 +107,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         );
     return DesignPage(
       scroll: widget.scroll,
+      smallTitle: _picking
+          ? '${start.year}'
+          : DateFormat.yMMMM(_locale).format(start),
       children: [
         PageHeader(
           above: _picking ? 'Choose a month' : '${start.year}',
@@ -116,7 +120,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           titleHint: _picking ? 'Shows the month' : 'Shows the year',
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: 8,
+            spacing: Space.s8,
             children: [
               arrow(
                 Glyphs.back,
@@ -134,7 +138,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (_estimates && _model.cycleStart != null)
           if (_model.model.forecast.fertileRange case final range?)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.zero,
               child: Text(
                 fertileRangeText(
                   range,
@@ -146,7 +150,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
         if (_estimates)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.zero,
             child: Text(
               'Fertility estimates must not be used as contraception.',
               textAlign: TextAlign.center,
@@ -177,9 +181,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     // 1 January 2024 was a Monday.
     final first = weekStart(context);
     return DesignCard(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
       child: Column(
-        spacing: 5,
+        spacing: Space.s4,
         children: [
           ExcludeSemantics(
             child: Row(
@@ -193,10 +196,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             .format(DateTime(2024, 1, first + i)),
                         textScaler: MediaQuery.textScalerOf(context)
                             .clamp(maxScaleFactor: 1.2),
-                        style: TypeScale.caption.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: p.soft,
-                        ),
+                        style: TypeScale.label.copyWith(color: p.soft),
                       ),
                     ),
                   ),
@@ -210,7 +210,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             onMonth: (month) => setState(() => _month = month),
             rowsOf: (month) => _weeks(_start(month)).length,
             builder: (month) => Column(
-              spacing: 5,
+              spacing: Space.s4,
               children: [
                 for (final week in _weeks(_start(month)))
                   SizedBox(
@@ -229,7 +229,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: Space.s4),
           _Legend(estimates: _estimates),
           if (_month != _thisMonth)
             PillButton(
@@ -252,7 +252,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         mark.description,
       ].join(', '),
       selected: date == _day,
-      focusRadius: 20,
+      focusRadius: Corner.round,
       onTap: () {
         Haptics.tick(context);
         setState(() => _day = date);
@@ -304,10 +304,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return DesignCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: Space.s12,
         children: [
           Row(
-            spacing: 12,
+            spacing: Space.s12,
             children: [
               Expanded(
                 child: Semantics(
@@ -321,8 +321,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                       Text(
                         '${cycleDay == null ? '' : 'Day $cycleDay. '}$state',
-                        style: TypeScale.small.copyWith(
-                          fontWeight: FontWeight.w600,
+                        style: TypeScale.smallStrong.copyWith(
                           color: mark.tone == null
                               ? p.soft
                               : p.tone(mark.tone!).text,
@@ -355,12 +354,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
             ],
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          if (tags.isNotEmpty)
+            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: tags),
+          ChipFlow(
             children: [
-              ...tags,
               PillButton(
                 widget.readOnly
                     ? 'See this day'
@@ -408,8 +405,8 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Wrap(
       alignment: WrapAlignment.center,
-      spacing: 18,
-      runSpacing: 6,
+      spacing: Space.s16,
+      runSpacing: Space.s8,
       children: [
         for (final (mark, label) in [
           (const DayMark.period(), 'Period'),
@@ -420,7 +417,7 @@ class _Legend extends StatelessWidget {
         ])
           Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: Space.s8,
             children: [
               DayCapsule(mark, width: 10, height: 18),
               Flexible(child: Text(label, style: TypeScale.label)),
@@ -463,7 +460,7 @@ class _MonthPagerState extends State<_MonthPager> {
 
   double _height(int month) {
     final rows = widget.rowsOf(month.clamp(widget.first, widget.last));
-    return rows * _MonthPager.row + (rows - 1) * 5;
+    return rows * _MonthPager.row + (rows - 1) * Space.s4;
   }
 
   @override
@@ -487,7 +484,7 @@ class _MonthPagerState extends State<_MonthPager> {
       if (slides) {
         await _pages.animateToPage(
           to,
-          duration: Motion.slide,
+          duration: Motion.standard.settling,
           curve: Motion.easeOut,
         );
       } else {

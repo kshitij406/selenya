@@ -296,10 +296,10 @@ class _Paper extends StatelessWidget {
     const paper = Palette.light;
     final quiet = TypeScale.caption.copyWith(color: paper.soft);
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(Space.s16),
       decoration: BoxDecoration(
         color: paper.card,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Corner.control),
         boxShadow: [
           BoxShadow(
             color: Palette.of(context).shadow,
@@ -317,21 +317,19 @@ class _Paper extends StatelessWidget {
               header: true,
               child: Text(report.title, style: TypeScale.cardTitle),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Space.s4),
             for (final line in report.subtitle.split('\n'))
               Text(line, style: quiet),
             for (final block in report.blocks)
               switch (block) {
                 ReportHeading(:final text) => Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 6),
+                  padding: const EdgeInsets.only(
+                    top: Space.s16,
+                    bottom: Space.s8,
+                  ),
                   child: Semantics(
                     header: true,
-                    child: Text(
-                      text,
-                      style: TypeScale.small.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: Text(text, style: TypeScale.smallStrong),
                   ),
                 ),
                 ReportRow(:final label, :final value) => _PaperRow(
@@ -339,17 +337,11 @@ class _Paper extends StatelessWidget {
                   value,
                 ),
                 ReportParagraph(:final title, :final text) => Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: Space.s8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (title != null)
-                        Text(
-                          title,
-                          style: TypeScale.caption.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      if (title != null) Text(title, style: TypeScale.label),
                       Text(text, style: quiet),
                     ],
                   ),
@@ -372,16 +364,16 @@ class _PaperRow extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: Space.s8),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: Palette.light.line)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
+        spacing: Space.s12,
         children: [
-          Text(label, style: TypeScale.label.copyWith(fontWeight: .w400)),
-          Text(value, style: TypeScale.label.copyWith(fontWeight: .w700)),
+          Text(label, style: TypeScale.caption),
+          Text(value, style: TypeScale.label),
         ],
       ),
     ),
@@ -458,7 +450,7 @@ class _DatesPageState extends State<_DatesPage> {
               _date('From', _start, (value) => _set(start: value)),
               const RowLine(),
               _date('To', _end, (value) => _set(end: value)),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.s8),
               Text(
                 'Covering ${describeRange(resolveRange(preset: 'custom', today: widget.today, customStart: _start, customEnd: _end))}',
                 style: TypeScale.small.copyWith(
