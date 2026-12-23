@@ -53,7 +53,10 @@ jobs:
             --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build ios --release --no-codesign
+      # Builds from feel have the sliders for tuning the haptics.
+      - run: >-
+          flutter build ios --release --no-codesign
+          --dart-define=HAPTIC_TUNER=${{ github.ref_name == 'feel' }}
       - name: Check the app
         run: |
           app=build/ios/iphoneos/Runner.app
