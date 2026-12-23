@@ -113,4 +113,9 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The assistant is off under 18 and without a known age. A birth year does not say if someone has had their birthday, so it opens in
   the year after they turn 18. It is also off on a phone with a partner's data, because the original app stored the partner's birth
   year over the own one.
+- "Need urgent help?" is on every page of the assistant and opens the app's emergency advice without a key, a connection or a known age.
+  With large text or an open keyboard only its title shows, so that it always fits.
+- What is typed is kept only while the assistant is open. The keyboard is asked not to learn from it, and the pages stay out of the
+  app switcher, on Android 12 and older also out of screenshots.
+- The heavy bleeding reply has no link, because no article says what counts as heavy.
 - No clinician has approved the new replies. See `CLINICAL_REVIEW.md`.

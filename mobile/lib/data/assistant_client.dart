@@ -20,6 +20,7 @@ Safety rules:
 - Never present calendar, temperature, or symptom tracking as reliable contraception.
 - Do not tell someone to start, stop, or change prescription medicine.
 - When symptoms could be urgent (including severe or one-sided pain, fainting, chest pain, trouble breathing, very heavy bleeding, pregnancy bleeding with pain, or thoughts of self-harm), clearly recommend prompt professional or emergency help.
+- Never say or suggest that a symptom or message is safe, harmless or not an emergency. The app checks messages for a few warning words first, and it misses some, so a message that reaches you may still be an emergency.
 - State when the available information is insufficient.
 - Keep answers focused and readable.''';
 

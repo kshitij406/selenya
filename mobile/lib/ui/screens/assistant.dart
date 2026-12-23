@@ -24,6 +24,7 @@ import '../design/loading.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'page_actions.dart';
+import 'urgent_help.dart';
 
 typedef _Provider = ({
   String name,
@@ -195,14 +196,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _error;
   String? _notice;
 
+  // Read when the page closes, when `ref` can no longer be used.
+  late final _container = ProviderScope.containerOf(context, listen: false);
+
   @override
   void initState() {
     super.initState();
+    // The phone keeps a picture of the last page for the app switcher.
+    unawaited(_container.read(deviceProvider).hidePages(hide: true));
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    unawaited(
+      _container
+          .read(deviceProvider)
+          .hidePages(hide: _container.read(pinSetProvider)),
+    );
     _message.dispose();
     _scroll.dispose();
     super.dispose();
@@ -294,7 +305,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         (connection == null || key == null || isSubscriptionToken(key))) {
       setState(() {
         _error = null;
-        _notice = 'Your question was not sent. Set up the assistant to get an answer.';
+        _notice = 'Your question was not sent, and nobody has read it. Set up the assistant to get an answer. If you may need care, do not wait: open “Need urgent help?”.';
       });
       return;
     }
@@ -377,7 +388,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    if (_loading) return const _Loading();
     if (!ref.watch(assistantAllowedProvider)) return _adultsOnly();
     final connection = _connection;
     final key = connection?.key;
@@ -395,6 +406,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       title: 'Assistant',
       close: true,
       plain: true,
+      bottom: const UrgentHelpRow(),
       children: [
         NoticeCard(
           title: 'For adults only',
@@ -405,14 +417,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           small: hasKey
               ? 'Your saved key stays on this phone and is not used.'
               : null,
-        ),
-        const RowsCard(
-          rows: [
-            TextRow(
-              title: 'If you need help now',
-              text: 'If you feel unsafe or very unwell, contact your local emergency services.',
-            ),
-          ],
         ),
         if (hasKey)
           PillButton(
@@ -436,11 +440,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
-        PillButton(
-          'Set up the assistant',
-          look: ButtonLook.dark,
-          onTap: () => _open(const _SettingsPage()),
-        ),
+        // Makes room for what is typed.
+        if (!TypeScale.isLarge(context) &&
+            MediaQuery.viewInsetsOf(context).bottom == 0)
+          _setUpButton(),
         _Composer(
           controller: _message,
           busy: _busy,
@@ -471,8 +474,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ],
       ),
+      if (TypeScale.isLarge(context)) _setUpButton(),
       ..._thread(Palette.of(context).soft),
     ],
+  );
+
+  Widget _setUpButton() => PillButton(
+    'Set up the assistant',
+    look: ButtonLook.dark,
+    onTap: () => _open(const _SettingsPage()),
   );
 
   Widget _chat(_Connection connection) {
@@ -573,6 +583,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   ];
 }
 
+/// Waiting can take long when the secure storage does not answer.
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        LoadingPage(label: 'Loading the assistant'),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SafeArea(
+            minimum: EdgeInsets.all(Space.side),
+            child: UrgentHelpRow(),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _Disclaimer extends StatelessWidget {
   const _Disclaimer();
 
@@ -642,6 +674,7 @@ class _Composer extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: 8,
     children: [
+      const UrgentHelpRow(),
       Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
@@ -659,6 +692,11 @@ class _Composer extends StatelessWidget {
                   controller: controller,
                   minLines: 1,
                   maxLines: TypeScale.isLarge(context) ? 2 : 4,
+                  // The keyboard and password managers may not learn from it.
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  autofillHints: null,
                   textInputAction: TextInputAction.send,
                   textCapitalization: TextCapitalization.sentences,
                   onSubmitted: (_) => onSend(),
@@ -685,7 +723,9 @@ class _Composer extends StatelessWidget {
           ],
         ),
       ),
-      const _Disclaimer(),
+      if (!TypeScale.isLarge(context) ||
+          View.of(context).viewInsets.bottom == 0)
+        const _Disclaimer(),
     ],
   );
 }
@@ -828,7 +868,7 @@ class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    if (_loading) return const _Loading();
     final soft = Palette.of(context).soft;
     final models = switch (_provider) {
       'anthropic' => anthropicModels,
@@ -840,10 +880,13 @@ class _SettingsPageState extends ConsumerState<_SettingsPage> with PageActions {
     );
     return SubScreen(
       title: 'Assistant settings',
-      bottom: PillButton(
-        'Save connection',
-        look: ButtonLook.dark,
-        onTap: _save,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          const UrgentHelpRow(),
+          PillButton('Save connection', look: ButtonLook.dark, onTap: _save),
+        ],
       ),
       children: [
         const SectionTitle('Choose where answers come from'),
@@ -954,7 +997,7 @@ class _SharingPageState extends ConsumerState<_SharingPage> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider).value;
-    if (settings == null) return const LoadingPage(label: 'Loading settings');
+    if (settings == null) return const _Loading();
     final consent = _ticked ?? parseAssistantConsent(settings[SK.aiConsent]);
     final values = consent.toJson();
     // Someone else's data is never newly shared, but sharing can be stopped.
@@ -962,6 +1005,7 @@ class _SharingPageState extends ConsumerState<_SharingPage> {
     return SubScreen(
       title: 'What to share',
       note: _sharedSummary(consent),
+      bottom: const UrgentHelpRow(),
       children: [
         if (readOnly)
           const NoticeCard(

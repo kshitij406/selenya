@@ -113,5 +113,9 @@ The message is checked on the phone. When it matches, nothing is sent and one of
 - [ ] **More signs that get the existing urgent reply:** fever with a tampon or with severe pelvic pain, a drooping face or slurred speech, and
   one swollen painful leg. Sources: NHS toxic shock syndrome, stroke, DVT. For toxic shock and DVT alone the NHS says 111 or an urgent
   appointment, so the app is stricter.
-- [ ] **On the page for people who may not use the assistant:** "If you feel unsafe or very unwell, contact your local emergency services."
+- [ ] **"Need urgent help?", on every page of the assistant:** "Selenya can miss an emergency. Do not wait for an answer." It opens a page with
+  "Seek emergency care now" and all the replies of this list, each under a title, and "Selenya cannot tell whether you need care. If you
+  are worried, get help, also when nothing here fits."
+- [ ] **A question that is not sent because there is no key:** "If you may need care, do not wait: open “Need urgent help?”."
+- [ ] **"What counts as a heavy period?"** gets the heavy bleeding reply. No article in the app answers it, so there is no link.
 - [ ] **All messages that are tested:** `mobile/test/fixes/assistant_messages.dart`.

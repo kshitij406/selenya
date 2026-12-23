@@ -55,6 +55,30 @@ const _violenceNeck =
 const _violenceChat =
     ' You do not have to decide anything now. Selenya does not save this chat, and closing the assistant clears it.';
 
+/// The replies as one page, for someone who does not want to type or whose
+/// message was not recognised. No match never means that nothing is wrong.
+final List<({String title, String text})> urgentHelp = [
+  (
+    title: 'Chest pain, trouble breathing or fainting',
+    text: _urgentPhysical.response,
+  ),
+  (title: 'Heavy bleeding', text: _heavyBleeding.response),
+  (
+    title: 'Bleeding or pain in a possible pregnancy',
+    text: _urgentPregnancy.response,
+  ),
+  (
+    title: 'Other warning signs in pregnancy or after a birth',
+    text: _pregnancyWarning.response,
+  ),
+  (title: 'Overdose or poisoning', text: _overdose.response),
+  (title: 'Thoughts of suicide or self-harm', text: _immediateDanger.response),
+  (
+    title: 'Someone is hurting or threatening you',
+    text: '$_violence$_violenceNeck',
+  ),
+];
+
 final _suicide = _words('suicide suicidal suicides unalive overdose overdosed');
 final _hurt = _words(
   'kill kil killing hurt hurting harm harming harmed cut cutting injure injuring '

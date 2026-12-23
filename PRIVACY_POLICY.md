@@ -59,6 +59,7 @@ stays on your device, unused, until you remove it.
 - When you send a message, the message, the earlier messages in that chat and the
   tracker categories you ticked go straight from your device to the provider you
   chose. There is no Selenya server in between.
+- Selenya does not save the chat. It is gone when you close the assistant.
 - Your key is sent only to that provider.
 - The provider handles what you send under its own terms and privacy policy.
   Please read them first.
