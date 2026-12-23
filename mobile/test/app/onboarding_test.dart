@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/domain/health_profile.dart';
 import 'package:selenya/domain/setting_keys.dart';
-import 'package:selenya/services/secure_vault.dart';
-import 'package:selenya/ui/design/buttons.dart';
+import 'package:selenya/ui/design/cycle_ring.dart';
+import 'package:selenya/ui/design/wheel.dart';
 import 'package:selenya/ui/screens/onboarding_model.dart';
-import 'package:selenya/ui/screens/setup/finish.dart';
+import 'package:selenya/ui/screens/setup/ring.dart';
 import 'package:selenya/ui/screens/setup/frame.dart';
 
+import '../screens/every_screen.dart';
 import '../support/app.dart';
 import '../support/contrast.dart';
 import '../support/ui.dart';
@@ -16,68 +18,37 @@ ObDraft _draft(String goal, {String contraception = 'none'}) => ObDraft()
   ..goal = goal
   ..contraception = contraception;
 
-/// Goes through every page to the last one, answering what has to be answered,
-/// and calls [look] on each.
-Future<void> _walk(
-  TestApp app, {
-  required String goal,
-  String method = 'None',
-  List<String> areas = const [],
-  Future<void> Function()? look,
-}) async {
-  final tester = app.tester;
-  Future<void> press(String text) => app.tap(find.text(text).last);
-  bool on(String title) => find.text(title).evaluate().isNotEmpty;
-  for (var i = 0; i < 40; i++) {
-    expect(tester.takeException(), isNull);
-    expect(unreadableTexts(tester), isEmpty);
-    await look?.call();
-    if (on('You are ready to start')) return;
-    if (on('What year were you born?')) {
-      await tester.enterText(find.byType(TextField), '1994');
-      await app.settle();
-    }
-    if (on('Store my selected health information locally')) {
-      await press('Store my selected health information locally');
-    }
-    if (on('What should Selenya follow?')) await press(goal);
-    if (on('Are you using contraception now?')) await press(method);
-    if (on('What would you like to understand?')) {
-      for (final area in areas) {
-        await press(area);
-      }
-    }
-    // The date can be left for later.
-    final undated =
-        on('Which date should your timeline start from?') &&
-        on('Choose a date');
-    await app.tap(undated ? find.text('Skip') : find.byType(PillButton).last);
-  }
-  fail('setup did not end');
-}
-
 Future<Map<String, String>> _stored(TestApp app) async =>
     (await app.tester.runAsync(app.store.settings))!;
 
+/// The bar at the top, from 0 to 1. Null where there is none.
+double? _bar(WidgetTester tester) =>
+    tester.widgetList<SetupBar>(find.byType(SetupBar)).firstOrNull?.done;
+
 void main() {
-  test('the steps follow the goal and earlier answers', () {
-    final cycle = _draft('cycle').steps(2026);
-    expect(cycle, contains(ObStep.cycleHistory));
-    expect(cycle, isNot(contains(ObStep.pregnancyContext)));
-    expect(cycle, isNot(contains(ObStep.hormonalContext)));
-
-    final hormonal = _draft('cycle', contraception: 'implant').steps(2026);
-    expect(hormonal, contains(ObStep.hormonalContext));
-
-    final pregnancy = _draft('pregnancy').steps(2026);
-    expect(pregnancy, contains(ObStep.pregnancyContext));
-    expect(_draft('ttc').steps(2026), contains(ObStep.ttcContext));
-  });
-
-  test('under 18s are not offered the AI step', () {
-    final teen = _draft('cycle')..birthYear = '2011';
-    expect(teen.steps(2026), isNot(contains(ObStep.ai)));
-    expect(_draft('cycle').steps(2026), contains(ObStep.ai));
+  test('no goal has more than 8 steps, and the needed ones are there', () {
+    for (final goal in goalOptions) {
+      for (final method in contraceptionOptions) {
+        final pages = _draft(goal.id, contraception: method.id).pages;
+        expect(pages.length, lessThanOrEqualTo(8), reason: goal.id);
+        // Consent is on the first page, and the age check cannot be left out.
+        expect(pages.take(3), [
+          SetupPage.welcome,
+          SetupPage.goal,
+          SetupPage.birthYear,
+        ]);
+        expect(
+          pages.contains(SetupPage.contraception),
+          goal.id != 'pregnancy',
+          reason: goal.id,
+        );
+        expect(pages.last, SetupPage.ring);
+      }
+    }
+    expect(
+      _draft('cycle', contraception: 'implant').pages,
+      isNot(contains(SetupPage.lastPeriod)),
+    );
   });
 
   test('"none" clears the other answers and the reverse', () {
@@ -86,63 +57,56 @@ void main() {
     expect(toggleAnswer(['a', 'b'], 'a', 'none'), ['b']);
   });
 
-  testApp('a new user can finish setup, log a period and see an estimate', (
-    app,
-  ) async {
+  test('what setup does not ask is stored as not answered', () {
+    final profile = normalizeHealthProfile(
+      _draft('cycle').profile(year: 2026, now: '2026-07-15T12:00:00.000Z'),
+      '2026-07-15T12:00:00.000Z',
+    );
+    final empty = createDefaultHealthProfile('2026-07-15T12:00:00.000Z');
+    expect(profile.section('wellbeing'), empty.section('wellbeing'));
+    expect(profile.section('biometrics'), isEmpty);
+    expect(profile.cycle.abnormalities, isEmpty);
+    expect(profile.cycle.typicalCycleLength, 28);
+    expect(profile.cycle.typicalPeriodLength, 5);
+    expect(profile.reproductive.numberOfBabies, isNull);
+  });
+
+  testApp('a new user can finish setup and see an estimate', (app) async {
     final tester = app.tester;
     await app.start();
     Future<void> press(String text) => app.tap(find.text(text).last);
 
-    await press('Get started');
-    await tester.enterText(find.byType(TextField), 'Sam');
-    await app.settle();
-    await press('Continue as Sam');
-
-    // The year is needed to go on.
-    await press('Continue');
-    expect(find.text('What year were you born?'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '1994');
-    await app.settle();
-    expect(find.text('32 years old'), findsOneWidget);
-    await press('Continue');
-
     await app.tap(find.text('Read the full privacy policy'));
     expect('${app.device.opened.single}', endsWith('PRIVACY_POLICY.md'));
-    // So is consent.
-    await press('Continue');
-    expect(find.text('Read the full privacy policy'), findsOneWidget);
+    // Consent is off until the person turns it on, and is needed to go on.
+    await press('Get started');
+    expect(find.text('Welcome to Selenya'), findsOneWidget);
     await press('Store my selected health information locally');
-    await press('Continue');
+    await press('Get started');
 
+    // No bar before the goal, which decides how many pages there are.
+    expect(_bar(tester), isNull);
     await press('Understand my cycle');
+    await press('Continue');
+    expect(_bar(tester), greaterThan(0));
+
+    // The wheel can be dragged.
+    await tester.drag(find.byType(NumberWheel), const Offset(0, 192));
+    await app.settle();
     await press('Continue');
     await press('None');
     await press('Continue');
-
-    // Pick 1 July and 3 June as period starts.
     await press('1');
     await press('It was July 1');
-    await press('One before');
-    await tester.tap(find.byTooltip('Previous month'));
-    await app.settle();
-    await app.settle();
-    await tester.tap(find.text('3').last);
-    await app.settle();
-    await press('OK');
+    // Tapping a number brings it to the middle.
+    await press('30');
     await press('Continue');
-    // Regularity and the usual lengths.
-    await press('Continue');
+    await press('PCOS');
     await press('Continue');
 
-    // What to track, then the optional questions up to the summary.
-    for (var i = 0; i < 10; i++) {
-      await press('Continue');
-    }
-    expect(find.text('Your setup, Sam'), findsOneWidget);
-    await press('Continue');
-    await tester.enterText(find.byType(TextField).first, 'test-key');
-    await app.settle();
-    await press('Continue');
+    expect(_bar(tester), 1);
+    expect(find.byType(CycleRing), findsOneWidget);
+    final drawn = tester.widget<CycleRing>(find.byType(CycleRing)).days;
     await press('Open Selenya');
     for (var i = 0; i < 10; i++) {
       await app.settle();
@@ -150,95 +114,126 @@ void main() {
 
     expect(find.text('Your estimates'), findsOneWidget);
     expect(find.textContaining('Period estimate '), findsOneWidget);
+    // Summary has the ring that setup drew.
+    final ring = tester.widget<CycleRing>(find.byType(CycleRing));
+    expect(
+      [for (final day in ring.days) day.description],
+      [for (final day in drawn) day.description],
+    );
 
-    final settings = (await tester.runAsync(app.store.settings))!;
+    final settings = await _stored(app);
     expect(settings[SK.onboarded], '1');
-    expect(settings[SK.cycleLength], '28');
-    expect(settings.values, isNot(contains('test-key')));
+    expect(settings[SK.cycleLength], '30');
+    expect(settings[SK.birthYear], '1994');
     final profile = (await tester.runAsync(app.store.healthProfile))!;
     expect(profile.primaryGoal, 'cycle');
+    expect(profile.birthYear, 1994);
+    expect(profile.conditions, ['pcos']);
+    expect(profile.privacy.ageBand, 'adult');
+    expect(profile.privacy.minimumAgeConfirmed, isTrue);
+    expect(profile.privacy.consentLedger.first, {
+      'purpose': 'local-health-storage',
+      'state': 'granted',
+      'version': 1,
+      'decidedAt': isA<String>(),
+    });
     final logs = (await tester.runAsync(app.store.dailyLogs))!;
-    expect(logs.map((log) => log.date).toSet(), {'2026-06-03', '2026-07-01'});
-    expect(app.vault.secrets[SecureSecretKeys.anthropicApiKey], 'test-key');
+    expect(logs.map((log) => log.date).toSet(), {'2026-07-01'});
   });
 
-  testApp('back returns to the previous question and keeps the answers', (
+  testApp('back keeps the answers, and only back empties the bar', (app) async {
+    await app.start();
+    Future<void> press(String text) => app.tap(find.text(text).last);
+    await press('Store my selected health information locally');
+    await press('Get started');
+    await press('Understand my cycle');
+    await press('Continue');
+    await press('Continue');
+    final before = _bar(app.tester)!;
+    // A hormonal method leaves pages out. The bar only ever grows.
+    await press('Implant');
+    expect(_bar(app.tester), before);
+    await press('None');
+    expect(_bar(app.tester), before);
+    await press('Continue');
+    expect(_bar(app.tester), greaterThan(before));
+    await app.tester.binding.handlePopRoute();
+    await app.settle();
+    expect(_bar(app.tester), before);
+    expect(find.text('Are you using contraception now?'), findsOneWidget);
+    // Still chosen, so it can go on at once.
+    await press('Continue');
+    expect(find.text('When did your last period start?'), findsOneWidget);
+  });
+
+  testApp('the year is no answer until the wheel or Continue is used', (
     app,
   ) async {
     await app.start();
-    await app.tap(find.text('Get started'));
-    await app.tester.enterText(find.byType(TextField), 'Sam');
-    await app.settle();
-    await app.tap(find.text('Continue as Sam'));
-    await app.tester.binding.handlePopRoute();
-    await app.settle();
-    expect(find.text('Continue as Sam'), findsOneWidget);
-    expect(find.text('Sam'), findsOneWidget);
+    Future<void> press(String text) => app.tap(find.text(text).last);
+    await press('Store my selected health information locally');
+    await press('Get started');
+    await press('Understand my cycle');
+    await press('Continue');
+    expect(find.text('Skip'), findsNothing);
+    // Someone under 13 cannot go on.
+    await app.tester.fling(
+      find.byType(NumberWheel),
+      const Offset(0, -700),
+      6000,
+    );
+    for (var i = 0; i < 6; i++) {
+      await app.settle();
+    }
+    expect(find.textContaining('aged 13 or older'), findsOneWidget);
+    await press('Continue');
+    expect(find.text('What year were you born?'), findsOneWidget);
   });
 
-  const paths = [
-    (goal: 'Understand my cycle', method: 'None', areas: ['Sexual wellbeing']),
-    (goal: 'Try to conceive', method: 'Implant', areas: ['Sleep']),
-    (goal: 'Follow my pregnancy', method: 'None', areas: <String>[]),
-    (goal: 'Follow perimenopause', method: 'None', areas: <String>[]),
-  ];
-  for (final path in paths) {
+  for (final goal in setupGoals) {
     for (final dark in [false, true]) {
-      testApp('every page reads: ${path.goal}${dark ? ', dark' : ''}', (
-        app,
-      ) async {
+      testApp('every page reads: $goal${dark ? ', dark' : ''}', (app) async {
         final platform = app.tester.platformDispatcher;
         if (dark) {
           platform.platformBrightnessTestValue = Brightness.dark;
           addTearDown(platform.clearPlatformBrightnessTestValue);
         }
         await app.start();
-        await _walk(
-          app,
-          goal: path.goal,
-          method: path.method,
-          areas: path.areas,
-        );
+        final pages = await visitSetup(app, goal, (_) async {
+          expect(app.tester.takeException(), isNull);
+          expect(unreadableTexts(app.tester), isEmpty);
+        });
+        expect(pages, lessThanOrEqualTo(8));
       });
     }
-    testApp('every page fits a small phone at double text: ${path.goal}', (
-      app,
-    ) async {
+    testApp('every page fits a small phone at double text: $goal', (app) async {
       await app.start(textScale: 2);
       app.tester.view.physicalSize = const Size(320, 640);
       await app.settle();
-      await _walk(app, goal: path.goal, method: path.method, areas: path.areas);
+      await visitSetup(
+        app,
+        goal,
+        (_) async => expect(app.tester.takeException(), isNull),
+      );
     });
   }
 
-  testApp('skipped questions store the same as unanswered ones', (app) async {
+  testApp('questions that are left open are stored as before', (app) async {
     Future<void> press(String text) => app.tap(find.text(text).last);
     await app.start();
-    await press('Get started');
-    await press('Skip');
-    await app.tester.enterText(find.byType(TextField), '1994');
-    await app.settle();
-    await press('Continue');
     await press('Store my selected health information locally');
-    await press('Continue');
+    await press('Get started');
     await press('Understand my cycle');
     await press('Continue');
+    await press('Continue');
     await press('Skip');
-    // The last period: a date that is picked and cleared again is not kept.
+    // A date that is picked and then not remembered is not kept.
     await press('2');
     expect(find.text('It was July 2'), findsOneWidget);
-    await press('Clear date');
-    expect(find.text('It was July 2'), findsNothing);
     await press('I don’t remember');
-    await press('Skip');
-    await press('Skip');
-    // A length that cannot be right stops Continue; Skip puts the usual back.
-    await app.tester.enterText(find.byType(TextField).first, '500');
-    await app.settle();
-    await press('Continue');
-    expect(find.text('Please check'), findsOneWidget);
-    await press('Skip');
-    await _walk(app, goal: 'Understand my cycle');
+    await press('30');
+    await press('Not sure');
+    await press('None of these');
     await press('Open Selenya');
     for (var i = 0; i < 10; i++) {
       await app.settle();
@@ -251,44 +246,25 @@ void main() {
       containsPair('contraception', 'prefer-not-to-say'),
     );
     expect(profile.json['cycle'], containsPair('dateConfidence', 'unknown'));
+    expect(profile.json['cycle'], containsPair('regularity', 'unsure'));
     expect(await app.tester.runAsync(app.store.dailyLogs), isEmpty);
-    expect(app.vault.secrets[SecureSecretKeys.anthropicApiKey], isNull);
   });
 
-  testApp('a pregnancy date and the number of babies are stored', (app) async {
-    Future<void> press(String text) => app.tap(find.text(text).last);
+  testApp('a pregnancy date is stored', (app) async {
     await app.start();
-    await press('Get started');
-    await press('Skip');
-    await app.tester.enterText(find.byType(TextField), '1994');
-    await app.settle();
-    await press('Continue');
-    await press('Store my selected health information locally');
-    await press('Continue');
-    await press('Follow my pregnancy');
-    await press('Continue');
-    await press('Choose a date');
-    await press('1');
-    await press('OK');
-    await press('Build pregnancy timeline');
-    await press('2');
-    await _walk(app, goal: 'Follow my pregnancy');
-    await press('Open Selenya');
+    await visitSetup(app, 'Follow my pregnancy', (_) async {});
+    await app.tap(find.text('Open Selenya'));
     for (var i = 0; i < 10; i++) {
       await app.settle();
     }
-
     expect((await _stored(app))[SK.pregnancyLMP], '2026-07-01');
     final profile = (await app.tester.runAsync(app.store.healthProfile))!;
-    final reproductive = profile.json['reproductive'] as Map;
-    expect(reproductive['pregnancyLmp'], '2026-07-01');
-    expect(reproductive['numberOfBabies'], 2);
+    expect(profile.reproductive.pregnancyLmp, '2026-07-01');
   });
 
   testApp('nothing is saved before the last button', (app) async {
     await app.start();
-    await app.tap(find.text('Get started'));
-    await _walk(app, goal: 'Understand my cycle');
+    await visitSetup(app, 'Understand my cycle', (_) async {});
     expect((await _stored(app))[SK.onboarded], isNull);
     expect((await _stored(app))[SK.birthYear], isNull);
     final profile = (await app.tester.runAsync(app.store.healthProfile))!;
@@ -296,21 +272,37 @@ void main() {
     expect(await app.tester.runAsync(app.store.dailyLogs), isEmpty);
   });
 
+  testApp('with less motion the pages fade and the ring is there', (app) async {
+    app.tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      app.tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await app.start();
+    await visitSetup(app, 'Understand my cycle', (_) async {
+      expect(
+        find.descendant(
+          of: find.byType(AnimatedSwitcher).first,
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
+    });
+    final ring = app.tester.widget<CycleRing>(find.byType(CycleRing));
+    expect(ring.entrance!.value, 1);
+  });
+
   testWidgets('a failed finish says so and can be tried again', (tester) async {
     var tries = 0;
     await pumpScreen(
       tester,
       Scaffold(
-        body: FinishPage(
+        body: RingPage(
           SetupContext(
-            draft: ObDraft(),
+            draft: _draft('cycle'),
             today: '2026-07-15',
             edit: (change) => change(),
             next: () {},
-            back: () {},
-            number: null,
-            total: 1,
-            scroll: ScrollController(),
           ),
           saving: false,
           error: 'Could not finish setup. Please try again.',
@@ -318,6 +310,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(
       find.text('Could not finish setup. Please try again.'),
       findsOneWidget,

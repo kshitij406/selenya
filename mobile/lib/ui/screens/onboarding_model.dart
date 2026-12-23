@@ -1,68 +1,52 @@
 // Questions, answers and the profile they produce. Port of the logic in
 // app/src/screens/Onboarding.tsx.
-import '../../domain/assistant_models.dart';
 import '../../domain/daily_log.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/health_profile.dart';
-import '../../domain/limits.dart';
+import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 
-enum ObStep {
+/// The pages of setup. Each asks one thing. docs/SETUP_STEPS.md says why each
+/// is there; everything else is asked in Your details.
+enum SetupPage {
   welcome,
-  name,
-  birthYear,
-  privacy,
   goal,
-  cycleContext,
-  cycleHistory,
-  hormonalContext,
-  pregnancyContext,
-  ttcContext,
-  tracking,
-  symptomBaseline,
+  birthYear,
+  contraception,
+  lastPeriod,
+  cycleLength,
   conditions,
-  cycleSignals,
-  wellbeing,
-  movement,
-  biometrics,
-  sleep,
-  summary,
-  ai,
-  finish,
+  pregnancyDate,
+  ring,
 }
 
 class ObOption {
-  const ObOption(this.id, this.label, {this.detail, this.icon});
+  const ObOption(this.id, this.label, {this.detail});
   final String id;
   final String label;
   final String? detail;
-  final String? icon;
 }
 
 const goalOptions = [
   ObOption(
     'cycle',
     'Understand my cycle',
-    icon: '◒',
     detail: 'Periods, body patterns, and what changes over time',
   ),
   ObOption(
     'ttc',
     'Try to conceive',
-    icon: '✦',
     detail: 'A cautious fertile window, with ovulation tests and temperature',
   ),
   ObOption(
     'pregnancy',
     'Follow my pregnancy',
-    icon: '◡',
     detail: 'Estimated dates, weekly information and a private journal',
   ),
   ObOption(
     'peri',
     'Follow perimenopause',
-    icon: '≈',
     detail: 'Changing cycles, hot flashes, sleep, and symptom trends',
   ),
 ];
@@ -179,17 +163,6 @@ String datingDateLabel(String method) => switch (method) {
   _ => 'Embryo transfer date',
 };
 
-const trackingAreas = [
-  ObOption('periods', 'Periods and spotting', icon: '◒'),
-  ObOption('symptoms', 'Symptoms and pain', icon: '✣'),
-  ObOption('mood', 'Mood and energy', icon: '◡'),
-  ObOption('discharge', 'Discharge', icon: '◌'),
-  ObOption('sleep', 'Sleep', icon: '☾'),
-  ObOption('movement', 'Movement', icon: '↗'),
-  ObOption('fertility', 'Fertility signals', icon: '✦'),
-  ObOption('sexual-wellbeing', 'Sexual wellbeing', icon: '♡'),
-];
-
 const symptomOptions = [
   ObOption('cramps', 'Cramps'),
   ObOption('fatigue', 'Fatigue'),
@@ -300,46 +273,46 @@ num? _number(String text) {
   return value != null && value.isFinite ? value : null;
 }
 
+/// The conditions that change an estimate. The others are in Your details.
+final estimateConditions = [
+  for (final option in conditionOptions)
+    if (const {'pcos', 'perimenopause', 'postpartum'}.contains(option.id))
+      option,
+];
+
+/// What is stored when somebody is not sure of their usual cycle.
+const usualCycleLength = 28;
+const usualPeriodLength = 5;
+
+const minimumAge = 13;
+
+bool validAge(int? age) => age != null && age >= minimumAge && age <= 100;
+
+/// What the profile says about an age. Setup and Your details store the same.
+JsonMap agePrivacy(int? age) => {
+  'ageBand': switch (age) {
+    null => 'unknown',
+    >= 18 => 'adult',
+    >= 16 => '16-17',
+    _ => '13-15',
+  },
+  'minimumAgeConfirmed': validAge(age),
+};
+
 /// The answers so far. The screen changes them in place.
 class ObDraft {
-  String displayName = '';
   String birthYear = '';
   bool privacyAccepted = false;
   String? goal;
   String regularity = 'unsure';
   String contraception = 'unknown';
 
-  /// Newest first; empty when not given.
-  final List<String> periodStarts = ['', '', ''];
-  String dateConfidence = 'unknown';
-  String typicalCycleLength = '28';
-  String typicalPeriodLength = '5';
-
-  /// 'YYYY-MM'
-  String tryingSince = '';
+  /// Newest first. Setup asks for one, an import can bring more.
+  List<ISODate> periodStarts = [];
+  int cycleLength = usualCycleLength;
   String datingMethod = 'lmp';
   String datingDate = '';
-  int numberOfBabies = 1;
-  List<String> trackingAreas = ['periods', 'symptoms', 'mood'];
-  List<String> baselineSymptoms = [];
   List<String> conditions = [];
-  List<String> abnormalities = [];
-  List<String> hormonalSignals = [];
-  String? sleepImpact;
-  String? skinImpact;
-  String? activityImpact;
-  List<String> mentalHealthSignals = [];
-  List<String> sexualWellnessGoals = [];
-  String activityLevel = 'unknown';
-  String wearable = 'unknown';
-  String heightCm = '';
-  String weightKg = '';
-  List<String> sleepGoals = [];
-
-  /// anthropic | openai
-  String provider = 'anthropic';
-  String apiKey = '';
-  String model = defaultAnthropicModel;
 
   bool healthImportAttempted = false;
   String healthAuthorization = 'not-determined';
@@ -348,88 +321,21 @@ class ObDraft {
       ? year - int.parse(birthYear)
       : null;
 
-  bool birthYearValid(int year) => switch (ageIn(year)) {
-    final age? => age >= 13 && age <= 100,
-    null => false,
-  };
-
   bool get hormonal => _hormonalMethods.contains(contraception);
-  String get firstName => displayName.trim().split(RegExp(r'\s+')).first;
-  List<String> get givenStarts => [
-    for (final date in periodStarts)
-      if (date.isNotEmpty) date,
-  ];
 
-  List<ObStep> steps(int year) => [
-    ObStep.welcome,
-    ObStep.name,
-    ObStep.birthYear,
-    ObStep.privacy,
-    ObStep.goal,
+  List<SetupPage> get pages => [
+    SetupPage.welcome,
+    SetupPage.goal,
+    SetupPage.birthYear,
     if (goal == 'pregnancy')
-      ObStep.pregnancyContext
+      SetupPage.pregnancyDate
     else ...[
-      ObStep.cycleContext,
-      hormonal ? ObStep.hormonalContext : ObStep.cycleHistory,
-      if (goal == 'ttc') ObStep.ttcContext,
+      SetupPage.contraception,
+      if (!hormonal) ...[SetupPage.lastPeriod, SetupPage.cycleLength],
+      SetupPage.conditions,
     ],
-    ObStep.tracking,
-    ObStep.symptomBaseline,
-    ObStep.conditions,
-    if (goal != 'pregnancy') ObStep.cycleSignals,
-    ObStep.wellbeing,
-    ObStep.movement,
-    ObStep.biometrics,
-    if (trackingAreas.contains('sleep') ||
-        sleepImpact == 'yes' ||
-        goal == 'peri')
-      ObStep.sleep,
-    ObStep.summary,
-    if (offersAssistant(year)) ObStep.ai,
-    ObStep.finish,
+    SetupPage.ring,
   ];
-
-  void chooseProvider(String next) {
-    provider = next;
-    model = next == 'anthropic' ? defaultAnthropicModel : defaultOpenAiModel;
-  }
-
-  bool offersAssistant(int year) => (ageIn(year) ?? 0) >= 18;
-
-  /// Mistakes in the numbers on the page about recent periods.
-  String? get cycleNumbersError => _joined([
-    limitTextError('cycleLength', typicalCycleLength),
-    limitTextError('periodLength', typicalPeriodLength),
-  ]);
-
-  /// Mistakes in height and weight.
-  String? get measurementsError => _joined([
-    limitTextError('heightCm', heightCm),
-    limitTextError('weightKg', weightKg),
-  ]);
-
-  static String? _joined(List<String?> errors) {
-    final text = errors.nonNulls.join(' ');
-    return text.isEmpty ? null : text;
-  }
-
-  /// What the summary says about predictions.
-  String get forecastSummary {
-    final count = givenStarts.length;
-    if (goal == 'pregnancy') {
-      return datingDate.isEmpty
-          ? 'Pregnancy timeline waiting for a date'
-          : switch (datingMethod) {
-              'clinician-edd' => 'Timeline from your assigned due date',
-              'lmp' => 'Provisional timeline from your last period',
-              _ => 'Provisional timeline from the date you gave',
-            };
-    }
-    if (hormonal) return 'Bleeding tracking; fertility forecast paused';
-    return count > 0
-        ? '$count period start${count == 1 ? '' : 's'} added; still learning'
-        : 'No forecast until you log a real period';
-  }
 
   PregnancyDatingResult? get pregnancyDating =>
       goal == 'pregnancy' && datingDate.isNotEmpty
@@ -444,21 +350,28 @@ class ObDraft {
 
   /// Days to log as period starts, newest first.
   List<ISODate> get startsToLog => goal != 'pregnancy'
-      ? (givenStarts..sort((a, b) => b.compareTo(a)))
+      ? ([...periodStarts]..sort((a, b) => b.compareTo(a)))
       : datingMethod == 'lmp' && datingDate.isNotEmpty
       ? [datingDate]
       : const [];
 
-  /// The complete profile, replacing whatever was stored.
+  /// The settings that go with the profile.
+  Map<String, String> get settings => {
+    SK.goal: goal!,
+    SK.birthYear: birthYear,
+    SK.cycleLength: '$cycleLength',
+    // Older pregnancy views read this instead of the profile.
+    SK.pregnancyLMP: ?pregnancyDating?.gestationalStart,
+  };
+
+  /// The complete profile, replacing whatever was stored. What setup does not
+  /// ask is left as it is in an empty profile.
   JsonMap profile({required int year, required String now}) {
     final age = ageIn(year);
     final latest = startsToLog.firstOrNull;
     final dating = pregnancyDating;
     final pregnant = goal == 'pregnancy';
-    List<String> real(List<String> answers) => [
-      for (final answer in answers)
-        if (answer != 'none') answer,
-    ];
+    final empty = createDefaultHealthProfile(now);
     JsonMap consent(String purpose, String state) => {
       'purpose': purpose,
       'state': state,
@@ -466,20 +379,18 @@ class ObDraft {
       'decidedAt': now,
     };
     return {
-      ...createDefaultHealthProfile(now).json,
-      'displayName': displayName.trim().isEmpty ? null : displayName.trim(),
+      ...empty.json,
+      'displayName': null,
       'birthYear': _number(birthYear),
       'goals': [goal],
       'primaryGoal': goal,
       'cycle': {
+        ...empty.section('cycle'),
         'regularity': regularity,
         'lastPeriodStart': latest,
-        'typicalCycleLength': hormonal ? null : _number(typicalCycleLength),
-        'typicalPeriodLength': _number(typicalPeriodLength),
-        'dateConfidence': latest == null ? 'unknown' : dateConfidence,
-        'abnormalities': real(abnormalities),
-        'baselineSymptoms': real(baselineSymptoms),
-        'hormonalSignals': real(hormonalSignals),
+        'typicalCycleLength': hormonal ? null : cycleLength,
+        'typicalPeriodLength': usualPeriodLength,
+        'dateConfidence': latest == null ? 'unknown' : 'known',
       },
       'reproductive': {
         'contraception': contraception,
@@ -489,26 +400,8 @@ class ObDraft {
         'pregnancyDating': dating == null
             ? null
             : {...dating.toJson()..remove('explanation'), 'updatedAt': now},
-        'numberOfBabies': pregnant ? numberOfBabies : null,
-        'tryingSince': goal == 'ttc' && tryingSince.isNotEmpty
-            ? tryingSince
-            : null,
       },
       'conditions': conditions,
-      'wellbeing': {
-        'sleepImpact': sleepImpact,
-        'sleepGoals': sleepGoals,
-        'skinImpact': skinImpact,
-        'activityImpact': activityImpact,
-        'activityLevel': activityLevel,
-        'wearable': wearable,
-        'mentalHealthSignals': mentalHealthSignals,
-        'sexualWellnessGoals': sexualWellnessGoals,
-      },
-      'biometrics': {
-        'heightCm': _number(heightCm),
-        'weightKg': _number(weightKg),
-      },
       'permissions': {
         'motionFitness': 'not-requested',
         'healthData': switch (healthAuthorization) {
@@ -520,13 +413,7 @@ class ObDraft {
         'notifications': 'not-requested',
       },
       'privacy': {
-        'ageBand': switch (age) {
-          null => 'unknown',
-          >= 18 => 'adult',
-          >= 16 => '16-17',
-          _ => '13-15',
-        },
-        'minimumAgeConfirmed': birthYearValid(year),
+        ...agePrivacy(age),
         'localOnly': true,
         'onboardingVersion': 2,
         'consentLedger': [
@@ -534,12 +421,7 @@ class ObDraft {
             'local-health-storage',
             privacyAccepted ? 'granted' : 'declined',
           ),
-          consent(
-            'assistant-sharing',
-            (age ?? 0) >= 18 && apiKey.trim().isNotEmpty
-                ? 'granted'
-                : 'not-requested',
-          ),
+          consent('assistant-sharing', 'not-requested'),
           consent(
             'health-import',
             !healthImportAttempted

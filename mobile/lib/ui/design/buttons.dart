@@ -45,7 +45,7 @@ class PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final (fill, ink) = switch (look) {
-      _ when onTap == null => (p.inset, p.soft),
+      _ when onTap == null => (p.line, p.soft),
       ButtonLook.main => (p.period.fill, p.period.onFill),
       ButtonLook.tinted => (p.period.tint, p.period.text),
       ButtonLook.dark => (p.ink, p.card),

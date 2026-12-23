@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../domain/content/tracker_catalog.dart';
 import '../components/dialogs.dart';
+import '../design/info.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
@@ -138,6 +139,15 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
       title: 'What you log',
       close: true,
       note: '$shown of ${sections.length} shown',
+      trailing: const InfoButton(
+        Info(
+          'What hiding does',
+          'Hiding only changes what Log shows. Your entries are never '
+              'deleted, and history, reports, patterns, imports and exports '
+              'keep all of them.',
+        ),
+        round: true,
+      ),
       bottom: readOnly
           ? null
           : PillButton('Save', look: ButtonLook.dark, onTap: _save),
@@ -165,16 +175,6 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
               else
                 toggle(section),
           ],
-        ),
-        Padding(
-          padding: EdgeInsets.zero,
-          child: Text(
-            'Hiding only changes what Log shows. Your entries are never '
-            'deleted, and history, reports, patterns, imports and exports '
-            'keep all of them.',
-            textAlign: TextAlign.center,
-            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-          ),
         ),
         if (!readOnly)
           PillButton(

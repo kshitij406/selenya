@@ -112,7 +112,8 @@ void main() {
   testApp('13. fertile days come with their whole range', (app) async {
     await _seed(app, 'ttc');
     await app.start();
-    expect(_said(app), contains('could be 3–24 jul'));
+    expect(_said(app), contains('3–24 jul'));
+    expect(_said(app), contains('still learning your cycle'));
     await app.open(Routes.ttc);
     expect(_said(app), contains('from jul 3 to jul 24'));
   });

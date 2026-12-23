@@ -1,4 +1,5 @@
-// Welcome, name, birth year, privacy and goal.
+// The pages everybody gets first: welcome with consent, the goal and the year
+// of birth.
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/card.dart';
@@ -7,184 +8,35 @@ import '../../design/glyphs.dart';
 import '../../design/mark.dart';
 import '../../design/rows.dart';
 import '../../design/tokens.dart';
+import '../../design/wheel.dart';
 import '../onboarding_model.dart';
 import 'frame.dart';
 
+/// Says hello and asks for the one permission that everything else needs.
 class WelcomePage extends StatelessWidget {
-  const WelcomePage(this.setup, {super.key});
+  const WelcomePage(this.setup, {super.key, required this.openPolicy});
   final SetupContext setup;
-
-  @override
-  Widget build(BuildContext context) => SetupFrame(
-    setup,
-    above: const Padding(
-      padding: EdgeInsets.fromLTRB(Space.s4, Space.s32, Space.s4, Space.s8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: SelenyaMark(size: 88, label: 'Selenya'),
-      ),
-    ),
-    title: 'Welcome to Selenya',
-    action: 'Get started',
-    onAction: setup.next,
-    children: [
-      const RowsCard(
-        rows: [
-          CardRow(
-            title: 'Your records are stored on this phone',
-            glyph: Glyphs.lock,
-          ),
-          CardRow(
-            title: 'Estimates are ranges and say they are estimates',
-            glyph: Glyphs.calendar,
-          ),
-          CardRow(title: 'Most questions can be skipped', glyph: Glyphs.done),
-        ],
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-        child: Text(
-          'Educational estimates only, not diagnosis or birth control.',
-          style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-        ),
-      ),
-    ],
-  );
-}
-
-class NamePage extends StatelessWidget {
-  const NamePage(this.setup, {super.key});
-  final SetupContext setup;
-
-  @override
-  Widget build(BuildContext context) {
-    final draft = setup.draft;
-    return SetupFrame(
-      setup,
-      title: 'What should Selenya call you?',
-      note: 'A first name or nickname is enough. It never has to leave your device.',
-      action: draft.displayName.trim().isEmpty
-          ? 'Continue'
-          : 'Continue as ${draft.firstName}',
-      onAction: setup.next,
-      onSkip: setup.next,
-      children: [
-        DesignCard(
-          child: DraftField(
-            label: 'Name or nickname',
-            hint: 'Optional',
-            capitals: TextCapitalization.words,
-            initial: draft.displayName,
-            onChanged: (value) => setup.edit(() => draft.displayName = value),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class BirthYearPage extends StatelessWidget {
-  const BirthYearPage(this.setup, {super.key});
-  final SetupContext setup;
-
-  @override
-  Widget build(BuildContext context) {
-    final draft = setup.draft;
-    final year = int.parse(setup.today.substring(0, 4));
-    final valid = draft.birthYearValid(year);
-    return SetupFrame(
-      setup,
-      title: 'What year were you born?',
-      note: 'Age changes which cycle ranges are considered typical. It does not decide what your body should do.',
-      action: 'Continue',
-      onAction: valid ? setup.next : null,
-      children: [
-        DesignCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.s8,
-            children: [
-              DraftField(
-                label: 'Birth year',
-                hint: '1998',
-                digits: 4,
-                initial: draft.birthYear,
-                onChanged: (value) => setup.edit(() => draft.birthYear = value),
-              ),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  valid ? '${draft.ageIn(year)} years old' : 'Age 13 or older',
-                  style: TypeScale.small,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const RowsCard(
-          rows: [
-            TextRow(
-              title: 'Why we ask',
-              text: 'Cycle variability differs across adolescence, adulthood, and perimenopause.',
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class PrivacyPage extends StatelessWidget {
-  const PrivacyPage(
-    this.setup, {
-    super.key,
-    required this.healthAvailable,
-    required this.openPolicy,
-  });
-  final SetupContext setup;
-  final bool healthAvailable;
   final VoidCallback openPolicy;
 
   @override
   Widget build(BuildContext context) {
     final draft = setup.draft;
-    final year = int.parse(setup.today.substring(0, 4));
     return SetupFrame(
-      setup,
-      title: 'Your core health history stays on this device.',
-      note: 'Selenya needs permission to store the answers and logs you choose to enter. You can export or erase them from the You page.',
-      action: 'Continue',
+      first: true,
+      above: const Padding(
+        padding: EdgeInsets.only(top: Space.s32, bottom: Space.s8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SelenyaMark(size: 88, label: 'Selenya'),
+        ),
+      ),
+      title: 'Welcome to Selenya',
+      note:
+          'Your records stay on this phone unless you choose to share or '
+          'export them.',
+      action: 'Get started',
       onAction: draft.privacyAccepted ? setup.next : null,
       children: [
-        RowsCard(
-          rows: [
-            const PetalRow(
-              title: 'Core tracking',
-              state: 'Local',
-              filled: true,
-              text: 'Cycle dates, symptoms, notes, and your profile are stored in Selenya’s local database.',
-            ),
-            const PetalRow(
-              title: 'Cloud account',
-              state: 'Off',
-              filled: false,
-              text: 'No Selenya account, advertising profile, or background cloud sync is created.',
-            ),
-            PetalRow(
-              title: healthAvailable ? 'AI and health imports' : 'AI assistant',
-              state: 'Ask first',
-              filled: false,
-              text: healthAvailable
-                  ? 'They remain separate and require an explicit setup or operating-system permission later.'
-                  : 'It remains separate and works only after you set it up.',
-            ),
-          ],
-        ),
-        if ((draft.ageIn(year) ?? 18) < 18)
-          const NoticeCard(
-            title: 'Age-aware setup',
-            text: 'Optional AI setup is hidden for this profile. Regional or guardian requirements may also apply before distribution.',
-          ),
         RowsCard(
           rows: [
             SwitchRow(
@@ -217,18 +69,89 @@ class GoalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final draft = setup.draft;
+    Widget tile(int index) {
+      final option = goalOptions[index];
+      return GoalTile(
+        option.label,
+        glyph: _glyphs[option.id]!,
+        selected: draft.goal == option.id,
+        dimmed: draft.goal != null && draft.goal != option.id,
+        onTap: () => setup.edit(() => draft.goal = option.id),
+      );
+    }
+
     return SetupFrame(
-      setup,
       title: 'What should Selenya follow?',
-      note: 'This changes the rest of setup. You can switch modes later without losing your history.',
+      note: 'You can switch later without losing your history.',
       action: 'Continue',
       onAction: draft.goal == null ? null : setup.next,
+      children: TypeScale.isLarge(context)
+          ? [for (var i = 0; i < 4; i++) tile(i)]
+          : [
+              for (final i in const [0, 2])
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.gap,
+                    children: [
+                      Expanded(child: tile(i)),
+                      Expanded(child: tile(i + 1)),
+                    ],
+                  ),
+                ),
+            ],
+    );
+  }
+}
+
+class BirthYearPage extends StatefulWidget {
+  const BirthYearPage(this.setup, {super.key});
+  final SetupContext setup;
+
+  @override
+  State<BirthYearPage> createState() => _BirthYearPageState();
+}
+
+class _BirthYearPageState extends State<BirthYearPage> {
+  /// In the middle of the wheel. It is an answer only once the person moves
+  /// the wheel or taps Continue.
+  late int _shown =
+      int.tryParse(widget.setup.draft.birthYear) ?? widget.setup.year - 28;
+
+  @override
+  Widget build(BuildContext context) {
+    final setup = widget.setup;
+    final age = setup.year - _shown;
+    final valid = validAge(age);
+    return SetupFrame(
+      title: 'What year were you born?',
+      note: 'Cycles can change with age.',
+      action: 'Continue',
+      notice: !valid
+          ? 'Selenya is for people aged $minimumAge or older.'
+          : age < 18
+          ? 'Regional or guardian requirements may also apply.'
+          : null,
+      onAction: valid
+          ? () {
+              setup.draft.birthYear = '$_shown';
+              setup.next();
+            }
+          : null,
       children: [
-        Choices(
-          goalOptions,
-          selected: draft.goal,
-          leading: (option) => GlyphIcon(_glyphs[option.id]!, size: 28),
-          onSelect: (id) => setup.edit(() => draft.goal = id),
+        DesignCard(
+          child: NumberWheel(
+            first: setup.year - 100,
+            last: setup.year,
+            value: _shown,
+            label: 'Year of birth',
+            onChanged: (year) => setState(() {
+              _shown = year;
+              setup.draft.birthYear = validAge(setup.year - year)
+                  ? '$year'
+                  : '';
+            }),
+          ),
         ),
       ],
     );

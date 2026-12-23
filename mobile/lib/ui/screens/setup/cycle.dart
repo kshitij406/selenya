@@ -1,4 +1,4 @@
-// Contraception and recent periods.
+// The questions behind the first estimate.
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,8 +7,11 @@ import '../../../domain/engine/cycle.dart' show addDays;
 import '../../design/buttons.dart';
 import '../../design/card.dart';
 import '../../design/fields.dart';
+import '../../design/glyphs.dart';
+import '../../design/month_picker.dart';
 import '../../design/rows.dart';
 import '../../design/tokens.dart';
+import '../../design/wheel.dart';
 import '../onboarding_model.dart';
 import 'frame.dart';
 
@@ -23,10 +26,12 @@ class ContraceptionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final draft = setup.draft;
     return SetupFrame(
-      setup,
       title: 'Are you using contraception now?',
       note: 'Some hormonal methods suppress ovulation or create withdrawal bleeding. That changes which predictions are responsible to show.',
       action: 'Continue',
+      notice: draft.hormonal
+          ? 'Selenya can track bleeding and medication adherence, but it will pause fertile-window estimates while this method makes them unreliable.'
+          : null,
       onAction: draft.contraception == 'unknown' ? null : setup.next,
       onSkip: () {
         draft.contraception = 'prefer-not-to-say';
@@ -43,29 +48,10 @@ class ContraceptionPage extends StatelessWidget {
   }
 }
 
-class HormonalPage extends StatelessWidget {
-  const HormonalPage(this.setup, {super.key});
-  final SetupContext setup;
-
-  @override
-  Widget build(BuildContext context) => SetupFrame(
-    setup,
-    title: 'Your fertile-window estimate is paused',
-    action: 'Continue',
-    onAction: setup.next,
-    children: const [
-      NoticeCard(
-        title: 'Fertility forecast paused',
-        text: 'Selenya can track bleeding and medication adherence, but it will pause fertile-window estimates while this method makes them unreliable.',
-      ),
-    ],
-  );
-}
-
 /// What an Apple Health import is doing, kept by the screen.
 typedef HealthShortcut = ({bool busy, String? message, VoidCallback import});
 
-class LastPeriodPage extends StatefulWidget {
+class LastPeriodPage extends StatelessWidget {
   const LastPeriodPage(this.setup, {super.key, required this.health});
   final SetupContext setup;
 
@@ -73,70 +59,47 @@ class LastPeriodPage extends StatefulWidget {
   final HealthShortcut? health;
 
   @override
-  State<LastPeriodPage> createState() => _LastPeriodPageState();
-}
-
-class _LastPeriodPageState extends State<LastPeriodPage> {
-  /// The calendar keeps its own selection, so clearing starts a new one.
-  var _cleared = 0;
-
-  void _set(String date) => widget.setup.edit(() {
-    widget.setup.draft.periodStarts[0] = date;
-    if (date.isNotEmpty) widget.setup.draft.dateConfidence = 'known';
-  });
-
-  @override
   Widget build(BuildContext context) {
-    final setup = widget.setup;
     final draft = setup.draft;
-    final value = draft.periodStarts[0];
+    final value = draft.periodStarts.firstOrNull;
     final locale = Localizations.localeOf(context).toString();
     return SetupFrame(
-      setup,
       title: 'When did your last period start?',
       note:
           'A period start, not spotting. You can change it later in Calendar.',
-      action: value.isEmpty
+      action: value == null
           ? 'Continue'
           : 'It was ${DateFormat.MMMMd(locale).format(dateOf(value))}',
-      onAction: setup.next,
+      onAction: value == null ? null : setup.next,
       skip: 'I don’t remember',
       onSkip: () {
-        draft.dateConfidence = 'unknown';
+        draft.periodStarts = [];
         setup.next();
       },
       children: [
         DesignCard(
-          child: Column(
-            children: [
-              _Month(
-                key: ValueKey((widget.health?.message, _cleared)),
-                value: value,
-                today: setup.today,
-                onSelect: _set,
-              ),
-              if (value.isNotEmpty)
-                PillButton(
-                  'Clear date',
-                  small: true,
-                  look: ButtonLook.plain,
-                  onTap: () {
-                    _cleared++;
-                    _set('');
-                  },
-                ),
-            ],
+          child: MonthPicker(
+            value: value,
+            today: setup.today,
+            first: _earliest(setup.today),
+            onSelect: (date) => setup.edit(
+              () => draft.periodStarts = [
+                date,
+                for (final other in draft.periodStarts.skip(1))
+                  if (other != date) other,
+              ],
+            ),
           ),
         ),
-        if (widget.health case final health?)
+        if (health case final health?)
           DesignCard(
             title: 'Bring in period history from Apple Health',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Space.s8,
               children: [
-                const Text(
-                  'Selenya requests read-only access to menstrual-flow records, keeps their source attached, and never replaces a period date you entered yourself.',
+                Text(
+                  health.message ?? 'Read only. A date you entered yourself is never replaced.',
                 ),
                 PillButton(
                   health.busy
@@ -148,8 +111,6 @@ class _LastPeriodPageState extends State<LastPeriodPage> {
                   look: ButtonLook.plain,
                   onTap: health.busy ? null : health.import,
                 ),
-                if (health.message case final message?)
-                  Semantics(liveRegion: true, child: Text(message)),
               ],
             ),
           ),
@@ -158,100 +119,82 @@ class _LastPeriodPageState extends State<LastPeriodPage> {
   }
 }
 
-/// A month to pick the day in: the calendar of the date picker, on the page.
-class _Month extends StatelessWidget {
-  const _Month({
-    super.key,
-    required this.value,
-    required this.today,
-    required this.onSelect,
-  });
-  final String value;
-  final String today;
-  final ValueChanged<String> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final theme = Theme.of(context);
-    final ink = WidgetStateColor.resolveWith(
-      (states) => states.contains(WidgetState.selected)
-          ? p.period.onFill
-          : states.contains(WidgetState.disabled)
-          ? p.soft
-          : p.ink,
-    );
-    final fill = WidgetStateColor.resolveWith(
-      (states) => states.contains(WidgetState.selected)
-          ? p.period.fill
-          : Colors.transparent,
-    );
-    final earliest = _earliest(today);
-    // An imported date may lie outside the span.
-    final first = value.isNotEmpty && value.compareTo(earliest) < 0
-        ? value
-        : earliest;
-    final last = value.compareTo(today) > 0 ? value : today;
-    return Theme(
-      data: theme.copyWith(
-        datePickerTheme: theme.datePickerTheme.copyWith(
-          dayStyle: TypeScale.number(17),
-          weekdayStyle: TypeScale.label.copyWith(color: p.soft),
-          dayForegroundColor: ink,
-          dayBackgroundColor: fill,
-          todayForegroundColor: ink,
-          todayBackgroundColor: fill,
-        ),
-      ),
-      // The grid has rows of a fixed height, as in the date picker.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: Material(
-          type: MaterialType.transparency,
-          child: CalendarDatePicker(
-            initialDate: value.isEmpty ? null : dateOf(value),
-            firstDate: dateOf(first),
-            lastDate: dateOf(last),
-            currentDate: dateOf(today),
-            onDateChanged: (date) => onSelect(isoDateOf(date)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class EarlierPeriodsPage extends StatelessWidget {
-  const EarlierPeriodsPage(this.setup, {super.key});
+class CycleLengthPage extends StatelessWidget {
+  const CycleLengthPage(this.setup, {super.key});
   final SetupContext setup;
 
   @override
   Widget build(BuildContext context) {
     final draft = setup.draft;
     return SetupFrame(
-      setup,
-      title: 'When did the periods before start?',
-      note: 'Up to two more period starts. Fewer dates are completely fine.',
+      title: 'How long is your cycle, usually?',
+      note: 'From the first day of one period to the day before the next.',
       action: 'Continue',
       onAction: setup.next,
-      onSkip: setup.next,
+      skip: 'Not sure',
+      onSkip: () {
+        draft.cycleLength = usualCycleLength;
+        setup.next();
+      },
+      children: [
+        DesignCard(
+          child: NumberWheel(
+            first: 15,
+            last: 180,
+            value: draft.cycleLength,
+            unit: 'days',
+            label: 'Usual cycle length',
+            onChanged: (days) => draft.cycleLength = days,
+          ),
+        ),
+        RowsCard(
+          rows: [
+            SwitchRow(
+              title: 'Often unpredictable',
+              text: 'Shows wider ranges.',
+              glyph: Glyphs.graphs,
+              on: draft.regularity == 'irregular',
+              onChanged: (on) => setup.edit(
+                () => draft.regularity = on ? 'irregular' : 'unsure',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class ConditionsPage extends StatelessWidget {
+  const ConditionsPage(this.setup, {super.key});
+  final SetupContext setup;
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = setup.draft;
+    return SetupFrame(
+      title: 'Have you been told you have any of these?',
+      note: 'Used to widen uncertainty and tailor caution, not as a diagnosis.',
+      action: 'Continue',
+      onAction: draft.conditions.isEmpty ? null : setup.next,
+      skip: 'None of these',
+      onSkip: () {
+        draft.conditions = [];
+        setup.next();
+      },
       children: [
         RowsCard(
           rows: [
-            for (final (index, label) in const [
-              (1, 'One before'),
-              (2, 'Two before'),
-            ])
-              DateRow(
-                title: label,
-                value: draft.periodStarts[index],
-                today: setup.today,
-                first: _earliest(setup.today),
-                last: setup.today,
-                onChanged: (date) => setup.edit(() {
-                  draft.periodStarts[index] = date;
-                  if (date.isNotEmpty) draft.dateConfidence = 'known';
-                }),
+            for (final option in estimateConditions)
+              CheckRow(
+                title: option.label,
+                selected: draft.conditions.contains(option.id),
+                onTap: () => setup.edit(
+                  () => draft.conditions = toggleAnswer(
+                    draft.conditions,
+                    option.id,
+                  ),
+                ),
               ),
           ],
         ),
@@ -260,87 +203,45 @@ class EarlierPeriodsPage extends StatelessWidget {
   }
 }
 
-class RegularityPage extends StatelessWidget {
-  const RegularityPage(this.setup, {super.key});
+class PregnancyDatePage extends StatelessWidget {
+  const PregnancyDatePage(this.setup, {super.key});
   final SetupContext setup;
 
   @override
   Widget build(BuildContext context) {
     final draft = setup.draft;
+    final today = setup.today;
+    final assigned = draft.datingMethod == 'clinician-edd';
     return SetupFrame(
-      setup,
-      title: 'Are your cycles predictable?',
+      title: 'Which date should your timeline start from?',
+      note: 'It does not confirm gestational age or replace prenatal care.',
       action: 'Continue',
-      onAction: setup.next,
-      onSkip: setup.next,
-      children: [
-        Choices(
-          regularityOptions,
-          selected: draft.regularity,
-          onSelect: (id) => setup.edit(() => draft.regularity = id),
-        ),
-      ],
-    );
-  }
-}
-
-class LengthsPage extends StatefulWidget {
-  const LengthsPage(this.setup, {super.key});
-  final SetupContext setup;
-
-  @override
-  State<LengthsPage> createState() => _LengthsPageState();
-}
-
-class _LengthsPageState extends State<LengthsPage> {
-  String? _error;
-
-  @override
-  Widget build(BuildContext context) {
-    final setup = widget.setup;
-    final draft = setup.draft;
-    return SetupFrame(
-      setup,
-      title: 'How long are your cycle and period, usually?',
-      note: 'In days. Change them if you know yours.',
-      action: 'Continue',
-      onAction: () {
-        final error = draft.cycleNumbersError;
-        error == null ? setup.next() : setState(() => _error = error);
-      },
+      onAction: draft.datingDate.isEmpty ? null : setup.next,
       onSkip: () {
-        if (draft.cycleNumbersError != null) {
-          draft
-            ..typicalCycleLength = '28'
-            ..typicalPeriodLength = '5';
-        }
+        draft.datingDate = '';
         setup.next();
       },
       children: [
-        DesignCard(
-          child: Column(
-            spacing: Space.s12,
-            children: [
-              DraftField(
-                label: 'Usual cycle, days',
-                digits: 6,
-                initial: draft.typicalCycleLength,
-                onChanged: (value) => draft.typicalCycleLength = value,
-              ),
-              DraftField(
-                label: 'Usual bleeding, days',
-                digits: 6,
-                initial: draft.typicalPeriodLength,
-                onChanged: (value) => draft.typicalPeriodLength = value,
-              ),
-            ],
-          ),
+        Choices(
+          datingOptions,
+          selected: draft.datingMethod,
+          onSelect: (id) => setup.edit(() {
+            draft.datingMethod = id;
+            draft.datingDate = '';
+          }),
         ),
-        if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: NoticeCard(title: 'Please check', text: _error!),
-          ),
+        RowsCard(
+          rows: [
+            DateRow(
+              title: datingDateLabel(draft.datingMethod),
+              value: draft.datingDate,
+              today: today,
+              first: assigned ? today : addDays(today, -365 * 40),
+              last: assigned ? addDays(today, 300) : today,
+              onChanged: (date) => setup.edit(() => draft.datingDate = date),
+            ),
+          ],
+        ),
       ],
     );
   }

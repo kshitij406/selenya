@@ -17,6 +17,7 @@ import '../../domain/limits.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../components/dialogs.dart';
+import '../design/info.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
@@ -91,17 +92,30 @@ class ContraceptionScreen extends ConsumerWidget {
 
     return SubScreen(
       title: 'Medicine',
-      note:
-          'A dated record of what you use. What you note each day stays in '
-          'your daily log.',
-      trailing: readOnly
-          ? null
-          : RoundButton(
+      trailing: Row(
+        spacing: Space.s8,
+        children: [
+          const InfoButton(
+            Info(
+              'About this record',
+              'A dated record of what you use. What you note each day stays in '
+                  'your daily log.\n\n'
+                  'Stored on this phone and encrypted, like the rest of your data. '
+                  'Reports use this history to read bleeding patterns by time '
+                  'period, not only by your current setting.',
+            ),
+            round: true,
+          ),
+          // With nothing in the list the card has the button.
+          if (!readOnly && current.isNotEmpty)
+            RoundButton(
               color: Palette.of(context).card,
               glyph: Glyphs.plus,
               label: 'Add a method',
               onTap: add,
             ),
+        ],
+      ),
       children: [
         if (readOnly) const DesignCard(child: Text(partnerReadOnlyText)),
         if (current.isEmpty)
@@ -210,16 +224,6 @@ class ContraceptionScreen extends ConsumerWidget {
           const SectionTitle('Before'),
           RowsCard(rows: [for (final entry in before) _EntryRow(entry)]),
         ],
-        Padding(
-          padding: EdgeInsets.zero,
-          child: Text(
-            'Stored on this phone and encrypted, like the rest of your data. '
-            'Reports use this history to read bleeding patterns by time '
-            'period, not only by your current setting.',
-            textAlign: TextAlign.center,
-            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-          ),
-        ),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'edges.dart';
+import 'fit_words.dart';
 import 'glyphs.dart';
 import 'info.dart';
 import 'tappable.dart';
@@ -214,7 +215,7 @@ class PageHeader extends StatelessWidget {
   Widget _title() => Semantics(
     header: true,
     child: wraps
-        ? Text(title, style: TypeScale.title)
+        ? FitWords(title, style: TypeScale.title)
         : FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -225,13 +226,49 @@ class PageHeader extends StatelessWidget {
 
 /// A title above a group of cards.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
+  const SectionTitle(this.text, {super.key}) : info = null, child = null;
+
+  /// With an info button at the end of the title. The button needs more height
+  /// than the words, so the card below comes along to keep the usual distance.
+  const SectionTitle.explained(
+    this.text, {
+    super.key,
+    required Info this.info,
+    required Widget this.child,
+  });
   final String text;
+  final Info? info;
+  final Widget? child;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.group - Space.gap),
-    child: Semantics(header: true, child: Text(text, style: TypeScale.section)),
-  );
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(text, style: TypeScale.section),
+    );
+    if (info == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.group - Space.gap),
+        child: title,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s4,
+        children: [
+          Row(
+            children: [
+              Flexible(child: title),
+              InfoButton(info!),
+            ],
+          ),
+          child!,
+        ],
+      ),
+    );
+  }
 }
 
 /// A card that starts with an icon and a heading in the colour of [tone], or

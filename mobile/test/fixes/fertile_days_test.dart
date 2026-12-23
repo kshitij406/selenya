@@ -47,7 +47,10 @@ void main() {
       logs: [for (final log in _even) log.json],
     );
     await app.start();
-    expect(find.text('Could be 3–24 Jul'), findsOneWidget);
+    // Two completed cycles: the wide range, and never the narrow one.
+    expect(find.textContaining('3–24 Jul', findRichText: true), findsOneWidget);
+    expect(find.text('Still learning your cycle'), findsOneWidget);
+    expect(find.textContaining('10–15', findRichText: true), findsNothing);
     await app.tap(find.text('Calendar'));
     expect(find.textContaining('from Jul 3 to Jul 24'), findsOneWidget);
     await app.open(Routes.ttc);

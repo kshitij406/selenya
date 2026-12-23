@@ -1,5 +1,7 @@
 // Setup, one question per page. onboarding_model.dart has the questions and
 // what is stored; setup/ has the pages.
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,44 +10,35 @@ import '../../app/providers.dart';
 import '../../data/health_store.dart';
 import '../../domain/assistant_models.dart';
 import '../../domain/daily_log.dart';
-import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
-import '../../services/secure_vault.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/glyphs.dart';
+import '../design/tokens.dart';
 import 'onboarding_model.dart';
 import 'settings.dart' show privacyPolicyUri;
 import 'setup/about.dart';
 import 'setup/cycle.dart';
-import 'setup/finish.dart';
 import 'setup/frame.dart';
-import 'setup/health.dart';
-import 'setup/pages.dart';
-import 'setup/pregnancy.dart';
+import 'setup/ring.dart';
+import 'summary.dart' show summaryProvider;
 
 /// Saves the finished questionnaire. The onboarded flag goes last, so an
 /// interrupted save starts setup again instead of opening a half-filled app.
 Future<void> saveOnboarding(
   HealthStore store,
-  SecureVault vault,
   ObDraft draft,
   DateTime now,
 ) async {
   final decidedAt = jsIsoString(now);
   await store.putHealthProfile(draft.profile(year: now.year, now: decidedAt));
   final settings = {
-    SK.goal: draft.goal!,
-    SK.birthYear: draft.birthYear,
-    SK.cycleLength: draft.typicalCycleLength,
-    SK.aiProvider: draft.provider,
-    SK.aiModel: draft.model.trim().isNotEmpty
-        ? draft.model.trim()
-        : draft.provider == 'anthropic'
-        ? defaultAnthropicModel
-        : defaultOpenAiModel,
+    ...draft.settings,
+    SK.aiProvider: 'anthropic',
+    SK.aiModel: defaultAnthropicModel,
     SK.aiBaseUrl: '',
-    // Older pregnancy views read this instead of the profile.
-    SK.pregnancyLMP: ?draft.pregnancyDating?.gestationalStart,
   };
   for (final MapEntry(:key, :value) in settings.entries) {
     await store.setSetting(key, value);
@@ -55,15 +48,6 @@ Future<void> saveOnboarding(
     if (log.flow == null) {
       await store.saveEditedDay(log.copyWith({'flow': 'medium'}));
     }
-  }
-  final key = draft.apiKey.trim();
-  if (key.isNotEmpty) {
-    await vault.write(
-      draft.provider == 'anthropic'
-          ? SecureSecretKeys.anthropicApiKey
-          : SecureSecretKeys.openAiApiKey,
-      key,
-    );
   }
   await store.setSetting(SK.onboarded, '1');
 }
@@ -76,8 +60,6 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _draft = ObDraft();
-  // Every page starts at its top.
-  final _scroll = ScrollController(keepScrollOffset: false);
   SetupPage _page = SetupPage.welcome;
   bool _saving = false;
   String? _saveError;
@@ -86,29 +68,36 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _healthMessage;
 
   late final ISODate _today = ref.read(todayProvider);
-  List<SetupPage> get _pages => setupPages(_draft, dateOf(_today).year);
+
+  /// How full the bar is. Kept, because an answer can change how many pages are
+  /// left, and the bar goes back only when the person does.
+  double _done = 0;
+  bool _forward = true;
 
   @override
   void initState() {
     super.initState();
+    // Read already, so that Summary is there when setup ends.
+    ref.listenManual(summaryProvider, (_, _) {});
     ref.read(healthDataProvider).status().then((status) {
       if (mounted) setState(() => _healthAvailable = status.available);
     });
   }
 
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _move(int by) {
-    final pages = _pages;
+  /// From [from], so that a second tap on a page that is leaving does nothing.
+  void _move(SetupPage from, int by) {
+    if (_saving || from != _page) return;
+    final pages = _draft.pages;
+    final index = (pages.indexOf(_page) + by).clamp(0, pages.length - 1);
+    // The first page with a bar is the one after the goal.
+    final asked = pages.length - SetupPage.birthYear.index;
+    final done = (index - SetupPage.goal.index) / asked;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(
-      () =>
-          _page = pages[(pages.indexOf(_page) + by).clamp(0, pages.length - 1)],
-    );
+    setState(() {
+      _page = pages[index];
+      _forward = by > 0;
+      _done = by > 0 ? math.max(_done, done) : done;
+    });
   }
 
   Future<void> _finish() async {
@@ -119,10 +108,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     try {
       await saveOnboarding(
         ref.read(storeProvider),
-        ref.read(vaultProvider),
         _draft,
         ref.read(clockProvider)(),
       );
+      await _summaryIsReady();
       if (mounted) ref.read(sessionProvider.notifier).finishOnboarding();
     } on Object {
       if (!mounted) return;
@@ -130,6 +119,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _saving = false;
         _saveError = 'Could not finish setup. Please try again.';
       });
+    }
+  }
+
+  /// The same ring has to be there when the page changes. Never waits long.
+  Future<void> _summaryIsReady() async {
+    final last = _draft.startsToLog.firstOrNull;
+    for (var i = 0; i < 20 && mounted; i++) {
+      final summary = ref.read(summaryProvider);
+      if (summary != null &&
+          summary.model.goal == _draft.goal &&
+          (last == null || summary.starts.contains(last))) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
 
@@ -156,12 +159,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         final starts = periodStartsFromLogs(await store.dailyLogs()).reversed
             .take(3)
             .toList();
-        for (var i = 0; i < 3; i++) {
-          _draft.periodStarts[i] = starts.elementAtOrNull(i) ?? '';
-        }
-        if (starts.isNotEmpty) _draft.dateConfidence = 'known';
+        _draft.periodStarts = starts;
         final length = recentCycleLength(starts);
-        if (length != null) _draft.typicalCycleLength = '$length';
+        if (length != null) _draft.cycleLength = length;
         String counted(int count, String noun) =>
             '$count $noun${count == 1 ? '' : 's'}';
         message = starts.isEmpty
@@ -180,46 +180,72 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final questions = [
-      for (final page in _pages)
-        if (page != SetupPage.welcome && page != SetupPage.finish) page,
-    ];
-    final number = questions.indexOf(_page) + 1;
+    final page = _page;
+    final first = page == SetupPage.welcome;
     final setup = SetupContext(
       draft: _draft,
       today: _today,
       edit: (change) => setState(change),
-      next: () => _move(1),
-      back: _page == SetupPage.welcome
-          ? null
-          : () {
-              if (!_saving) _move(-1);
-            },
-      number: number == 0 ? null : number,
-      total: questions.length,
-      scroll: _scroll,
+      next: () => _move(page, 1),
     );
+    final insets = MediaQuery.paddingOf(context);
     return PopScope(
-      canPop: _page == SetupPage.welcome,
+      canPop: first,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_saving) _move(-1);
+        if (!didPop) _move(page, -1);
       },
       child: Scaffold(
-        body: KeyedSubtree(key: ValueKey(_page), child: _content(setup)),
+        body: PageBackground(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _Slide(
+                forward: _forward,
+                child: KeyedSubtree(
+                  key: ValueKey(page),
+                  child: _content(setup),
+                ),
+              ),
+              if (!first)
+                Positioned(
+                  top: insets.top + Space.s16,
+                  left: insets.left + Space.side,
+                  right: insets.right + Space.side,
+                  child: Row(
+                    children: [
+                      RoundButton(
+                        color: Palette.of(context).card,
+                        glyph: Glyphs.back,
+                        label: 'Back',
+                        onTap: () => _move(page, -1),
+                      ),
+                      // The goal decides how many pages there are, so there is
+                      // no bar before it.
+                      Expanded(
+                        child: Center(
+                          child: page == SetupPage.goal
+                              ? null
+                              : SetupBar(_done),
+                        ),
+                      ),
+                      const SizedBox(width: Space.smallButton),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _content(SetupContext setup) => switch (_page) {
-    SetupPage.welcome => WelcomePage(setup),
-    SetupPage.name => NamePage(setup),
-    SetupPage.birthYear => BirthYearPage(setup),
-    SetupPage.privacy => PrivacyPage(
+    SetupPage.welcome => WelcomePage(
       setup,
-      healthAvailable: _healthAvailable,
       openPolicy: () => ref.read(deviceProvider).openLink(privacyPolicyUri),
     ),
     SetupPage.goal => GoalPage(setup),
+    SetupPage.birthYear => BirthYearPage(setup),
     SetupPage.contraception => ContraceptionPage(setup),
     SetupPage.lastPeriod => LastPeriodPage(
       setup,
@@ -227,35 +253,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ? (busy: _healthBusy, message: _healthMessage, import: _importHealth)
           : null,
     ),
-    SetupPage.earlierPeriods => EarlierPeriodsPage(setup),
-    SetupPage.regularity => RegularityPage(setup),
-    SetupPage.lengths => LengthsPage(setup),
-    SetupPage.hormonal => HormonalPage(setup),
-    SetupPage.pregnancyDate => PregnancyDatePage(setup),
-    SetupPage.babies => BabiesPage(setup),
-    SetupPage.tryingSince => TryingSincePage(setup),
-    SetupPage.areas => AreasPage(setup),
-    SetupPage.symptoms => SymptomsPage(setup),
+    SetupPage.cycleLength => CycleLengthPage(setup),
     SetupPage.conditions => ConditionsPage(setup),
-    SetupPage.cycleSignals => CycleSignalsPage(setup),
-    SetupPage.otherChanges => OtherChangesPage(setup),
-    SetupPage.impacts => ImpactsPage(setup),
-    SetupPage.mood => MoodPage(setup),
-    SetupPage.sexual => SexualPage(setup),
-    SetupPage.activity => ActivityPage(setup),
-    SetupPage.wearable => WearablePage(
-      setup,
-      healthAvailable: _healthAvailable,
-    ),
-    SetupPage.measurements => MeasurementsPage(setup),
-    SetupPage.sleepGoals => SleepGoalsPage(setup),
-    SetupPage.summary => SummaryPage(setup),
-    SetupPage.assistant => AssistantPage(setup),
-    SetupPage.finish => FinishPage(
+    SetupPage.pregnancyDate => PregnancyDatePage(setup),
+    SetupPage.ring => RingPage(
       setup,
       saving: _saving,
       error: _saveError,
       finish: _finish,
     ),
   };
+}
+
+/// The next page comes from the right and the last one leaves to the left, or
+/// the other way when going back. With less motion they fade.
+class _Slide extends StatelessWidget {
+  const _Slide({required this.forward, required this.child});
+  final bool forward;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = Motion.reduced(context);
+    return AnimatedSwitcher(
+      duration: reduced ? Motion.fade : Motion.standard.settling,
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      transitionBuilder: (page, animation) {
+        if (reduced) return FadeTransition(opacity: animation, child: page);
+        final comes = page.key == child.key;
+        return SlideTransition(
+          position:
+              CurvedAnimation(
+                parent: animation,
+                curve: Motion.standard.curve,
+                reverseCurve: Motion.standard.curve.flipped,
+              ).drive(
+                Tween(
+                  begin: Offset(comes == forward ? 1 : -1, 0),
+                  end: Offset.zero,
+                ),
+              ),
+          child: IgnorePointer(ignoring: !comes, child: page),
+        );
+      },
+      child: child,
+    );
+  }
 }

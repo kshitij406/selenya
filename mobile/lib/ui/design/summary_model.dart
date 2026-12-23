@@ -142,6 +142,22 @@ class SummaryModel {
   DateWindow? get fertileWindow =>
       cycleStart == null ? null : model.prediction.fertileWindow;
 
+  /// Fewer than three completed cycles are behind the estimates.
+  bool get learning => cycles.length < 3;
+
+  /// The fertile days to name in words. While [learning] that is every day
+  /// that may be fertile, never only the six most likely ones.
+  DateWindow? get namedFertile {
+    final likely = fertileWindow;
+    if (likely == null || !learning) return likely;
+    final margin = model.prediction.uncertaintyDays;
+    return model.forecast.fertileRange ??
+        DateWindow(
+          start: addDays(likely.start, -margin),
+          end: addDays(likely.end, margin),
+        );
+  }
+
   DailyLog? logOf(ISODate date) => _logs[date];
 
   /// The day of its cycle, or null when that is not known.
@@ -235,7 +251,7 @@ class SummaryModel {
         note: isToday ? DayNote.none : note,
       );
     }
-    final fertile = fertileWindow;
+    final fertile = namedFertile;
     if (isToday &&
         drawsEstimates &&
         model.goal == 'ttc' &&

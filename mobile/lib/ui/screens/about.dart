@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_facts.dart';
 import '../../app/providers.dart';
+import '../design/info.dart';
 import '../design/card.dart';
 import '../design/fields.dart';
 import '../design/glyphs.dart';
-import '../design/mark.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'settings.dart';
@@ -21,21 +21,16 @@ class AboutScreen extends ConsumerWidget {
     void open(Uri uri) => ref.read(deviceProvider).openLink(uri);
     return SubScreen(
       title: 'Help and about',
-      children: [
-        const DesignCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.s12,
-            children: [
-              SelenyaMark(size: 48),
-              Text(
-                'Selenya exists because reproductive-health data shouldn’t be a big company’s product to mine. '
-                'It’s built by one person who cares about that, not a company optimizing your cycle for engagement or ad targeting. '
-                'Selenya will never go behind a paywall.',
-              ),
-            ],
-          ),
+      trailing: const InfoButton(
+        Info(
+          'Why Selenya exists',
+          'Selenya exists because reproductive-health data shouldn’t be a big company’s product to mine. '
+              'It’s built by one person who cares about that, not a company optimizing your cycle for engagement or ad targeting. '
+              'Selenya will never go behind a paywall.',
         ),
+        round: true,
+      ),
+      children: [
         RowsCard(
           rows: [
             CardRow(

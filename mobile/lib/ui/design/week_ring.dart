@@ -14,6 +14,7 @@ class WeekRing extends StatelessWidget {
     required this.weeks,
     required this.centre,
     this.maxSize = 360,
+    this.entrance,
   });
 
   /// Completed weeks. More than 40 fills the ring.
@@ -22,6 +23,9 @@ class WeekRing extends StatelessWidget {
   /// The answer in the middle. Goes below the ring when the text is large.
   final Widget centre;
   final double maxSize;
+
+  /// Fills the weeks one after the other, once.
+  final Animation<double>? entrance;
 
   static const total = 40;
 
@@ -36,7 +40,7 @@ class WeekRing extends StatelessWidget {
           label: '$weeks of $total weeks',
           child: CustomPaint(
             size: Size.square(size),
-            painter: _WeekPainter(weeks, Palette.of(context)),
+            painter: _WeekPainter(weeks, Palette.of(context), entrance),
           ),
         );
         if (below) {
@@ -90,13 +94,15 @@ class WeekRingCentre extends StatelessWidget {
 }
 
 class _WeekPainter extends CustomPainter {
-  const _WeekPainter(this.weeks, this.p);
+  _WeekPainter(this.weeks, this.p, this.entrance) : super(repaint: entrance);
   final int weeks;
+  final Animation<double>? entrance;
   final Palette p;
 
   @override
   void paint(Canvas canvas, Size size) {
     const turn = 2 * math.pi / WeekRing.total;
+    final shown = weeks * Motion.easeOut.transform(entrance?.value ?? 1);
     final petal = RRect.fromRectAndRadius(
       const Rect.fromLTWH(-6.5, -152, 13, 46),
       const Radius.circular(6.5),
@@ -118,14 +124,16 @@ class _WeekPainter extends CustomPainter {
         ..drawRRect(
           petal,
           Paint()
-            ..color = week < weeks
-                ? p.period.fill
-                : p.idle.withValues(alpha: 0.7),
+            ..color = Color.lerp(
+              p.idle.withValues(alpha: 0.7),
+              p.period.fill,
+              (shown - week).clamp(0.0, 1.0),
+            )!,
         )
         ..rotate(turn);
     }
     canvas.restore();
-    final angle = math.min(weeks, WeekRing.total - 1) * turn;
+    final angle = math.min(shown, WeekRing.total - 1) * turn;
     final at = Offset(math.sin(angle), -math.cos(angle)) * 129;
     canvas
       ..drawCircle(
@@ -143,5 +151,6 @@ class _WeekPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WeekPainter old) => old.weeks != weeks || old.p != p;
+  bool shouldRepaint(_WeekPainter old) =>
+      old.weeks != weeks || old.p != p || old.entrance != entrance;
 }

@@ -15,6 +15,7 @@ import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
 import 'glyphs.dart';
+import 'info.dart';
 import 'rows.dart';
 import 'motion.dart';
 import 'safety_check.dart';
@@ -191,18 +192,25 @@ class _SummaryScreenState extends State<SummaryScreen>
 
   List<Widget> _cycleCards() => [
     _cycle(),
-    if (_model.cycleStart == null) _start(),
+    if (_model.cycleStart == null && _model.model.paused) _paused(),
     if (widget.onAnswer != null) _question(),
     if (_model.daysLate > 0) _late(),
     if (_goal == 'ttc') tryingCard(widget.onOpen),
     if (_goal == 'peri') periCard(_model.model.periScore, widget.onOpen),
-    CardPair(_fertile(), _lastPeriod()),
+    ...switch ((_fertile(), _lastPeriod())) {
+      (final fertile?, final last?) => [CardPair(fertile, last)],
+      (final fertile, final last) => [?fertile, ?last],
+    },
     if (_model.highlights.isNotEmpty) ...[
       const SectionTitle('Highlights'),
       for (final highlight in _model.highlights) _HighlightCard(highlight),
     ],
-    const SectionTitle('Your estimates'),
-    _estimates(),
+    if (_model.periodWindow != null)
+      SectionTitle.explained(
+        'Your estimates',
+        info: _basis(),
+        child: _estimates(),
+      ),
     const SectionTitle('Read more'),
     readingCard(_model.model, widget.onOpen),
   ];
@@ -218,6 +226,10 @@ class _SummaryScreenState extends State<SummaryScreen>
       title: 'Cycle',
       glyph: Glyphs.flow,
       tone: Tone.period,
+      // Why the ring is empty although periods were logged.
+      info: !known && !_model.model.paused && _model.model.diagnostics.stale
+          ? Info(_model.model.startNotice.title, _model.model.startNotice.body)
+          : null,
       trailing: !known
           ? null
           : selected == _model.today
@@ -241,19 +253,21 @@ class _SummaryScreenState extends State<SummaryScreen>
             ),
           ),
           const SizedBox(height: Space.s8),
-          CycleRing(
-            days: _model.days,
-            slots: _model.slots,
-            selected: known ? _day : 0,
-            onSelected: (day) => setState(() => _day = day),
-            dateOf: (day) =>
-                DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),
-            centre: CrossFade(
-              id: '${known ? _model.answer(_day, _short).top : null}',
-              child: _centre(known),
+          RingHero(
+            child: CycleRing(
+              days: _model.days,
+              slots: _model.slots,
+              selected: known ? _day : 0,
+              onSelected: (day) => setState(() => _day = day),
+              dateOf: (day) =>
+                  DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),
+              centre: CrossFade(
+                id: '${known ? _model.answer(_day, _short).top : null}',
+                child: ringCentre(_model, _day, _short),
+              ),
+              entrance: entrance == null ? null : _travel,
+              settles: widget.settles,
             ),
-            entrance: entrance == null ? null : _travel,
-            settles: widget.settles,
           ),
           if (!_readOnly) const SizedBox(height: Space.s12),
           if (!_readOnly)
@@ -275,38 +289,8 @@ class _SummaryScreenState extends State<SummaryScreen>
     );
   }
 
-  RingCentre _centre(bool known) {
-    if (!known) {
-      return _model.model.paused
-          ? const RingCentre(top: 'Estimates are', value: 'Paused', unit: '')
-          : _model.model.diagnostics.stale
-          ? const RingCentre(
-              top: 'Estimates are',
-              value: 'Paused',
-              unit: 'log your last period',
-            )
-          : const RingCentre(
-              top: 'Log your first',
-              value: 'period',
-              unit: 'to start the ring',
-            );
-    }
-    final answer = _model.answer(_day, _short);
-    return RingCentre(
-      top: answer.top,
-      value: answer.value,
-      unit: answer.unit,
-      note: answer.note == DayNote.none ? null : answer.note.text,
-      tone: switch (answer.note) {
-        DayNote.fertile => Tone.fertile,
-        DayNote.symptoms => Tone.body,
-        _ => Tone.period,
-      },
-    );
-  }
-
-  /// Nothing to count from yet, or a gap too long to count across.
-  Widget _start() {
+  /// Why nothing is estimated, and what starts it again.
+  Widget _paused() {
     final notice = NoticeCard(
       title: _model.model.startNotice.title,
       text: _model.model.startNotice.body,
@@ -317,7 +301,7 @@ class _SummaryScreenState extends State<SummaryScreen>
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.s8,
+      spacing: Space.gap,
       children: [
         notice,
         PillButton(
@@ -372,19 +356,14 @@ class _SummaryScreenState extends State<SummaryScreen>
         : ('${_short(window.start)}–${_short(window.end)}', null);
   }
 
-  Widget _fertile() {
-    final window = _model.fertileWindow;
+  /// The days, or why there are none. Null while there is nothing to say.
+  Widget? _fertile() {
+    final window = _model.namedFertile;
     final pause = _model.model.forecast.pause;
+    if (window == null && (pause == null || _model.starts.isEmpty)) return null;
     final range = _model.model.forecast.fertileRange;
     final (value, unit) = window == null
-        ? (
-            pause == null
-                ? 'Unknown'
-                : _model.model.paused
-                ? 'Paused'
-                : 'Hidden',
-            null,
-          )
+        ? (_model.model.paused ? 'Paused' : 'Hidden', null)
         : _range(window);
     return DesignCard(
       title: 'Fertile days',
@@ -394,68 +373,104 @@ class _SummaryScreenState extends State<SummaryScreen>
         value,
         unit: unit,
         size: window != null && unit == null ? 22 : 28,
-        note: window != null
-            ? (range == null
-                  ? 'Estimate only'
-                  : 'Could be ${[_range(range).$1, ?_range(range).$2].join(' ')}')
-            : pause != null
+        note: window == null
             ? (_model.model.paused
                   ? 'No estimate for now'
-                  : switch (pause.code) {
+                  : switch (pause!.code) {
                       'sterilization' => 'Sterilization',
                       'method-unanswered' => 'Contraception not answered',
                       'method-private' => 'You chose not to say',
                       _ => 'Hormonal contraception',
                     })
-            : 'No estimate yet',
+            : _model.learning
+            ? 'Still learning your cycle'
+            : range == null
+            ? 'Estimate only'
+            : 'Could be ${[_range(range).$1, ?_range(range).$2].join(' ')}',
       ),
     );
   }
 
-  Widget _lastPeriod() {
+  Widget? _lastPeriod() {
     final period = _model.lastPeriod;
-    final days = period == null ? 0 : daysBetween(period.start, period.end) + 1;
+    if (period == null) return null;
+    final days = daysBetween(period.start, period.end) + 1;
     return DesignCard(
       title: 'Last period',
       glyph: Glyphs.flow,
       tone: Tone.period,
-      child: period == null
-          ? const BigNumber('None', note: 'Not logged yet')
-          : BigNumber(
-              '$days',
-              unit: days == 1 ? 'day' : 'days',
-              note: days == 1 ? _short(period.start) : _span(period),
-            ),
+      child: BigNumber(
+        '$days',
+        unit: days == 1 ? 'day' : 'days',
+        note: days == 1 ? _short(period.start) : _span(period),
+      ),
     );
   }
 
   String _span(DateWindow window) =>
       '${_short(window.start)} to ${_short(window.end)}';
 
+  /// What the estimate rests on.
+  Info _basis() => Info(
+    'How this is estimated',
+    [
+      '${_model.model.predictionBasis}.',
+      for (final reason in _model.model.context.reasons) reason.message,
+    ].join('\n\n'),
+  );
+
   Widget _estimates() {
-    final window = _model.periodWindow;
-    final period = switch (window) {
-      final window? => [_range(window).$1, ?_range(window).$2].join(' '),
-      null => null,
-    };
-    // A pause has its own card above.
-    final reason = _model.model.paused
-        ? null
-        : _model.model.context.reasons.firstOrNull;
+    final (days, month) = _range(_model.periodWindow!);
     return RowsCard(
       rows: [
         CardRow(
-          title: window == null
-              ? 'No period estimate'
-              : 'Period estimate $period',
-          text: [_model.model.predictionBasis, ?reason?.message].join('. '),
-          glyph: Glyphs.info,
+          title: 'Period estimate ${[days, ?month].join(' ')}',
+          // A caution about the estimate itself stays in view.
+          text:
+              _model.model.forecast.pause?.message ??
+              _model.model.predictionBasis,
+          glyph: Glyphs.calendar,
           onTap: () =>
               widget.onOpen(_goal == 'ttc' ? Routes.ttc : Routes.cycleLength),
         ),
       ],
     );
   }
+}
+
+/// The words in the middle of the ring for the day at [index].
+RingCentre ringCentre(
+  SummaryModel summary,
+  int index,
+  String Function(ISODate) short,
+) {
+  if (summary.cycleStart == null) {
+    return summary.model.paused
+        ? const RingCentre(top: 'Estimates are', value: 'Paused', unit: '')
+        : summary.model.diagnostics.stale
+        ? const RingCentre(
+            top: 'Estimates are',
+            value: 'Paused',
+            unit: 'log your last period',
+          )
+        : const RingCentre(
+            top: 'Log your first',
+            value: 'period',
+            unit: 'to start the ring',
+          );
+  }
+  final answer = summary.answer(index, short);
+  return RingCentre(
+    top: answer.top,
+    value: answer.value,
+    unit: answer.unit,
+    note: answer.note == DayNote.none ? null : answer.note.text,
+    tone: switch (answer.note) {
+      DayNote.fertile => Tone.fertile,
+      DayNote.symptoms => Tone.body,
+      _ => Tone.period,
+    },
+  );
 }
 
 class _HighlightCard extends StatelessWidget {

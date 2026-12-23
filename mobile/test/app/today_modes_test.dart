@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/domain/setting_keys.dart';
-import 'package:selenya/ui/screens/cycle_length.dart';
 import 'package:selenya/ui/screens/learn.dart';
 import 'package:selenya/ui/screens/perimenopause.dart';
 import 'package:selenya/ui/screens/pregnancy.dart';
@@ -40,8 +39,8 @@ void main() {
     await app.tap(find.text('Ready for your first check-in'));
     expect(find.byType(PerimenopauseScreen), findsOneWidget);
     await app.tap(find.bySemanticsLabel('Back'));
-    await app.tap(find.text('No period estimate'));
-    expect(find.byType(CycleLengthScreen), findsOneWidget);
+    // Nothing to estimate yet, so there is no row about it.
+    expect(find.text('Your estimates'), findsNothing);
   });
 
   testApp('pregnancy shows the week and opens its page', (app) async {

@@ -1,12 +1,9 @@
 // The parts every page of setup is made of.
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/buttons.dart';
 import '../../design/card.dart';
-import '../../design/chip_flow.dart';
-import '../../design/day_strip.dart';
-import '../../design/fields.dart';
+import '../../design/fit_words.dart';
 import '../../design/glyphs.dart';
 import '../../design/rows.dart';
 import '../../design/tappable.dart';
@@ -20,32 +17,68 @@ class SetupContext {
     required this.today,
     required this.edit,
     required this.next,
-    required this.back,
-    required this.number,
-    required this.total,
-    required this.scroll,
   });
   final ObDraft draft;
   final String today;
+  int get year => int.parse(today.substring(0, 4));
 
   /// Changes an answer and draws the page again.
   final void Function(VoidCallback change) edit;
   final VoidCallback next;
-
-  /// Null on the first page.
-  final VoidCallback? back;
-
-  /// Where this page is among the questions, or null outside them.
-  final int? number;
-  final int total;
-  final ScrollController scroll;
 }
 
-/// The back button and progress, the question, the answers and, below them, the
-/// main button with Skip under it.
+/// One thin bar of a fixed length. It fills smoothly.
+class SetupBar extends StatelessWidget {
+  const SetupBar(this.done, {super.key});
+
+  /// From 0 to 1.
+  final double done;
+
+  static const width = 120.0;
+  static const height = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Semantics(
+      label: 'Setup, ${(done * 100).round()} percent done',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Corner.round),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: ColoredBox(
+            color: p.idle,
+            child: TweenAnimationBuilder(
+              tween: Tween(end: done),
+              duration: Motion.time(context, Motion.standard),
+              curve: Motion.standard.curve,
+              builder: (context, done, _) => Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: done.clamp(0.0, 1.0),
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: p.period.fill,
+                      borderRadius: BorderRadius.circular(Corner.round),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The question, the answers and, below them, the main button with the answer
+/// for "I don't know" under it. The back button and the bar stand still above
+/// every page, so the screen draws them.
 class SetupFrame extends StatelessWidget {
-  const SetupFrame(
-    this.setup, {
+  const SetupFrame({
     super.key,
     required this.title,
     required this.children,
@@ -56,9 +89,12 @@ class SetupFrame extends StatelessWidget {
     this.onSkip,
     this.skip = 'Skip',
     this.error,
+    this.notice,
+    this.first = false,
   });
-  final SetupContext setup;
   final String title;
+
+  /// Why it is asked, in one short sentence.
   final String? note;
 
   /// Stands before the title, such as the mark.
@@ -72,25 +108,34 @@ class SetupFrame extends StatelessWidget {
   final String skip;
   final String? error;
 
+  /// What the answer means, always in view above the button.
+  final String? notice;
+
+  /// The first page has nothing above it.
+  final bool first;
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return DesignPage(
-      scroll: setup.scroll,
+      header: first ? null : const SizedBox(height: Space.smallButton),
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s8,
         children: [
-          if (error != null)
+          if (error ?? notice case final words?)
             Semantics(
               liveRegion: true,
-              child: Row(
-                spacing: Space.s8,
-                children: [
-                  GlyphIcon(Glyphs.warning, color: p.ink),
-                  Expanded(child: Text(error!, style: TypeScale.small)),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Space.s4),
+                child: Text(
+                  words,
+                  textAlign: TextAlign.center,
+                  style: TypeScale.small.copyWith(
+                    color: error == null ? p.soft : p.period.text,
+                  ),
+                ),
               ),
             ),
           PillButton(action, onTap: onAction),
@@ -100,56 +145,39 @@ class SetupFrame extends StatelessWidget {
               focusRadius: Corner.round,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.s8),
-                child: Text(
-                  skip,
-                  textAlign: TextAlign.center,
-                  style: TypeScale.heading,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    skip,
+                    textAlign: TextAlign.center,
+                    style: TypeScale.heading,
+                  ),
                 ),
               ),
             ),
         ],
       ),
       children: [
-        if (setup.back != null)
-          Row(
-            children: [
-              RoundButton(
-                color: p.card,
-                glyph: Glyphs.back,
-                label: 'Back',
-                onTap: setup.back,
-              ),
-              Expanded(
-                child: Center(
-                  child: setup.number == null
-                      ? null
-                      : StepPetals(step: setup.number!, of: setup.total),
-                ),
-              ),
-              const SizedBox(width: Space.smallButton),
-            ],
-          ),
         ?above,
         PageHeader(title: title, note: note, wraps: true),
+        const SizedBox(height: Space.s4),
         ...children,
       ],
     );
   }
 }
 
-/// One answer out of a list, each with its explanation.
+/// One answer out of a list. Only the chosen one explains itself.
 class Choices extends StatelessWidget {
   const Choices(
     this.options, {
     super.key,
     required this.selected,
     required this.onSelect,
-    this.leading,
   });
   final List<ObOption> options;
   final String? selected;
   final ValueChanged<String> onSelect;
-  final Widget Function(ObOption option)? leading;
 
   @override
   Widget build(BuildContext context) => RowsCard(
@@ -157,8 +185,7 @@ class Choices extends StatelessWidget {
       for (final option in options)
         CheckRow(
           title: option.label,
-          text: option.detail,
-          leading: leading?.call(option),
+          text: option.id == selected ? option.detail : null,
           selected: option.id == selected,
           onTap: () => onSelect(option.id),
         ),
@@ -166,97 +193,78 @@ class Choices extends StatelessWidget {
   );
 }
 
-/// Any number of answers. [exclusive] ("None") stands alone.
-class Answers extends StatelessWidget {
-  const Answers(
-    this.options, {
+/// A main choice: a large tile with its icon in the middle. The chosen one is
+/// lifted, and the others step back.
+class GoalTile extends StatelessWidget {
+  const GoalTile(
+    this.label, {
     super.key,
-    required this.values,
-    required this.onChanged,
-    this.exclusive,
-  });
-  final List<ObOption> options;
-  final List<String> values;
-  final ValueChanged<List<String>> onChanged;
-  final String? exclusive;
-
-  @override
-  Widget build(BuildContext context) => DesignCard(
-    child: ChipFlow(
-      children: [
-        for (final option in options)
-          ChoicePill(
-            option.label,
-            selected: values.contains(option.id),
-            onTap: () => onChanged(toggleAnswer(values, option.id, exclusive)),
-          ),
-      ],
-    ),
-  );
-}
-
-/// A field that starts with the answer so far. Numbers take [digits], or
-/// [decimals] with a point or comma.
-class DraftField extends StatefulWidget {
-  const DraftField({
-    super.key,
-    required this.label,
-    required this.initial,
-    required this.onChanged,
-    this.hint,
-    this.help,
-    this.error,
-    this.digits,
-    this.decimals = false,
-    this.secret = false,
-    this.capitals = TextCapitalization.none,
+    required this.glyph,
+    required this.selected,
+    required this.dimmed,
+    required this.onTap,
   });
   final String label;
-  final String initial;
-  final ValueChanged<String> onChanged;
-  final String? hint;
-  final String? help;
-  final String? error;
-
-  /// The most characters a number can have.
-  final int? digits;
-  final bool decimals;
-  final bool secret;
-  final TextCapitalization capitals;
+  final Glyph glyph;
+  final bool selected;
+  final bool dimmed;
+  final VoidCallback onTap;
 
   @override
-  State<DraftField> createState() => _DraftFieldState();
-}
-
-class _DraftFieldState extends State<DraftField> {
-  late final _text = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => LabelField(
-    label: widget.label,
-    controller: _text,
-    hint: widget.hint,
-    help: widget.help,
-    error: widget.error,
-    secret: widget.secret,
-    capitals: widget.capitals,
-    onChanged: widget.onChanged,
-    keyboardType: widget.digits == null
-        ? null
-        : TextInputType.numberWithOptions(decimal: widget.decimals),
-    formatters: [
-      if (widget.digits case final digits?) ...[
-        FilteringTextInputFormatter.allow(
-          RegExp(widget.decimals ? r'^\d*[.,]?\d*' : r'\d'),
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final time = Motion.time(context, Motion.quick);
+    final curve = Motion.quick.curve;
+    final ink = selected ? p.card : p.ink;
+    return Tappable(
+      onTap: onTap,
+      selected: selected,
+      child: AnimatedScale(
+        scale: selected ? 1.02 : 1,
+        duration: time,
+        curve: curve,
+        child: AnimatedContainer(
+          duration: time,
+          curve: curve,
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 152),
+          padding: Space.cardPadding,
+          decoration: BoxDecoration(
+            color: selected ? p.ink : p.card,
+            borderRadius: BorderRadius.circular(Corner.card),
+            boxShadow: [
+              BoxShadow(
+                color: p.shadow.withValues(alpha: selected ? p.shadow.a : 0),
+                blurRadius: selected ? 24 : 0,
+                offset: Offset(0, selected ? 8 : 0),
+              ),
+            ],
+          ),
+          child: AnimatedOpacity(
+            opacity: dimmed ? 0.7 : 1,
+            duration: time,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: Space.s12,
+              children: [
+                GlyphIcon(glyph, size: 44, color: ink),
+                if (TypeScale.isLarge(context))
+                  FitWords(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TypeScale.heading.copyWith(color: ink),
+                  )
+                else
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TypeScale.heading.copyWith(color: ink),
+                  ),
+              ],
+            ),
+          ),
         ),
-        LengthLimitingTextInputFormatter(digits),
-      ],
-    ],
-  );
+      ),
+    );
+  }
 }

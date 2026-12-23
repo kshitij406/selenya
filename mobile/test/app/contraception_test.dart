@@ -74,7 +74,11 @@ const _long = [
   ..._history,
 ];
 
-final _plus = find.bySemanticsLabel('Add a method');
+/// The button at the top, or the one in the card while the list is empty.
+Finder get _plus {
+  final top = find.bySemanticsLabel('Add a method');
+  return top.evaluate().isEmpty ? find.text('Add') : top;
+}
 final _add = find.text('Add');
 Finder _field(String label) => find.descendant(
   of: find.widgetWithText(LabelField, label),
@@ -99,7 +103,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Before'), findsNothing);
+    await app.tap(find.bySemanticsLabel('About this record'));
     expect(find.textContaining('Stored on this phone'), findsOneWidget);
+    await app.tap(find.text('Close'));
+    await app.settle();
     await app.tap(_plus);
     expect(find.text('Combined pill, patch, or ring'), findsOneWidget);
     expect(find.text('Jul 15, 2026'), findsOneWidget);

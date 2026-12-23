@@ -27,6 +27,9 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
   today" instead of the appointment.
 - [ ] **Pause texts.** "You said that you gave birth recently. Bleeding after a birth is not a period, and cycles can take time to return. Estimates start again after three periods are logged." and "You logged a positive or faint pregnancy test. Estimates start again after a negative test, or after three more periods." The number three is our own choice.
 - [ ] **Fertile range.** "These are the most likely days. Ovulation can move, so fertile days may fall anywhere from … to …." and "This date is not one of the six most likely days, but ovulation can move, so it may be fertile too."
+- [ ] **Fertile days while learning.** With fewer than three completed cycles, Summary, the ring and Trying name the whole range of days
+  that may be fertile in the large text, with "Still learning your cycle", instead of the six most likely days. The six days are still
+  drawn. Only what is shown changed, not the calculation (`SummaryModel.namedFertile`).
 - [ ] **Positive ovulation test.** "You logged a positive ovulation test in the last two days. It suggests that ovulation may be near, whatever the calendar says. It does not confirm that ovulation happens." Source: MedlinePlus, LH urine test: ovulation usually follows in 24 to 36 hours, not for everyone.
 
 ## Contraception rules (`mobile/lib/domain/contraception.dart`)

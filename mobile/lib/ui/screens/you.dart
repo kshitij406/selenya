@@ -77,6 +77,13 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
         ),
         RowsCard(
           rows: [
+            if (!ref.watch(partnerViewProvider).active)
+              CardRow(
+                title: 'Your details',
+                text: 'Age, usual cycle, conditions',
+                glyph: Glyphs.edit,
+                onTap: () => _open(Routes.details),
+              ),
             CardRow(
               title: 'Reminders',
               text: _reminders(settings, profile),

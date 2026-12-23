@@ -41,6 +41,7 @@ class CycleRing extends StatefulWidget {
     this.maxSize = widest,
     this.entrance,
     this.settles = 0,
+    this.still = false,
   }) : slots = slots ?? days.length,
        assert(selected >= 0 && (days.length == 0 || selected < days.length)),
        assert(slots == null || slots >= days.length);
@@ -65,13 +66,16 @@ class CycleRing extends StatefulWidget {
   final double maxSize;
   static const widest = 360.0;
 
-  /// Runs once after the opening: its petals turn into the user's own days, and
-  /// the bead travels from the top to [selected].
+  /// Runs once: the petals grow from the middle outwards, one after the other,
+  /// and the bead travels from the top to [selected].
   final Animation<double>? entrance;
 
   /// Goes up by one each time the bead should settle where it is, such as after
   /// unlocking.
   final int settles;
+
+  /// Only to look at: no day can be chosen.
+  final bool still;
 
   @override
   State<CycleRing> createState() => _CycleRingState();
@@ -273,6 +277,13 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
     if (widget.days.isEmpty) {
       return ExcludeSemantics(child: _picture(palette, size));
     }
+    if (widget.still) {
+      return Semantics(
+        image: true,
+        label: 'Your cycle, ${_say(widget.selected)}',
+        child: _picture(palette, size),
+      );
+    }
     final day = widget.selected, last = widget.days.length - 1;
     return Semantics(
       container: true,
@@ -400,6 +411,26 @@ class _BeadDrag extends PanGestureRecognizer {
   }
 }
 
+/// Keeps the ring in view while setup turns into Summary: it moves from its
+/// place on one page to its place on the other.
+class RingHero extends StatelessWidget {
+  const RingHero({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !Motion.reduced(context),
+    child: Hero(
+      tag: 'ring',
+      flightShuttleBuilder: (_, _, _, _, to) => Material(
+        type: MaterialType.transparency,
+        child: (to.widget as Hero).child,
+      ),
+      child: child,
+    ),
+  );
+}
+
 /// Paints the whole ring. Moving the bead repaints this and nothing else.
 @visibleForTesting
 class RingPainter extends CustomPainter {
@@ -444,18 +475,16 @@ class RingPainter extends CustomPainter {
       -RingSize.petalInner,
     );
     final turn = 2 * math.pi / slots;
-    // The opening's petals fade while the user's days come up below them.
-    final change = (entered * 2).clamp(0.0, 1.0);
-    if (change < 1) {
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, change));
-    }
     canvas.save();
     // Where the bead is, its petal stands out a little.
     final held = bead.value.round();
     for (final (index, day) in days.indexed) {
       final lift = index == held ? (size.value - 1).clamp(0.0, 0.1) * 40 : 0.0;
       final rect = petal.translate(0, -lift);
-      if (filling case (index: final at, :final before)
+      final grown = _grown(index, entered);
+      if (grown < 1) {
+        if (grown > 0) _paintGrowing(canvas, rect, day, grown);
+      } else if (filling case (index: final at, :final before)
           when at == index && fill!.value < 1) {
         _paintFilling(canvas, rect, before, day);
       } else {
@@ -464,18 +493,6 @@ class RingPainter extends CustomPainter {
       canvas.rotate(turn);
     }
     canvas.restore();
-    if (change < 1) {
-      canvas.restore();
-      final cherry = Paint()
-        ..color = p.period.fill.withValues(alpha: 1 - change);
-      canvas.save();
-      for (var i = 0; i < 32; i++) {
-        canvas
-          ..drawRRect(openingPetal(32), cherry)
-          ..rotate(2 * math.pi / 32);
-      }
-      canvas.restore();
-    }
 
     if (focused) {
       canvas.drawCircle(
@@ -503,6 +520,27 @@ class RingPainter extends CustomPainter {
           : p.tone(tone).fill,
       scale: size.value,
     );
+  }
+
+  /// How far a petal has come, from 0 to 1. Each starts a little after the one
+  /// before it.
+  double _grown(int index, double entered) {
+    if (entered >= 1) return 1;
+    const spread = 0.6;
+    final start = index / slots * spread;
+    return ((entered - start) / (1 - spread)).clamp(0.0, 1.0);
+  }
+
+  /// From its inner end outwards.
+  void _paintGrowing(Canvas canvas, Rect rect, DayMark day, double grown) {
+    final size = Motion.easeOut.transform(grown);
+    canvas
+      ..save()
+      ..translate(0, rect.bottom)
+      ..scale(0.6 + 0.4 * size, size)
+      ..translate(0, -rect.bottom);
+    paintRingPetal(canvas, rect, day, palette);
+    canvas.restore();
   }
 
   /// A period rises from the inner end of its petal, and drains the same way.
@@ -614,7 +652,11 @@ class RingCentre extends StatelessWidget {
           textAlign: TextAlign.center,
           style: line.copyWith(color: p.soft),
         ),
-        Text(value, textAlign: TextAlign.center, style: TypeScale.number(44)),
+        // One line, also when large text puts it below the ring.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, style: TypeScale.number(44)),
+        ),
         Text(
           unit,
           textAlign: TextAlign.center,

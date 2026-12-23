@@ -44,12 +44,13 @@ class TtcScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final logs = ref.watch(logsProvider).value;
-    final forecast = ref.watch(summaryProvider)?.model.forecast;
-    if (logs == null || forecast == null) {
+    final summary = ref.watch(summaryProvider);
+    if (logs == null || summary == null) {
       return const LoadingPage(label: 'Reading your cycle');
     }
     final readOnly = ref.watch(partnerViewProvider).active;
 
+    final forecast = summary.model.forecast;
     final prediction = forecast.prediction;
     final overview = buildTtcOverview(
       today,
@@ -68,6 +69,7 @@ class TtcScreen extends ConsumerWidget {
           prediction: prediction,
           range: forecast.fertileRange,
           paused: forecast.pause != null,
+          learning: summary.learning ? summary.namedFertile : null,
           data: overview,
         ),
         if (!readOnly)
@@ -80,7 +82,7 @@ class TtcScreen extends ConsumerWidget {
             PillButton(
               'Temperature',
               glyph: Glyphs.temperature,
-              look: ButtonLook.dark,
+              look: ButtonLook.tinted,
               onTap: () => openLog(context, today),
             ),
           ),
@@ -132,12 +134,16 @@ class _FertileCard extends StatelessWidget {
     required this.prediction,
     required this.range,
     required this.paused,
+    required this.learning,
     required this.data,
   });
   final ISODate today;
   final Prediction prediction;
   final DateWindow? range;
   final bool paused;
+
+  /// The wide range, while there are fewer than three completed cycles.
+  final DateWindow? learning;
   final TtcOverview data;
 
   @override
@@ -158,6 +164,12 @@ class _FertileCard extends StatelessWidget {
         spacing: Space.s8,
         children: [
           if (known) ...[
+            if (learning case final wide?)
+              BigNumber(
+                '${_short(context, wide.start)}–${_short(context, wide.end)}',
+                size: 22,
+                note: 'Still learning your cycle',
+              ),
             Row(
               children: [
                 // The window and the day after it, so its end is seen.

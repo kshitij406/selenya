@@ -21,6 +21,7 @@ import '../ui/screens/bleeding.dart';
 import '../ui/screens/completeness.dart';
 import '../ui/screens/cycle_length.dart';
 import '../ui/screens/cycles.dart';
+import '../ui/screens/details.dart';
 import '../ui/screens/doctor_report.dart';
 import '../ui/screens/learn.dart';
 import '../ui/screens/haptics_screen.dart';
@@ -53,6 +54,7 @@ abstract final class Routes {
   static const today = '/today';
   static const insights = '/insights';
   static const you = '/you';
+  static const details = '/your-details';
   static const appearance = '/appearance';
   static const appIcon = '/app-icon';
   static const haptics = '/haptics';
@@ -112,7 +114,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       page(Routes.onboarding, (_) => const OnboardingScreen()),
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => _Tabs(shell: shell),
+        pageBuilder: (_, state, shell) => _TabsPage(
+          key: state.pageKey,
+          child: _Tabs(shell: shell),
+        ),
         branches: [
           tab(Routes.today, (scroll) => SummaryPage(scroll: scroll)),
           tab(Routes.calendar, (scroll) => CalendarPage(scroll: scroll)),
@@ -120,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       page(Routes.you, (_) => const YouScreen()),
+      page(Routes.details, (_) => const DetailsScreen()),
       page(Routes.appearance, (_) => const AppearanceScreen()),
       page(Routes.haptics, (_) => const HapticsScreen()),
       page(Routes.appIcon, (_) => const AppIconScreen()),
@@ -161,6 +167,42 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// The tabs only ever arrive after setup. They fade in then, so that the ring
+/// can move into its place. Under other pages they move as usual.
+class _TabsPage extends Page<void> {
+  const _TabsPage({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _TabsRoute(this);
+}
+
+class _TabsRoute extends PageRoute<void>
+    with MaterialRouteTransitionMixin<void> {
+  _TabsRoute(_TabsPage page) : super(settings: page);
+
+  @override
+  Widget buildContent(BuildContext context) => (settings as _TabsPage).child;
+  @override
+  bool get maintainState => true;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: animation,
+    child: super.buildTransitions(
+      context,
+      kAlwaysCompleteAnimation,
+      secondaryAnimation,
+      child,
+    ),
+  );
+}
 
 /// Page scroll positions, so a second tap on a tab goes back to the top.
 final _tabScroll = {for (final path in Routes._tabs) path: ScrollController()};

@@ -136,8 +136,8 @@ abstract final class Glyphs {
   );
   static const done = Glyph(fill: _disc, cut: 'M7.5 12.3l3 3 6-6.3');
   static const bump = Glyph(
-    fill: 'M6.5 2.5h5c.3 4.3 8 5.7 8 11.7 0 4.3-3.5 6-6 7.3H6.2c-.8-3 0-5.5.4-8.5.5-3.7-1.1-6.5-.1-10.5z',
-    cut: 'M13.3 14.3h.01',
+    fill: 'M10.8 1.8a2.7 2.7 0 1 0 .01 5.4 2.7 2.7 0 0 0-.01-5.4zM9.6 8.2h2.2c1.5 0 2.4.9 2.7 2.3 2.9.6 4.7 2.6 4.7 5 0 2.5-1.9 4.3-4.7 4.7v2.1H7.8v-7.1c-1.1-1.7-1.5-3.3-1.1-4.7.4-1.5 1.4-2.3 2.9-2.3z',
+    cut: 'M14.6 15.2h.01',
   );
 
   /// Half light, half dark.
@@ -161,9 +161,7 @@ abstract final class Glyphs {
     fill: 'M13.3 4.1a4.7 4.7 0 0 1 6.6 6.6l-9.2 9.2a4.7 4.7 0 0 1-6.6-6.6z',
     cut: 'M8.7 8.7l6.6 6.6',
   );
-  static const pregnancy = Glyph.face(
-    'M8.3 12.3h.01M15.7 12.3h.01M9.5 16c1.5 1.2 3.5 1.2 5 0M12 2.5c-1.8 2.5.8 4.5 2.3 2.8',
-  );
+  static const pregnancy = bump;
   static const conceive = Glyph(fill: _heart, cut: 'M12 9v6M9 12h6');
   static const intimacy = Glyph(
     fill: _heart,

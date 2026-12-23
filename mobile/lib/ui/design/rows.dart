@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'buttons.dart';
 import 'card.dart';
+import 'fit_words.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'tappable.dart';
@@ -266,7 +267,7 @@ class CheckRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: Space.titleText,
                   children: [
-                    Text(title, style: TypeScale.heading),
+                    FitWords(title, style: TypeScale.heading),
                     if (text != null)
                       Text(
                         text!,

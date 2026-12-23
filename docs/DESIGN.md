@@ -4,6 +4,24 @@ Read this before any UI work. The shared parts are in `mobile/lib/ui/design/`. T
 `flutter run -t lib/gallery_main.dart` (development only, the app never imports it).
 Older screens read the same colours from `lib/ui/theme.dart`. Move them to the shared parts when you rebuild them.
 
+## Principles
+Every screen is checked against these in `docs/SCREENS.md`.
+1. **One screen, one job.** If you cannot say the job in six words, split or cut the screen.
+2. **Answer first.** The thing she opened the app for is visible within a second, without scrolling.
+3. **Say it once.** No fact, button or question appears twice on a screen.
+4. **Show, then explain.** A picture or number first. Words sit behind a tap, except urgent safety text.
+5. **Never claim more than we know.** Solid is logged, hollow is estimated, and a wide range looks wide.
+6. **Everything touched answers.** Each touch gets movement, and a feeling where the haptics table gives one.
+7. **Motion has a reason.** It shows where something came from, what changed, or that it worked. If it does none of these, remove it.
+8. **One system.** Every space, size, corner, spring and feeling comes from the shared values.
+9. **Calm by default.** Colour is for health meaning and the main button. Hard moments get the plain look.
+10. **Private without effort.** Nothing personal shows before unlocking, in a notification or in the app switcher.
+
+When unsure whether to keep something, remove it from the screen and make it reachable in one tap.
+
+**Even on both sides.** The left and right margins are equal, a card has the same padding on all four sides, grids and rows of
+chips fill their width, and what stands in the middle is exactly in the middle. Text still starts at the left.
+
 ## Idea
 As clear and familiar as Apple Health, with Selenya's own shape, colours and icons. People open the app in pain, worried
 or half asleep: clarity comes before decoration.
@@ -36,15 +54,20 @@ One shape carries the app, the **petal**: a rounded capsule for one day or one a
 - The printed doctor summary stays black on white.
 
 ## Type (`TypeScale`)
-System font on iPhone, Inter on Android. Numbers: rounded system font on iPhone, Nunito on Android, digits of equal width.
+System font on iPhone, Inter on Android. Numbers: SF Pro Rounded on iPhone, Nunito on Android, digits of equal width.
+Each style says its own letter spacing: Apple's published values on iPhone, none for Inter. Without it Flutter sets iPhone text
+too wide.
 
-| `largeTitle` | `section` | `cardTitle` | `heading` | `body` | `small` | `label` | `caption` | `number(size)` |
-|---|---|---|---|---|---|---|---|---|
-| 34 bold | 22 bold | 20 bold | 17 semibold | 17 | 15 | 14 semibold | 13 | 30 to 45, unit 17 |
+| `largeTitle` | `title` | `section` | `cardTitle` | `heading` | `body` | `small` | `caption` | `tiny` | `number(size)` |
+|---|---|---|---|---|---|---|---|---|---|
+| 34/41 bold | 28/34 bold | 22/28 bold | 20/25 semibold | 17/22 semibold | 17/22 | 15/20 | 13/18 | 12/16 | 12 17 20 22 28 34 44 |
 
-## Space (`Space`)
-Cards: radius 26, 16 from the screen edge, 12 apart, padding 14 top and 16 elsewhere, no border, no shadow.
-Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Android and 44 on iPhone (`Tappable`).
+## Space (`Space`) and corners (`Corner`)
+Only 4, 8, 12, 16, 24, 32 and 48. `test/screens/shared_values_test.dart` finds any other number in the screens.
+- 16 from the screen edge, 16 inside a card on all sides, 12 between cards, 32 between groups.
+- Rows: icon circle 40, 12 to the text, 4 from title to text.
+- Main button 56 high, small button 44. Touch targets 48 on Android and 44 on iPhone (`Tappable`).
+- Corners: card 24, a control inside a card 12, buttons and chips fully round. No border, no shadow.
 
 ## Parts
 - `DesignPage`, `PageHeader`, `SectionTitle`, `DesignCard` (icon and heading in the tone's colour), `CardPair`, `BigNumber`,
@@ -57,6 +80,8 @@ Main buttons 56 high, small ones 44, all full capsules. Touch targets 48 on Andr
 - A symptom logged without a strength is `Strength.unrated`: tinted petal, no outline, a solid dot at the bottom, "Logged".
   Outlines and hollow petals mean estimates. Never guess a strength. Clots is an `AmountPetal` with an icon and no level.
 - `ChoicePill`: other options, wrapped. `CardRow`: a line that opens something. `NoticeCard`: late, start and safety notes.
+- `Info` behind an `InfoButton`: anything longer than a title and two lines. `SectionTitle.explained` and `DesignCard(info:)` place it.
+- `NumberWheel`: every number that is chosen. `ChipFlow`: chips in rows that end at both sides. `SoftEdges`: the fade at the top and bottom.
 - `PillButton`, `RoundButton`, `LiquidButton` (Log period), `FloatingTabBar` (`blur: false` where blur drops frames).
 - `SafetyCheck`: one row under the date in Log, above Flow. It opens the questions in place, self-harm first, and by itself
   for heavy flow, clots, a ticked answer or `strongPains`, once per logged day. The owner of `LogScreen` keeps which days.
@@ -77,9 +102,11 @@ cut shows what is behind the icon. `Glyphs.symptoms` and `Glyphs.moods` go by th
 nothing copied from other apps.
 
 ## Motion (`Motion`)
-| `press` | `slide` (tabs) | `level` (petals) | `liquid` (Log period) | `snap` |
+Springs, given by how long they seem to take and how far they go past the end. Nothing else sets its own time.
+
+| `press` | `quick` | `standard` | `lively` | fade |
 |---|---|---|---|---|
-| 160 ms, to 97% | 280 ms | 340 ms, overshoots | 450 ms | spring for the bead |
+| 150 ms, to 97% | 250 ms: chips, switches | 350 ms: pages, sheets, cards | 450 ms, bounce 0.2: the ring and a logged period only | 150 ms |
 
 - `Bounce`: a chosen face. `CrossFade`: the ring's words, by meaning. `FadeOnChange`: tabs, 160 ms. `GrowOnce`: bars, 30 ms
   apart, once per session. `FillFromBottom`: a calendar day. `Arrive`: a page after the opening.

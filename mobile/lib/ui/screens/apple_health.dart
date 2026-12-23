@@ -9,10 +9,10 @@ import '../../domain/dates.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/health_import.dart';
 import '../../services/native_services.dart';
+import '../design/info.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
 import '../design/rows.dart';
-import '../design/tokens.dart';
 import 'backup.dart' show clearedMessage;
 import 'page_actions.dart';
 import 'settings_actions.dart';
@@ -111,6 +111,13 @@ class _AppleHealthScreenState extends ConsumerState<AppleHealthScreen>
     final available = health?.available ?? false;
     return SubScreen(
       title: 'Apple Health',
+      trailing: const InfoButton(
+        Info(
+          'How imports work',
+          'Health imports are read-only, permission-scoped, and copied into your local Selenya timeline. Manual entries are never silently replaced, and nothing is uploaded by this step.',
+        ),
+        round: true,
+      ),
       children: [
         RowsCard(
           rows: [
@@ -150,13 +157,6 @@ class _AppleHealthScreenState extends ConsumerState<AppleHealthScreen>
               onTap: busy ? null : _clearImports,
             ),
           ],
-        ),
-        Padding(
-          padding: EdgeInsets.zero,
-          child: Text(
-            'Health imports are read-only, permission-scoped, and copied into your local Selenya timeline. Manual entries are never silently replaced, and nothing is uploaded by this step.',
-            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-          ),
         ),
       ],
     );

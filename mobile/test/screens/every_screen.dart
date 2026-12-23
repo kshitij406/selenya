@@ -50,6 +50,7 @@ Future<void> visitEveryScreen(TestApp app, See see) async {
   await app.settle();
   for (final route in [
     Routes.you,
+    Routes.details,
     Routes.privacy,
     Routes.appearance,
     Routes.appIcon,
@@ -80,6 +81,51 @@ Future<void> visitEveryScreen(TestApp app, See see) async {
     await app.settle();
   }
 }
+
+/// Every page of setup for one goal, answering what has to be answered. Stops
+/// on the last page and gives how many there were.
+Future<int> visitSetup(TestApp app, String goal, See see) async {
+  Future<void> press(String text) => app.tap(find.text(text).last);
+  bool on(String title) => find.text(title).evaluate().isNotEmpty;
+  for (var page = 1; page < 20; page++) {
+    await see('setup-$page');
+    if (on('Open Selenya')) return page;
+    if (on('Welcome to Selenya')) {
+      await press('Store my selected health information locally');
+      await press('Get started');
+    } else if (on('What should Selenya follow?')) {
+      await press(goal);
+      await press('Continue');
+    } else if (on('What year were you born?')) {
+      await press('Continue');
+    } else if (on('Are you using contraception now?')) {
+      await press('None');
+      await press('Continue');
+    } else if (on('When did your last period start?')) {
+      await press('1');
+      await press('It was July 1');
+    } else if (on('How long is your cycle, usually?')) {
+      await press('Continue');
+    } else if (on('Have you been told you have any of these?')) {
+      await press('None of these');
+    } else if (on('Which date should your timeline start from?')) {
+      await press('Choose a date');
+      await press('1');
+      await press('OK');
+      await press('Continue');
+    } else {
+      fail('An unknown page of setup');
+    }
+  }
+  fail('Setup did not end');
+}
+
+const setupGoals = [
+  'Understand my cycle',
+  'Try to conceive',
+  'Follow my pregnancy',
+  'Follow perimenopause',
+];
 
 /// The screens that only some people see.
 Future<void> visitVariants(TestApp app, String variant, See see) async {

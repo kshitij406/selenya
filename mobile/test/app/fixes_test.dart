@@ -6,7 +6,6 @@ import 'package:selenya/domain/daily_log.dart';
 import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/limits.dart';
 import 'package:selenya/domain/setting_keys.dart';
-import 'package:selenya/ui/screens/onboarding_model.dart';
 
 import '../support/app.dart';
 
@@ -27,11 +26,8 @@ void main() {
       expect(limitTextError('heightCm', '165,5'), isNull);
       expect(limitTextError('heightCm', '.'), isNotNull);
       expect(limitTextError('heightCm', '16.5'), isNotNull);
-      final draft = ObDraft()
-        ..typicalCycleLength = '0'
-        ..weightKg = '999';
-      expect(draft.cycleNumbersError, contains('15 to 180'));
-      expect(draft.measurementsError, contains('20 to 500'));
+      expect(limitTextError('cycleLength', '0'), contains('15 to 180'));
+      expect(limitTextError('weightKg', '999'), contains('20 to 500'));
     });
 
     testApp('an old value stays, a new one is refused', (app) async {
@@ -107,17 +103,6 @@ void main() {
       }),
       ['unprotected'],
     );
-  });
-
-  test('the setup summary knows the pregnancy date', () {
-    final draft = ObDraft()..goal = 'pregnancy';
-    expect(draft.forecastSummary, contains('waiting for a date'));
-    draft
-      ..datingMethod = 'clinician-edd'
-      ..datingDate = '2026-12-01';
-    expect(draft.forecastSummary, contains('assigned due date'));
-    expect((ObDraft()..birthYear = '2010').offersAssistant(2026), isFalse);
-    expect((ObDraft()..birthYear = '1990').offersAssistant(2026), isTrue);
   });
 
   testApp('estimates that are paused are not shown', (app) async {

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/device_facts.dart';
 import '../../app/providers.dart';
 import '../../services/device.dart';
-import '../design/card.dart';
+import '../design/info.dart';
 import '../design/rows.dart';
 import 'page_actions.dart';
 
@@ -30,14 +30,17 @@ class _AppIconScreenState extends ConsumerState<AppIconScreen>
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return SubScreen(
       title: 'App icon',
-      children: [
-        NoticeCard(
-          title: 'Before you change it',
-          text:
-              '${ios ? '' : 'Changing the icon may close Selenya or remove its shortcut from your home screen. '
+      note: ios ? null : 'Changing the icon may close Selenya.',
+      trailing: InfoButton(
+        Info(
+          'Before you change it',
+          '${ios ? '' : 'Changing the icon may close Selenya or remove its shortcut from your home screen. '
                         'You can add the shortcut again from the app drawer. Your data is not affected. '}'
               'The choice stays on this phone.',
         ),
+        round: true,
+      ),
+      children: [
         RowsCard(
           rows: [
             for (final icon in AppIconChoice.values)

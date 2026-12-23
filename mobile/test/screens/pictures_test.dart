@@ -23,7 +23,9 @@ See _pictures(TestApp app) => (name) async {
   for (final state in app.tester.stateList<ScrollableState>(
     find.byType(Scrollable),
   )) {
-    if (state.position.axis == Axis.vertical &&
+    // A wheel is as tall as it is.
+    if (state.widget.controller is! FixedExtentScrollController &&
+        state.position.axis == Axis.vertical &&
         state.position.hasContentDimensions &&
         state.position.maxScrollExtent.isFinite &&
         state.position.maxScrollExtent > more) {
@@ -63,6 +65,20 @@ void main() {
         await app.seed(settings: seed.settings, logs: seed.logs);
         await app.start(textScale: _text.toDouble());
         await visitVariants(app, name, _pictures(app));
+      });
+    }
+    for (final (name, goal) in const [
+      ('setup', 'Understand my cycle'),
+      ('setup of pregnancy', 'Follow my pregnancy'),
+    ]) {
+      pictures(name, (app) async {
+        await app.start(textScale: _text.toDouble());
+        final see = _pictures(app);
+        await visitSetup(
+          app,
+          goal,
+          (page) => see(name == 'setup' ? page : 'pregnancy-$page'),
+        );
       });
     }
   }, skip: _folder.isEmpty);
