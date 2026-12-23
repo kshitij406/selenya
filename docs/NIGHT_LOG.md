@@ -22,7 +22,15 @@ Written after each part, so a new session can continue from here.
 - Update test from the old app on the emulator: varied, version 1, version 2, empty, 5,000 days, unreadable records, and forced stops during the move. All passed, and the log held no private data.
 - Every rebuilt page opened on the emulator with moved data by `mobile/tool/walk.dart`, in all four goals and in partner view. No page failed.
 - Logic check and feature research. The reports stay on this computer, in `.wt/audit-logic.md` and `.wt/research-features.md`, until the owner has read them.
+- `docs/SCREENS.md` is ticked: 271 items seen on the emulator, 171 proven by a test, 86 open with the reason beside them. Nothing is missing without a reason.
 - Prompt 9 on `feel`: coded and tested, see `docs/DESIGN.md` on that branch.
+- `feel` on the emulator: all pages opened in light mode, the on-device tests passed (setup, a period, an estimate, a restart, encrypted storage), 7 forced stops during the opening and 3 during the Log period animation lost no record.
+- Start time on the emulator, profile builds, cold start to the PIN pad: 1.4 s before (4 starts), 2.4 s with the full opening (6 starts), 1.6 s with the calm one (7 starts). A tap about 0.2 s after the first picture brings the pad 0.5 s after that picture, not 0.9 s (2 starts, with a build running).
+
+## Not done, or not known
+- No real phone was connected. Nobody has felt a haptic, and smoothness is unknown: the emulator draws in software, about 250 ms a frame. `mobile/tool/start_time.dart` measures both on a phone.
+- Large text was checked in tests and test pictures, not on the emulator. It closed by itself several times while the page tool was running.
+- iPhone: only built on GitHub, never run.
 
 ## Choices
 - The work of parallel agents is in `C:\Selenya-design\.wt`, which ignores itself, so it never shows in `git status`.
@@ -35,3 +43,5 @@ Written after each part, so a new session can continue from here.
 - Closing Log with unsaved entries now asks first. It used to throw them away.
 - Log is pulled down by its header only, so scrolling cannot close it.
 - Calendar has no way to select several days, so that motion was left out.
+- An off switch is now hollow. Before, on and off were two dark shades in light mode.
+- The lock page has no pink fade and no "Forgot PIN?". After a pregnancy has ended every page is plain, and a PIN cannot be recovered.
