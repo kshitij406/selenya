@@ -105,6 +105,8 @@ void main() {
     await _open(
       app,
       settings: {
+        // The assistant is off without a known age.
+        SK.birthYear: '1994',
         trackerCustomizationKey: '{"hidden":["${defaultTrackerOrder.first}"]}',
       },
     );
