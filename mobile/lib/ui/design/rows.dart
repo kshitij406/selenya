@@ -160,10 +160,12 @@ class SwitchRow extends StatelessWidget {
     required this.on,
     required this.onChanged,
     this.text,
+    this.tone,
   });
   final String title;
   final String? text;
   final Glyph glyph;
+  final Tone? tone;
   final bool on;
 
   /// Null when it cannot be changed. [text] should then say why.
@@ -181,12 +183,36 @@ class SwitchRow extends StatelessWidget {
             Haptics.tick();
             onChanged!(!on);
           },
-    child: CardRow(
-      title: title,
-      text: text,
-      glyph: glyph,
-      trailing: PetalSwitch(on: on, enabled: onChanged != null),
-    ),
+    // Beside an icon and a switch, large text would break inside words.
+    child: TypeScale.isLarge(context)
+        ? SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(title, style: TypeScale.heading),
+                  if (text case final text?)
+                    Text(
+                      text,
+                      style: TypeScale.small.copyWith(
+                        color: Palette.of(context).soft,
+                      ),
+                    ),
+                  PetalSwitch(on: on, enabled: onChanged != null),
+                ],
+              ),
+            ),
+          )
+        : CardRow(
+            title: title,
+            text: text,
+            glyph: glyph,
+            tone: tone,
+            trailing: PetalSwitch(on: on, enabled: onChanged != null),
+          ),
   );
 }
 

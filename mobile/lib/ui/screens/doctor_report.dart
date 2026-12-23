@@ -1,7 +1,6 @@
-// Port of app/src/components/DoctorReport.tsx and its styles.
+// For your doctor: the paper as it will be shared, then what goes on it.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -18,10 +17,15 @@ import '../../domain/js_text.dart';
 import '../../domain/setting_keys.dart';
 import '../../domain/taxonomy.dart';
 import '../../services/report_document.dart';
-import '../components/basics.dart';
-import '../components/icons.dart';
-import '../theme.dart';
-import 'cycle_report_export.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/fields.dart';
+import '../design/glyphs.dart';
+import '../design/loading.dart';
+import '../design/rows.dart';
+import '../design/tokens.dart';
+import 'cycle_report_document.dart';
+import 'page_actions.dart';
 
 class DoctorReportScreen extends ConsumerStatefulWidget {
   const DoctorReportScreen({super.key});
@@ -31,10 +35,11 @@ class DoctorReportScreen extends ConsumerStatefulWidget {
 }
 
 class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
-    with ReportExport {
-  bool _mentalHealth = false;
-  bool _sexualHealth = false;
-  bool _fertilityTests = false;
+    with PageActions {
+  bool _mood = false;
+  bool _sex = false;
+  bool _tests = false;
+  bool _full = false;
   String _preset = defaultRangePreset;
   late ISODate _customStart = ref.read(todayProvider);
   late ISODate _customEnd = _customStart;
@@ -46,136 +51,176 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
     final profile = ref.watch(profileProvider).value;
     final settings = ref.watch(settingsProvider).value;
     final regimens = ref.watch(regimensProvider).value;
+    if (logs == null ||
+        profile == null ||
+        settings == null ||
+        regimens == null) {
+      return const LoadingPage(label: 'Loading your report');
+    }
+    final data = _DoctorModel(
+      logs: logs,
+      profile: profile,
+      settings: settings,
+      regimens: regimens,
+      today: today,
+      preset: _preset,
+      customStart: _customStart,
+      customEnd: _customEnd,
+    );
+    final report = _full
+        ? cycleReportDocument(CycleReportData(logs, regimens, today), today)
+        : _summary(data, today);
+    final soft = Palette.of(context).soft;
+    // Android's print dialog already saves as PDF, so only iOS gets a share
+    // button of its own.
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
 
-    final data =
-        logs == null || profile == null || settings == null || regimens == null
-        ? null
-        : _DoctorModel(
-            logs: logs,
-            profile: profile,
-            settings: settings,
-            regimens: regimens,
-            today: today,
-            preset: _preset,
-            customStart: _customStart,
-            customEnd: _customEnd,
-          );
-
-    return OverlayPage(
-      title: 'Doctor’s report',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 12,
-        children: [
-          // Android's print dialog already saves as PDF, so only iOS gets a
-          // second button.
-          if (defaultTargetPlatform == TargetPlatform.iOS)
-            _HeadButton(
-              '↗',
-              label: 'Share report',
-              onTap: data == null
-                  ? null
-                  : () => shareReport(_printed(data, today)),
+    return SubScreen(
+      title: 'For your doctor',
+      note: 'Check it before you share it',
+      children: [
+        _Paper(report),
+        RowsCard(
+          rows: [
+            _datesRow(data, today),
+            SwitchRow(
+              title: 'Mood',
+              text: 'Mood and mental-health entries',
+              glyph: Glyphs.moods['Sad']!,
+              tone: Tone.mood,
+              on: _mood,
+              onChanged: _full ? null : (on) => setState(() => _mood = on),
             ),
-          _HeadButton(
-            null,
-            label: 'Export report',
-            onTap: data == null
-                ? null
-                : () => printReport(_printed(data, today)),
+            SwitchRow(
+              title: 'Sex',
+              text: 'Sexual and intimacy entries',
+              glyph: Glyphs.intimacy,
+              on: _sex,
+              onChanged: _full ? null : (on) => setState(() => _sex = on),
+            ),
+            SwitchRow(
+              title: 'Tests',
+              text: 'Pregnancy and ovulation test entries',
+              glyph: Glyphs.test,
+              on: _tests,
+              onChanged: _full ? null : (on) => setState(() => _tests = on),
+            ),
+            SwitchRow(
+              title: 'Full report',
+              text:
+                  'All your entries, whatever the dates. Includes moods, '
+                  'temperature and ovulation test counts and safety notices, '
+                  'even if switched off. No sex or pregnancy test entries.',
+              glyph: Glyphs.report,
+              on: _full,
+              onChanged: (on) => setState(() => _full = on),
+            ),
+          ],
+        ),
+        PillButton(
+          ios ? 'Share as PDF' : 'Print or save as PDF',
+          glyph: Glyphs.report,
+          look: ButtonLook.dark,
+          onTap: () => _export(report, share: ios),
+        ),
+        if (ios)
+          PillButton(
+            'Print',
+            look: ButtonLook.plain,
+            onTap: () => _export(report, share: false),
           ),
-        ],
-      ),
-      child: data == null
-          ? const SizedBox()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _report(data, today),
+        Text(
+          'The PDF is made on this phone.',
+          textAlign: TextAlign.center,
+          style: TypeScale.small.copyWith(color: soft),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export(ReportDocument report, {required bool share}) {
+    final failure = share
+        ? 'The share sheet could not open. Please try again.'
+        : 'The report export sheet could not open. Please try again.';
+    return run(() async {
+      final reports = ref.read(reportsProvider);
+      try {
+        await (share ? reports.share(report) : reports.print(report));
+      } on Object {
+        // An error from making the PDF could quote what is in it.
+        return failure;
+      }
+      return null;
+    }, failure: failure);
+  }
+
+  Widget _datesRow(_DoctorModel data, ISODate today) {
+    final days = data.loggedDays;
+    final earliest = data.earliestEntry;
+    return CardRow(
+      title: _rangeName(_preset),
+      text: _full
+          ? 'Not used in the full report'
+          : '$days logged ${days == 1 ? 'day' : 'days'} in this window of '
+                '${rangeLengthDays(data.range)}'
+                '${_outside(data.excludedCount)}'
+                '${earliest == null ? '' : ' · tracking began ${formatShort(earliest)}'}',
+      glyph: Glyphs.calendar,
+      onTap: _full
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _DatesPage(
+                  today: today,
+                  preset: _preset,
+                  // Custom starts from the window already on screen.
+                  start: data.range.start,
+                  end: data.range.end,
+                  onChanged: (preset, start, end) => setState(() {
+                    _preset = preset;
+                    _customStart = start;
+                    _customEnd = end;
+                  }),
+                ),
+              ),
             ),
     );
   }
 
-  List<Widget> _report(_DoctorModel data, ISODate today) {
-    return [
-      if (exportError case final error?) ...[
-        ReportExportError(error),
-        const SizedBox(height: 14),
+  /// The summary, on screen and on paper.
+  ReportDocument _summary(_DoctorModel data, ISODate today) {
+    final age = data.age;
+    return ReportDocument(
+      jobName: 'Selenya doctor report',
+      title: 'Cycle summary',
+      subtitle:
+          'Generated ${formatShort(today)}'
+          '${age == null ? '' : ' · age ${jsNumberText(age)}'}'
+          ' · from self-reported data\n'
+          'Covering ${describeRange(data.range)}',
+      blocks: [
+        ..._blocks(data),
+        ReportParagraph(_methodology(data), title: 'Methodology and limits'),
+        const ReportParagraph(_disclaimer),
       ],
-      Semantics(
-        header: true,
-        child: Text(
-          'Cycle summary',
-          style: AppText.display(
-            24,
-            weight: 800,
-            color: AppColors.ink,
-            height: 1.2,
-          ),
-        ),
-      ),
-      Text(_generated(data, today), style: AppText.muted),
-      const SizedBox(height: 6),
-      Text(
-        'Covering ${describeRange(data.range)}',
-        style: AppText.sans(13, weight: 650, color: AppColors.soft),
-      ),
-      const SizedBox(height: 18),
-      _rangeControls(data, today),
-      const SizedBox(height: 20),
-      _Controls(
-        title: 'Sensitive sections to include',
-        children: [
-          _Toggle(
-            'Mood and mental-health entries',
-            value: _mentalHealth,
-            first: true,
-            onChanged: (value) => setState(() => _mentalHealth = value),
-          ),
-          _Toggle(
-            'Sexual and intimacy entries',
-            value: _sexualHealth,
-            onChanged: (value) => setState(() => _sexualHealth = value),
-          ),
-          _Toggle(
-            'Pregnancy and ovulation test entries',
-            value: _fertilityTests,
-            onChanged: (value) => setState(() => _fertilityTests = value),
-          ),
-        ],
-      ),
-      const SizedBox(height: 20),
-      for (final (index, block) in _blocks(data).indexed)
-        switch (block) {
-          ReportHeading(:final text) => _Section(
-            text,
-            top: index == 0 ? 0 : 24,
-          ),
-          ReportRow(:final label, :final value) => _ReportRow(label, value),
-          ReportParagraph(:final text) => Text(text, style: AppText.muted),
-        },
-      const SizedBox(height: 22),
-      _Methodology(_methodology(data)),
-      const SizedBox(height: 18),
-      Text(_disclaimer, style: AppText.muted.copyWith(height: 1.5)),
-    ];
+    );
   }
 
-  /// The report's sections, on screen and on paper.
   List<ReportBlock> _blocks(_DoctorModel data) {
-    final range = describeRange(data.range);
     final completeness = data.completeness;
     final bleeding = data.report.bleedingTrend.averageDays;
     final forecast = data.prediction;
     final nextPeriod = forecast.prediction.nextPeriodStart;
     return [
       const ReportHeading('Report metadata'),
-      ReportRow('Selected range', range),
+      ReportRow('Selected range', describeRange(data.range)),
       ReportRow(
         'Entries within range',
         data.firstLogDate == null
             ? 'No dated entries'
             : '${formatShort(data.firstLogDate!)}–'
-                  '${formatShort(data.lastLogDate!)} · ${data.loggedDays} days',
+                  '${formatShort(data.lastLogDate!)} · '
+                  '${_days(data.loggedDays)}',
       ),
       ReportRow(
         'Complete check-ins · selected range',
@@ -194,23 +239,17 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       ReportRow('Twelve-cycle average', _average(data.report.twelveCycles)),
       ReportRow(
         'Average bleeding',
-        bleeding == null ? '—' : '${jsNumberText(bleeding)} logged days',
+        bleeding == null ? _unknown : '${jsNumberText(bleeding)} logged days',
       ),
-      ReportRow(
-        'Cycle regularity',
-        data.irregular.classification == 'insufficient-data'
-            ? 'Not enough data'
-            : '${data.irregular.classification} '
-                  '(range ${data.irregular.rangeDays}d)',
-      ),
+      ReportRow('Cycle regularity', _regularity(data.irregular)),
       ReportRow(
         'Next period (estimate)',
         !forecast.periodForecast
             ? 'Paused for current context'
             : nextPeriod == null
-            ? '—'
+            ? _unknown
             : '${formatShort(nextPeriod)} '
-                  '±${forecast.prediction.uncertaintyDays}d',
+                  '±${_days(forecast.prediction.uncertaintyDays)}',
       ),
       const ReportHeading('Most-reported physical symptoms'),
       if (data.symptoms.isEmpty)
@@ -226,110 +265,229 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       else
         for (final summary in data.report.symptomPhaseSummaries.take(8))
           ReportRow(
-            '${summary.signal} · ${summary.phase.name}',
+            '${summary.signal} · ${summary.phase.label}',
             '${summary.occurrences}/${summary.completedCheckInsInPhase} '
                 'complete check-ins',
           ),
-      if (_mentalHealth)
-        ..._counts('Mood and mental-health entries', data.moods),
-      if (_sexualHealth)
-        ..._counts('Sexual and intimacy entries', [
-          for (final item in data.intimacy)
-            SignalCount(
-              name: item.name.replaceAll('-', ' '),
-              count: item.count,
-            ),
-        ]),
-      if (_fertilityTests)
+      if (_mood) ..._counts('Mood and mental-health entries', data.moods),
+      if (_sex) ..._counts('Sexual and intimacy entries', data.intimacy),
+      if (_tests)
         ..._counts('Fertility-test observations', data.fertilityTests),
     ];
   }
+}
 
-  String _generated(_DoctorModel data, ISODate today) {
-    final age = data.age;
-    return 'Generated ${formatShort(today)}'
-        '${age == null ? '' : ' · age ${jsNumberText(age)}'}'
-        ' · from self-reported data';
-  }
+/// The report as white paper with dark text, in light and dark mode.
+class _Paper extends StatelessWidget {
+  const _Paper(this.report);
+  final ReportDocument report;
 
-  ReportDocument _printed(_DoctorModel data, ISODate today) => ReportDocument(
-    jobName: 'Selenya doctor report',
-    title: 'Cycle summary',
-    subtitle:
-        '${_generated(data, today)}\nCovering ${describeRange(data.range)}',
-    blocks: [
-      ..._blocks(data),
-      ReportParagraph(_methodology(data), title: 'Methodology and limits'),
-      const ReportParagraph(_disclaimer),
-    ],
-  );
-
-  Widget _rangeControls(_DoctorModel data, ISODate today) {
-    final days = data.loggedDays;
-    final earliest = data.earliestEntry;
-    return _Controls(
-      title: 'Date range',
-      children: [
-        const SizedBox(height: 1),
-        Semantics(
-          container: true,
-          explicitChildNodes: true,
-          label: 'Report date range',
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final option in rangePresets)
-                _RangeChip(
-                  option.label,
-                  selected: _preset == option.id,
-                  onTap: () => setState(() {
-                    // Custom starts from the window already on screen.
-                    if (option.id == 'custom') {
-                      _customStart = data.range.start;
-                      _customEnd = data.range.end;
-                    }
-                    _preset = option.id;
-                  }),
-                ),
-            ],
-          ),
-        ),
-        if (_preset == 'custom') ...[
-          const SizedBox(height: 14),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: _DateField(
-                  'From',
-                  value: _customStart,
-                  today: today,
-                  onChanged: (value) => setState(() => _customStart = value),
-                ),
-              ),
-              Expanded(
-                child: _DateField(
-                  'To',
-                  value: _customEnd,
-                  today: today,
-                  onChanged: (value) => setState(() => _customEnd = value),
-                ),
-              ),
-            ],
+  @override
+  Widget build(BuildContext context) {
+    const paper = Palette.light;
+    final quiet = TypeScale.caption.copyWith(color: paper.soft);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: paper.card,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Palette.of(context).shadow,
+            blurRadius: 28,
+            offset: const Offset(0, 8),
           ),
         ],
-        const SizedBox(height: 14),
-        Text(
-          '$days logged ${days == 1 ? 'day' : 'days'} in this window of '
-          '${rangeLengthDays(data.range)}'
-          '${data.excludedCount > 0 ? ' · ${data.excludedCount} entries outside it are not included' : ''}'
-          '${earliest == null ? '' : ' · tracking began ${formatShort(earliest)}'}',
-          style: AppText.sans(12, color: AppColors.soft, height: 1.5),
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: paper.ink),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(report.title, style: TypeScale.cardTitle),
+            ),
+            const SizedBox(height: 4),
+            for (final line in report.subtitle.split('\n'))
+              Text(line, style: quiet),
+            for (final block in report.blocks)
+              switch (block) {
+                ReportHeading(:final text) => Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 6),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      text,
+                      style: TypeScale.small.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                ReportRow(:final label, :final value) => _PaperRow(
+                  label,
+                  value,
+                ),
+                ReportParagraph(:final title, :final text) => Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (title != null)
+                        Text(
+                          title,
+                          style: TypeScale.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      Text(text, style: quiet),
+                    ],
+                  ),
+                ),
+              },
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+/// A label and its value. The value drops below the label when both do not fit.
+class _PaperRow extends StatelessWidget {
+  const _PaperRow(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Palette.light.line)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Text(label, style: TypeScale.label.copyWith(fontWeight: .w400)),
+          Text(value, style: TypeScale.label.copyWith(fontWeight: .w700)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Which days the summary covers. A choice goes back at once, except Custom,
+/// which first needs its two dates.
+class _DatesPage extends StatefulWidget {
+  const _DatesPage({
+    required this.today,
+    required this.preset,
+    required this.start,
+    required this.end,
+    required this.onChanged,
+  });
+  final ISODate today;
+  final String preset;
+  final ISODate start;
+  final ISODate end;
+  final void Function(String preset, ISODate start, ISODate end) onChanged;
+
+  @override
+  State<_DatesPage> createState() => _DatesPageState();
+}
+
+class _DatesPageState extends State<_DatesPage> {
+  late String _preset = widget.preset;
+  late ISODate _start = widget.start;
+  late ISODate _end = widget.end;
+
+  void _set({String? preset, ISODate? start, ISODate? end}) {
+    setState(() {
+      _preset = preset ?? _preset;
+      _start = start ?? _start;
+      _end = end ?? _end;
+    });
+    widget.onChanged(_preset, _start, _end);
+  }
+
+  Widget _date(String title, ISODate value, ValueChanged<ISODate> onChanged) =>
+      DateRow(
+        title: title,
+        value: value,
+        today: widget.today,
+        first: '1900-01-01',
+        last: widget.today,
+        canClear: false,
+        onChanged: onChanged,
+      );
+
+  @override
+  Widget build(BuildContext context) => SubScreen(
+    title: 'Dates',
+    children: [
+      RowsCard(
+        rows: [
+          for (final option in rangePresets)
+            CheckRow(
+              title: option.label,
+              selected: _preset == option.id,
+              onTap: () {
+                _set(preset: option.id);
+                if (option.id != 'custom') Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
+      if (_preset == 'custom')
+        DesignCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _date('From', _start, (value) => _set(start: value)),
+              const RowLine(),
+              _date('To', _end, (value) => _set(end: value)),
+              const SizedBox(height: 8),
+              Text(
+                'Covering ${describeRange(resolveRange(preset: 'custom', today: widget.today, customStart: _start, customEnd: _end))}',
+                style: TypeScale.small.copyWith(
+                  color: Palette.of(context).soft,
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+String _rangeName(String preset) => switch (preset) {
+  'all' => 'All time',
+  'custom' => 'Custom dates',
+  _ => 'Last ${rangePresets.firstWhere((item) => item.id == preset).label}',
+};
+
+const _unknown = 'Not enough data';
+
+String _days(num count) =>
+    '${jsNumberText(count)} ${count == 1 ? 'day' : 'days'}';
+
+String _outside(int count) => switch (count) {
+  0 => '',
+  1 => ' · 1 entry outside it is not included',
+  _ => ' · $count entries outside it are not included',
+};
+
+String _regularity(IrregularityReport report) {
+  final name = switch (report.classification) {
+    'regular' => 'Regular',
+    'somewhat-irregular' => 'Somewhat irregular',
+    'irregular' => 'Irregular',
+    _ => null,
+  };
+  return name == null ? _unknown : '$name (range ${_days(report.rangeDays)})';
 }
 
 String _methodology(_DoctorModel data) =>
@@ -347,34 +505,34 @@ String _methodology(_DoctorModel data) =>
 const _disclaimer =
     'This summary is for discussion with a healthcare provider. Selenya is not a medical device, does not diagnose a condition, and does not establish why a pattern occurred. Bring original dates and details when they matter clinically.';
 
+String _methodName(String method) =>
+    contraceptionMethodLabels[method] ?? method.replaceAll('-', ' ');
+
 /// What the dated history says about [today]. It is newer than the answer from
 /// setup, which has no dates.
 String _datedContraception(List<ContraceptionRegimen> regimens, ISODate today) {
   bool ended(ContraceptionRegimen entry) => entry.endDate?.isNotEmpty ?? false;
-  String name(ContraceptionRegimen entry) =>
-      contraceptionMethodLabels[entry.method] ??
-      entry.method.replaceAll('-', ' ');
   final active = [
     for (final entry in sortRegimens(regimens))
       if (entry.startDate.compareTo(today) <= 0 &&
           (!ended(entry) || entry.endDate!.compareTo(today) > 0))
-        '${name(entry)} since ${formatShort(entry.startDate)}',
+        '${_methodName(entry.method)} since ${formatShort(entry.startDate)}',
   ];
   if (active.isNotEmpty) return active.join(', ');
   final past = [
     for (final entry in regimens)
       if (ended(entry) && entry.endDate!.compareTo(today) <= 0) entry,
   ]..sort((a, b) => b.endDate!.compareTo(a.endDate!));
-  final last = past.firstOrNull;
-  return last == null
-      ? 'None active'
-      : 'None active. ${name(last)} ended ${formatShort(last.endDate!)}';
+  if (past.isEmpty) return 'None active';
+  final last = past.first;
+  return 'None active. ${_methodName(last.method)} ended '
+      '${formatShort(last.endDate!)}';
 }
 
 String _average(CycleWindowStatistics window) {
   final days = window.averageDays;
   return days == null
-      ? '—'
+      ? _unknown
       : '${jsNumberText(days)} days (${window.sampleSize} available)';
 }
 
@@ -383,8 +541,23 @@ List<ReportBlock> _counts(String title, List<SignalCount> items) => [
   if (items.isEmpty)
     const ReportParagraph('None logged.')
   else
-    for (final item in items) ReportRow(item.name, '${item.count} days'),
+    for (final item in items) ReportRow(item.name, _days(item.count)),
 ];
+
+/// The words for a stored id, or the id itself when there are none.
+String _labelOf(List<TaxonomyOption> options, String id) {
+  for (final option in options) {
+    if (option.id == id) return option.label;
+  }
+  return id.replaceAll('-', ' ');
+}
+
+/// "Positive" in the middle of a sentence.
+String _result(String id) => switch (id) {
+  'not-taken' => 'not taken',
+  'faint' => 'faint line',
+  _ => id,
+};
 
 /// How many days carry each value, most frequent first.
 List<SignalCount> _countItems(Iterable<List<String>> rows) {
@@ -479,13 +652,17 @@ class _DoctorModel {
     moods = _countItems(inRange.map((log) => log.moods ?? const []))
         .take(8)
         .toList();
-    intimacy = _countItems(inRange.map(intimacyEventsOf)).take(8).toList();
+    intimacy = [
+      for (final item in _countItems(inRange.map(intimacyEventsOf)).take(8))
+        SignalCount(name: _labelOf(sexOptions, item.name), count: item.count),
+    ];
     fertilityTests = _countItems([
       for (final log in inRange)
         [
-          if (log.opk?.isNotEmpty ?? false) 'OPK: ${log.opk}',
+          if (log.opk?.isNotEmpty ?? false)
+            'Ovulation test: ${_result(log.opk!)}',
           if (log.pregnancyTest?.isNotEmpty ?? false)
-            'Pregnancy test: ${log.pregnancyTest}',
+            'Pregnancy test: ${_result(log.pregnancyTest!)}',
         ],
     ]).take(8).toList();
 
@@ -498,7 +675,7 @@ class _DoctorModel {
     datedContraception = regimens.isNotEmpty;
     contraception = datedContraception
         ? _datedContraception(regimens, today)
-        : profile.reproductive.contraception.replaceAll('-', ' ');
+        : _methodName(profile.reproductive.contraception);
 
     final stored = profile.birthYear;
     final birthYear = stored != null && stored != 0
@@ -530,290 +707,4 @@ class _DoctorModel {
   /// Whether it comes from the dated history, not from setup.
   late final bool datedContraception;
   late final num? age;
-}
-
-class _HeadButton extends StatelessWidget {
-  const _HeadButton(this.glyph, {required this.label, required this.onTap});
-
-  /// A printer when null.
-  final String? glyph;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: label,
-    excludeChildSemantics: true,
-    scale: 0.94,
-    onTap: onTap,
-    child: Opacity(
-      opacity: onTap == null ? 0.35 : 1,
-      child: Container(
-        width: 38,
-        height: 38,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.line),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: switch (glyph) {
-          null => const PrinterIcon(),
-          final glyph => Text(
-            glyph,
-            textScaler: TextScaler.noScaling,
-            style: AppText.display(24, color: AppColors.ink, height: 1),
-          ),
-        },
-      ),
-    ),
-  );
-}
-
-class _Controls extends StatelessWidget {
-  const _Controls({required this.title, required this.children});
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border.all(color: AppColors.line),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: AppText.sans(12, weight: 700)),
-        ),
-        const SizedBox(height: 9),
-        ...children,
-      ],
-    ),
-  );
-}
-
-class _RangeChip extends StatelessWidget {
-  const _RangeChip(this.text, {required this.selected, required this.onTap});
-  final String text;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: text,
-    toggled: selected,
-    excludeChildSemantics: true,
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.period.fill : AppColors.card,
-        border: Border.all(color: selected ? AppColors.clear : AppColors.line),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: AppText.sans(
-          13,
-          weight: 650,
-          color: selected ? AppColors.period.onFill : AppColors.ink,
-        ),
-      ),
-    ),
-  );
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField(
-    this.label, {
-    required this.value,
-    required this.today,
-    required this.onChanged,
-  });
-  final String label;
-  final ISODate value;
-  final ISODate today;
-  final ValueChanged<ISODate> onChanged;
-
-  Future<void> _choose(BuildContext context) async {
-    final picked = await showDatePicker(
-      context: context,
-      firstDate: DateTime(1900),
-      lastDate: dateOf(today),
-      initialDate: dateOf(value),
-      currentDate: dateOf(today),
-      helpText: label,
-    );
-    if (picked != null) onChanged(isoDateOf(picked));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-    final text = DateFormat.yMd(locale).format(dateOf(value));
-    return Pressable(
-      label: '$label, $text',
-      excludeChildSemantics: true,
-      onTap: () => _choose(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: [
-          Text(
-            label,
-            style: AppText.sans(
-              10,
-              weight: 800,
-              color: AppColors.soft,
-              tracking: 0.07,
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.line),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(text, style: AppText.sans(14)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A labelled checkbox row.
-class _Toggle extends StatelessWidget {
-  const _Toggle(
-    this.label, {
-    required this.value,
-    required this.onChanged,
-    this.first = false,
-  });
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: label,
-    toggled: value,
-    excludeChildSemantics: true,
-    scale: 1,
-    onTap: () => onChanged(!value),
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: first ? null : Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Text(label, style: AppText.sans(11, color: AppColors.ink)),
-          ),
-          Container(
-            width: 18,
-            height: 18,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: value ? AppColors.period.fill : AppColors.card,
-              border: Border.all(
-                color: value ? AppColors.period.fill : AppColors.soft,
-              ),
-              borderRadius: BorderRadius.circular(3),
-            ),
-            child: value
-                ? LineIcon(
-                    'M5 12.5l4.5 4.5L19 7',
-                    size: 14,
-                    strokeWidth: 3,
-                    color: AppColors.card,
-                  )
-                : null,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title, {this.top = 24});
-  final String title;
-  final double top;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: top, bottom: 10),
-    child: Semantics(header: true, child: SectionLabel(title)),
-  );
-}
-
-/// A label and its value. The value drops below the label when both do not fit.
-class _ReportRow extends StatelessWidget {
-  const _ReportRow(this.label, this.value);
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 54),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            Text(
-              label,
-              style: AppText.sans(13, weight: 650, color: AppColors.ink),
-            ),
-            Text(value, style: AppText.muted.copyWith(fontWeight: .w700)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Methodology extends StatelessWidget {
-  const _Methodology(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border(left: BorderSide(color: AppColors.body.fill, width: 3)),
-    ),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(
-            text: 'Methodology and limits\n',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          TextSpan(text: text),
-        ],
-      ),
-      style: AppText.sans(10, color: AppColors.soft, height: 1.5),
-    ),
-  );
 }

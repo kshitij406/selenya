@@ -10,11 +10,9 @@ import '../components/dialogs.dart';
 import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/glyphs.dart';
-import '../design/haptics.dart';
 import '../design/loading.dart';
 import '../design/rows.dart';
 import '../design/segments.dart';
-import '../design/tappable.dart';
 import '../design/tokens.dart';
 
 const _glyphs = {
@@ -126,23 +124,14 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
       final change = readOnly || last
           ? null
           : (bool show) => _show(section.id, show);
-      // Beside an icon and a switch, large text would break inside words.
-      return TypeScale.isLarge(context)
-          ? _LargeSwitchRow(
-              key: ValueKey(section.id),
-              title: section.label,
-              text: text,
-              on: on,
-              onChanged: change,
-            )
-          : SwitchRow(
-              key: ValueKey(section.id),
-              title: section.label,
-              text: text,
-              glyph: _glyphs[section.id]!,
-              on: on,
-              onChanged: change,
-            );
+      return SwitchRow(
+        key: ValueKey(section.id),
+        title: section.label,
+        text: text,
+        glyph: _glyphs[section.id]!,
+        on: on,
+        onChanged: change,
+      );
     }
 
     return SubScreen(
@@ -196,53 +185,6 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
       ],
     );
   }
-}
-
-/// The switch below the words, over the whole width.
-class _LargeSwitchRow extends StatelessWidget {
-  const _LargeSwitchRow({
-    super.key,
-    required this.title,
-    required this.text,
-    required this.on,
-    required this.onChanged,
-  });
-  final String title;
-  final String text;
-  final bool on;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => Tappable(
-    scale: 0.98,
-    focusRadius: 12,
-    label: '$title, $text',
-    toggled: on,
-    onTap: onChanged == null
-        ? null
-        : () {
-            Haptics.tick();
-            onChanged!(!on);
-          },
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Text(title, style: TypeScale.heading),
-            Text(
-              text,
-              style: TypeScale.small.copyWith(color: Palette.of(context).soft),
-            ),
-            PetalSwitch(on: on, enabled: onChanged != null),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// A section with its two move buttons. With large text they go below.
