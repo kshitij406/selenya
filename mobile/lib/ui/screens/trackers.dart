@@ -1,3 +1,4 @@
+// Which sections Log shows, and in what order.
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,10 +6,35 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../domain/content/tracker_catalog.dart';
-import '../components/basics.dart';
 import '../components/dialogs.dart';
-import '../components/health.dart';
-import '../theme.dart';
+import '../design/buttons.dart';
+import '../design/card.dart';
+import '../design/glyphs.dart';
+import '../design/haptics.dart';
+import '../design/loading.dart';
+import '../design/rows.dart';
+import '../design/segments.dart';
+import '../design/tappable.dart';
+import '../design/tokens.dart';
+
+const _glyphs = {
+  'flow': Glyphs.flow,
+  'symptoms': Glyphs.cramps,
+  'mood': Glyphs.good,
+  'discharge': Glyphs.discharge,
+  'intimacy': Glyphs.intimacy,
+  'fertility': Glyphs.fertile,
+  'digestion': Glyphs.indigestion,
+  'movement': Glyphs.activity,
+  'wellbeing': Glyphs.lifestyle,
+  'sleep': Glyphs.sleep,
+  'contraception': Glyphs.contraception,
+  'care': Glyphs.care,
+  'measurements': Glyphs.weight,
+  'notes': Glyphs.edit,
+};
+
+const _up = Glyph.line('M5 15l7-7 7 7', 3);
 
 /// Reorders and hides the sections of the daily log.
 class TrackersScreen extends ConsumerStatefulWidget {
@@ -21,6 +47,8 @@ class TrackersScreen extends ConsumerStatefulWidget {
 class _TrackersScreenState extends ConsumerState<TrackersScreen> {
   late TrackerCustomization _customization;
   String? _loaded;
+  bool _ordering = false;
+  bool _busy = false;
 
   static TrackerCustomization get _defaults =>
       TrackerCustomization(order: defaultTrackerOrder, hidden: const []);
@@ -48,16 +76,15 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
     _set(order: order);
   }
 
-  void _toggle(String id) {
-    final hidden = _customization.hidden;
-    _set(
-      hidden: hidden.contains(id)
-          ? [...hidden.where((other) => other != id)]
-          : [...hidden, id],
-    );
-  }
+  void _show(String id, bool show) => _set(
+    hidden: show
+        ? [..._customization.hidden.where((other) => other != id)]
+        : [..._customization.hidden, id],
+  );
 
   Future<void> _save() async {
+    if (_busy) return;
+    _busy = true;
     final store = ref.read(storeProvider);
     final saved = await trySave(
       context,
@@ -66,13 +93,17 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
         jsonEncode(_customization.toJson()),
       ),
     );
+    _busy = false;
     if (saved && mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final stored =
-        ref.watch(settingsProvider).value?[trackerCustomizationKey] ?? '';
+    final settings = ref.watch(settingsProvider).value;
+    if (settings == null) {
+      return const LoadingPage(label: 'Loading what you log');
+    }
+    final stored = settings[trackerCustomizationKey] ?? '';
     if (stored != _loaded) {
       _loaded = stored;
       _customization = _decode(stored);
@@ -81,201 +112,212 @@ class _TrackersScreenState extends ConsumerState<TrackersScreen> {
       for (final id in _customization.order)
         trackerCatalog.firstWhere((section) => section.id == id),
     ];
+    final hidden = _customization.hidden;
     final readOnly = ref.watch(partnerViewProvider).active;
-    final visibleCount = sections.length - _customization.hidden.length;
+    final shown = sections.length - hidden.length;
 
-    return HealthPage(
-      title: 'Customize tracking',
-      backLabel: 'Close without saving',
+    Widget toggle(TrackerSection section) {
+      final on = !hidden.contains(section.id);
+      final last = on && shown <= 1;
+      final items = section.itemCount == 1 ? 'item' : 'items';
+      final text = last
+          ? 'At least one section stays on.'
+          : '${section.description} · ${section.itemCount} $items';
+      final change = readOnly || last
+          ? null
+          : (bool show) => _show(section.id, show);
+      // Beside an icon and a switch, large text would break inside words.
+      return TypeScale.isLarge(context)
+          ? _LargeSwitchRow(
+              key: ValueKey(section.id),
+              title: section.label,
+              text: text,
+              on: on,
+              onChanged: change,
+            )
+          : SwitchRow(
+              key: ValueKey(section.id),
+              title: section.label,
+              text: text,
+              glyph: _glyphs[section.id]!,
+              on: on,
+              onChanged: change,
+            );
+    }
+
+    return SubScreen(
+      title: 'What you log',
+      close: true,
+      note: '$shown of ${sections.length} shown',
+      bottom: readOnly
+          ? null
+          : PillButton('Save', look: ButtonLook.dark, onTap: _save),
       children: [
-        HealthHero(
-          kicker: 'Your daily log',
-          title: 'Keep only what matters.',
-          children: [
-            const SizedBox(height: 12),
-            Text(
-              'Reorder sections and hide the ones you do not use. '
-              'Existing entries are never deleted.',
-              style: healthLede,
-            ),
-          ],
+        if (readOnly) const DesignCard(child: Text(partnerReadOnlyText)),
+        Segments<bool>(
+          label: 'What to change',
+          values: const {false: 'Show or hide', true: 'Change order'},
+          selected: _ordering,
+          onSelect: (ordering) => setState(() => _ordering = ordering),
         ),
-        HealthPanel(
-          title: 'Tracker sections',
-          aside: '$visibleCount visible',
-          children: [
-            const SizedBox(height: 6),
+        RowsCard(
+          rows: [
             for (final (index, section) in sections.indexed)
-              _SortRow(
-                key: ValueKey(section.id),
-                section: section,
-                visible: !_customization.hidden.contains(section.id),
-                last: index == sections.length - 1,
-                onUp: readOnly || index == 0 ? null : () => _move(index, -1),
-                onDown: readOnly || index == sections.length - 1
-                    ? null
-                    : () => _move(index, 1),
-                onToggle:
-                    readOnly ||
-                        !_customization.hidden.contains(section.id) &&
-                            visibleCount <= 1
-                    ? null
-                    : () => _toggle(section.id),
-              ),
+              if (_ordering)
+                _OrderRow(
+                  key: ValueKey(section.id),
+                  section: section,
+                  shown: !hidden.contains(section.id),
+                  onUp: readOnly || index == 0 ? null : () => _move(index, -1),
+                  onDown: readOnly || index == sections.length - 1
+                      ? null
+                      : () => _move(index, 1),
+                )
+              else
+                toggle(section),
           ],
         ),
-        const HealthNote(
-          'Hiding changes the log-sheet layout only. Historical data, '
-          'reports, patterns, imports, and exports keep all entries.',
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'Hiding only changes what Log shows. Your entries are never '
+            'deleted, and history, reports, patterns, imports and exports '
+            'keep all of them.',
+            textAlign: TextAlign.center,
+            style: TypeScale.small.copyWith(color: Palette.of(context).soft),
+          ),
         ),
-        if (readOnly)
-          const HealthNote(partnerReadOnlyText)
-        else ...[
-          HealthAction('Save tracker layout', onTap: _save),
-          HealthAction(
+        if (!readOnly)
+          PillButton(
             'Restore default order',
-            secondary: true,
+            look: ButtonLook.plain,
             onTap: () => setState(() => _customization = _defaults),
           ),
-        ],
       ],
     );
   }
 }
 
-class _SortRow extends StatelessWidget {
-  const _SortRow({
+/// The switch below the words, over the whole width.
+class _LargeSwitchRow extends StatelessWidget {
+  const _LargeSwitchRow({
     super.key,
-    required this.section,
-    required this.visible,
-    required this.last,
-    required this.onUp,
-    required this.onDown,
-    required this.onToggle,
+    required this.title,
+    required this.text,
+    required this.on,
+    required this.onChanged,
   });
-  final TrackerSection section;
-  final bool visible;
-  final bool last;
-  final VoidCallback? onUp;
-  final VoidCallback? onDown;
-  final VoidCallback? onToggle;
+  final String title;
+  final String text;
+  final bool on;
+  final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: BoxDecoration(
-      border: last
-          ? null
-          : Border(bottom: BorderSide(color: HealthColors.line)),
-    ),
-    child: Row(
-      spacing: 14,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 3,
-            children: [
-              Text(
-                section.label,
-                style: AppText.sans(14, weight: 700, color: HealthColors.ink),
-              ),
-              Text(
-                '${section.description} · ${section.itemCount} '
-                '${section.itemCount == 1 ? 'item' : 'items'}',
-                style: AppText.sans(10, color: HealthColors.softInk),
-              ),
-            ],
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 5,
+  Widget build(BuildContext context) => Tappable(
+    scale: 0.98,
+    focusRadius: 12,
+    label: '$title, $text',
+    toggled: on,
+    onTap: onChanged == null
+        ? null
+        : () {
+            Haptics.tick();
+            onChanged!(!on);
+          },
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
           children: [
-            _MoveButton('↑', label: 'Move ${section.label} up', onTap: onUp),
-            _MoveButton(
-              '↓',
-              label: 'Move ${section.label} down',
-              onTap: onDown,
+            Text(title, style: TypeScale.heading),
+            Text(
+              text,
+              style: TypeScale.small.copyWith(color: Palette.of(context).soft),
             ),
-            _Toggle(
-              on: visible,
-              label: '${visible ? 'Hide' : 'Show'} ${section.label}',
-              onTap: onToggle,
-            ),
+            PetalSwitch(on: on, enabled: onChanged != null),
           ],
         ),
-      ],
-    ),
-  );
-}
-
-class _MoveButton extends StatelessWidget {
-  const _MoveButton(this.arrow, {required this.label, required this.onTap});
-  final String arrow;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    label: label,
-    excludeChildSemantics: true,
-    scale: 0.94,
-    onTap: onTap,
-    child: Opacity(
-      opacity: onTap == null ? 0.28 : 1,
-      child: Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: HealthColors.line),
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: Text(
-          arrow,
-          textScaler: TextScaler.noScaling,
-          style: AppText.sans(14, color: HealthColors.ink),
-        ),
       ),
     ),
   );
 }
 
-class _Toggle extends StatelessWidget {
-  const _Toggle({required this.on, required this.label, required this.onTap});
-  final bool on;
-  final String label;
-  final VoidCallback? onTap;
+/// A section with its two move buttons. With large text they go below.
+class _OrderRow extends StatelessWidget {
+  const _OrderRow({
+    super.key,
+    required this.section,
+    required this.shown,
+    required this.onUp,
+    required this.onDown,
+  });
+  final TrackerSection section;
+  final bool shown;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    label: label,
-    toggled: on,
-    onTap: onTap,
-    child: Container(
-      width: 45,
-      height: 27,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: on ? HealthColors.moss : AppColors.inset,
-        borderRadius: BorderRadius.circular(99),
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final large = TypeScale.isLarge(context);
+    Widget move(Glyph glyph, String way, VoidCallback? onTap) => Opacity(
+      opacity: onTap == null ? 0.35 : 1,
+      child: RoundButton(
+        glyph: glyph,
+        iconSize: 18,
+        label: 'Move ${section.label} $way',
+        onTap: onTap,
       ),
-      child: AnimatedAlign(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: 21,
-          height: 21,
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            shape: BoxShape.circle,
+    );
+    final name = MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(section.label, style: TypeScale.heading),
+          Text(
+            shown ? 'Shown' : 'Hidden',
+            style: TypeScale.small.copyWith(color: p.soft),
           ),
-        ),
+        ],
       ),
-    ),
-  );
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [move(_up, 'up', onUp), move(Glyphs.down, 'down', onDown)],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [name, buttons],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.inset,
+                    shape: BoxShape.circle,
+                  ),
+                  child: GlyphIcon(
+                    _glyphs[section.id]!,
+                    size: 25,
+                    color: p.ink,
+                  ),
+                ),
+                Expanded(child: name),
+                buttons,
+              ],
+            ),
+    );
+  }
 }

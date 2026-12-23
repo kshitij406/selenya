@@ -186,7 +186,7 @@ void main() {
       expect(find.text(button), findsNothing);
     }
     await app.open(Routes.trackers);
-    expect(find.text('Save tracker layout'), findsNothing);
+    expect(find.text('Save'), findsNothing);
     app.container.read(routerProvider).go(Routes.calendar);
     await app.settle();
     expect(find.bySemanticsLabel('Log period on this day'), findsNothing);
