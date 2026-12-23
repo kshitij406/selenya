@@ -157,6 +157,26 @@ final hapticLevelProvider = Provider<HapticLevel>(
       HapticLevel.full,
 );
 
+/// Empties this phone and starts the app again. Nothing is sent anywhere, so
+/// copies on a backup server stay, whoever made them.
+Future<void> eraseThisPhone(WidgetRef ref) async {
+  await ref.read(notificationsProvider).cancelAll();
+  await ref.read(widgetServiceProvider).clear();
+  await ref.read(storeProvider).eraseEverything();
+  ref.invalidate(startupProvider);
+}
+
+/// Ends the view of someone else's data. Every record stays.
+Future<void> stopPartnerView(HealthStore store) => store.transaction(() async {
+  for (final key in const [
+    SK.partnerViewCode,
+    SK.partnerViewerLabel,
+    SK.partnerViewerMode,
+  ]) {
+    await store.removeSetting(key);
+  }
+});
+
 final pinSetProvider = Provider<bool>(
   (ref) => ref.watch(settingsProvider).value?[SK.pinHash] != null,
 );

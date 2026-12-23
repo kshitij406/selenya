@@ -37,6 +37,16 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen>
   Future<void> _togglePin(bool hasPin) => run(() async {
     final store = ref.read(storeProvider);
     if (hasPin) return removePin(store);
+    final understood = await confirmDialog(
+      context,
+      title: 'A PIN cannot be recovered',
+      message:
+          'Nobody can reset it, and Selenya cannot see it. If you forget it and '
+          'have no fingerprint or face unlock, the only way in is to erase '
+          'Selenya on this phone and restore a backup. Export a backup first.',
+      confirm: 'Continue',
+    );
+    if (!understood || !mounted) return null;
     final pin = await promptDialog(
       context,
       title: 'Choose a 4-digit PIN',

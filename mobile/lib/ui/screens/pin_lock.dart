@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/crypto.dart';
 import '../../domain/setting_keys.dart';
+import '../design/buttons.dart';
 import '../design/card.dart';
 import '../design/day_strip.dart';
 import '../design/glyphs.dart';
@@ -26,12 +27,18 @@ class PinLockScreen extends ConsumerStatefulWidget {
   ConsumerState<PinLockScreen> createState() => _PinLockScreenState();
 }
 
+enum _Page { pin, help, erase, eraseLast }
+
 class _PinLockScreenState extends ConsumerState<PinLockScreen>
     with SingleTickerProviderStateMixin {
   late final _shake = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 350),
   );
+  _Page _page = _Page.pin;
+  bool _erasing = false;
+  bool _eraseFailed = false;
+  bool _biometricsOn = false;
   String _entered = '';
   int _failCount = 0;
   int _lockUntil = 0;
@@ -45,13 +52,16 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   int get _now => ref.read(clockProvider)().millisecondsSinceEpoch;
   int get _waitSeconds => math.max(0, ((_lockUntil - _now) / 1000).ceil());
 
+  static const _longestWait = 300;
+
   @override
   void initState() {
     super.initState();
     final settings = ref.read(settingsProvider).value ?? const {};
     _failCount = int.tryParse(settings[SK.pinFailCount] ?? '') ?? 0;
     _setLockUntil(int.tryParse(settings[SK.pinLockUntil] ?? '') ?? 0);
-    if (settings[SK.biometricLock] == '1') _offerWhenActive();
+    _biometricsOn = settings[SK.biometricLock] == '1';
+    if (_biometricsOn) _offerWhenActive();
   }
 
   @override
@@ -63,7 +73,8 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   }
 
   void _setLockUntil(int value) {
-    _lockUntil = value;
+    // A clock that was set back must not make the wait longer.
+    _lockUntil = math.min(value, _now + _longestWait * 1000);
     _ticker?.cancel();
     if (_waitSeconds == 0) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -131,11 +142,25 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     setState(() => _entered += digit);
     if (_entered.length < 4) return;
     _checking = true;
+    try {
+      await _check(_entered);
+    } on Object {
+      // Storage did not answer. The PIN may be right, so nothing is counted.
+      if (mounted) {
+        setState(() => _authError = 'That did not work. Please try again.');
+      }
+    } finally {
+      _checking = false;
+      if (mounted) setState(() => _entered = '');
+    }
+  }
+
+  Future<void> _check(String pin) async {
     final store = ref.read(storeProvider);
     final salt = await store.setting(SK.pinSalt);
     final hash = await store.setting(SK.pinHash);
     final correct =
-        salt != null && hash != null && await hashPin(_entered, salt) == hash;
+        salt != null && hash != null && await hashPin(pin, salt) == hash;
     if (correct) {
       await store.removeSetting(SK.pinFailCount);
       await store.removeSetting(SK.pinLockUntil);
@@ -145,17 +170,35 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
     _failCount++;
     await store.setSetting(SK.pinFailCount, '$_failCount');
     if (_failCount >= 5) {
-      final seconds = math.min(30 * math.pow(2, _failCount - 5), 300).toInt();
+      final seconds = math
+          .min(30 * math.pow(2, _failCount - 5), _longestWait)
+          .toInt();
       final until = _now + seconds * 1000;
       await store.setSetting(SK.pinLockUntil, '$until');
       _setLockUntil(until);
     }
-    if (!mounted) return;
-    _refuse();
-    setState(() {
-      _entered = '';
-      _checking = false;
-    });
+    if (mounted) _refuse();
+  }
+
+  void _show(_Page page) => setState(() {
+    _page = page;
+    _entered = '';
+    _eraseFailed = false;
+  });
+
+  Future<void> _eraseThisPhone() async {
+    if (_erasing) return;
+    setState(() => _erasing = true);
+    try {
+      await eraseThisPhone(ref);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _erasing = false;
+          _eraseFailed = true;
+        });
+      }
+    }
   }
 
   void _erase() {
@@ -181,42 +224,50 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
       body: PageBackground(
         plain: true,
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final short = box.maxHeight < 720;
-              final across = short ? 14.0 : 22.0;
-              final size = math
-                  .min(
-                    (box.maxWidth - 32 - 2 * across) / 3,
-                    (box.maxHeight - (short ? 250 : 360)) / 4,
-                  )
-                  .clamp(60.0, 84.0);
-              return SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: box.maxWidth,
-                    minHeight: box.maxHeight,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      math.max(16, (short ? 24 : 74) - statusBar),
-                      16,
-                      short ? 16 : 64,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      spacing: short ? 16 : 24,
-                      children: [
-                        _header(context, short),
-                        _keypad(size, across, short ? 10 : 14),
-                      ],
-                    ),
-                  ),
+          child: _page != _Page.pin
+              ? _help(context)
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final short = box.maxHeight < 720;
+                    final across = short ? 14.0 : 22.0;
+                    final size = math
+                        .min(
+                          (box.maxWidth - 32 - 2 * across) / 3,
+                          (box.maxHeight - (short ? 250 : 360)) / 4,
+                        )
+                        .clamp(60.0, 84.0);
+                    return SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: box.maxWidth,
+                          minHeight: box.maxHeight,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            math.max(16, (short ? 24 : 74) - statusBar),
+                            16,
+                            short ? 16 : 64,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            spacing: short ? 16 : 24,
+                            children: [
+                              _header(context, short),
+                              _keypad(size, across, short ? 10 : 14),
+                              PillButton(
+                                'Can’t unlock?',
+                                look: ButtonLook.plain,
+                                small: true,
+                                onTap: () => _show(_Page.help),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ),
     );
@@ -254,6 +305,141 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
         _error(context, 'Too many attempts. Try again in ${_waitSeconds}s.'),
     ],
   );
+
+  /// Three plain pages. The pages behind the lock own the dialogs, so none can
+  /// be shown here. The red button never lies where the last one was.
+  Widget _help(BuildContext context) {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    final name = _biometricKind != 'none'
+        ? _biometricName
+        : ios
+        ? 'Face ID or Touch ID'
+        : 'fingerprint or face unlock';
+    Widget back(String label, _Page page) => PillButton(
+      label,
+      look: ButtonLook.dark,
+      onTap: _erasing ? null : () => _show(page),
+    );
+    final (title, children) = switch (_page) {
+      _Page.erase => (
+        'Erase Selenya on this phone?',
+        [
+          const Text(
+            'All your entries, settings and the PIN are deleted from this '
+            'phone. Without a backup they cannot be brought back, by you or by '
+            'anyone else.',
+          ),
+          const Text(
+            'Copies on a backup server are not deleted. To open one you need '
+            'its recovery code.',
+          ),
+          PillButton(
+            'Continue to erase',
+            look: ButtonLook.plain,
+            onTap: () => _show(_Page.eraseLast),
+          ),
+          back('Keep my data', _Page.pin),
+        ],
+      ),
+      _Page.eraseLast => (
+        'Are you sure? This cannot be undone',
+        [
+          const Text(
+            'Do you have a backup file or a recovery code? If not, everything '
+            'you logged is gone after this.',
+          ),
+          if (_eraseFailed)
+            _error(context, 'Your data could not be erased. Please try again.'),
+          back('Keep my data', _Page.pin),
+          PillButton(
+            _erasing ? 'Erasing…' : 'Erase everything now',
+            look: ButtonLook.plain,
+            glyph: Glyphs.delete,
+            onTap: _erasing ? null : _eraseThisPhone,
+          ),
+        ],
+      ),
+      _ => (
+        'Can’t unlock?',
+        [
+          DesignCard(
+            title: 'Use $name',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                Text(
+                  _biometricKind != 'none'
+                      ? 'You turned this on, so it opens Selenya without the '
+                            'PIN.'
+                      : _biometricsOn
+                      ? 'You turned this on, but the phone does not offer it '
+                            'now. Check in the phone’s settings that it is set '
+                            'up, then open Selenya again.'
+                      : 'This is not turned on for Selenya. It can only be '
+                            'turned on inside the app, so it cannot help now.',
+                ),
+                if (_biometricKind != 'none')
+                  PillButton(
+                    'Try $_biometricName',
+                    look: ButtonLook.dark,
+                    onTap: _authBusy ? null : _unlockWithBiometrics,
+                  ),
+                if (_authError case final error?) _error(context, error),
+              ],
+            ),
+          ),
+          DesignCard(
+            title: 'If you forgot the PIN',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                const Text(
+                  'A PIN cannot be recovered. You can erase Selenya on this '
+                  'phone, set it up again and restore a backup in You, under '
+                  'Backup and export. You need a file you exported, or the '
+                  'recovery code of a cloud backup.',
+                ),
+                PillButton(
+                  'Erase Selenya on this phone',
+                  look: ButtonLook.plain,
+                  onTap: () => _show(_Page.erase),
+                ),
+              ],
+            ),
+          ),
+          back('Back to the PIN', _Page.pin),
+        ],
+      ),
+    };
+    return Center(
+      child: SingleChildScrollView(
+        key: ValueKey(_page),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: TypeScale.cardTitle.copyWith(
+                    fontSize: 24,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _error(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(top: 16),

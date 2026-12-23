@@ -218,6 +218,7 @@ void main() {
     await app.open(Routes.privacy);
     expect(find.textContaining('also blocks screenshots'), findsOneWidget);
     await app.tap(find.text('PIN'));
+    await app.tap(find.text('Continue'));
     await app.tester.enterText(find.byType(TextField).last, '1234');
     await app.tap(find.text('Set PIN'));
     expect(app.device.hidden, isTrue);

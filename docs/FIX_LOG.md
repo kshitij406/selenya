@@ -40,6 +40,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 20. Damaged date broke Summary | Import refuses days that do not exist and unusable pregnancy dates. One that is already stored reads as no date and stays stored. |
 | 22. "0 days left" after the due date | Summary, Pregnancy and the widget count the days past it. The pages say when the weeks stop. |
 | 10. Patterns found in chance | A pattern shows only when chance alone would rarely give it, stricter with more symptoms. In 300 made-up people without any link, fewer than 1 in 10 now see one (96 in 100 before). The label says how many entries it rests on. |
+| New: lock page | Setting a PIN first shows that it cannot be recovered. "Can't unlock?" explains fingerprint or Face ID and how to erase and restore. Erasing needs two more confirmations. The keypad no longer sticks when storage fails, and a clock set back no longer makes the wait longer. |
+| New: leaving partner view | Partner sharing offers "Stop viewing". If everything on the phone is the partner's, it empties the phone after a second yes. Otherwise it only ends the view. Nothing is sent to a server either way. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -61,3 +63,6 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - "Done" and "Snooze" on a repeating reminder count for its latest turn, because the phone does not say which day it was for.
 - The period reminder adds one entry to the reminder list in the settings record. An older version of the app ignores it. Its date is never stored.
 - Patterns: the limit is 5 in 100 for all cards of one person together. Days in a row are counted as separate days, so a symptom that lasts several days can still look stronger than it is.
+- Erasing from the lock page deletes only what is on the phone. "Delete all data" in Privacy also deletes the cloud backup, which would destroy the copy someone locked out needs.
+- Someone who holds the locked phone can erase the app. They could already do that by uninstalling it, and they never see any data.
+- The old app mixed the partner's days with the user's own and did not note which is which. So Selenya asks, and deletes nothing when the answer is "yes" or "not sure".

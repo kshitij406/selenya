@@ -113,6 +113,8 @@ String _shown(TestApp app) => [
 
 Future<void> _enterPin(TestApp app, String pin) async {
   await app.tap(_switch('PIN'));
+  expect(find.text('A PIN cannot be recovered'), findsOneWidget);
+  await app.tap(find.text('Continue'));
   await app.tester.enterText(find.byType(TextField), pin);
   expect(
     app.tester.widget<TextField>(find.byType(TextField)).obscureText,
@@ -181,6 +183,10 @@ void main() {
       expect(await _setting(app, SK.pinHash), isNull);
     }
     await app.tap(_switch('PIN'));
+    await app.tap(find.text('Cancel'));
+    expect(await _setting(app, SK.pinHash), isNull);
+    await app.tap(_switch('PIN'));
+    await app.tap(find.text('Continue'));
     await app.tap(find.text('Cancel'));
     expect(await _setting(app, SK.pinHash), isNull);
     expect(await _setting(app, SK.pinSalt), isNull);
