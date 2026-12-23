@@ -70,7 +70,7 @@ class BleedingScreen extends StatelessWidget {
     CycleDetails data,
   ) =>
       '${dayText(context, episode.start, data.summary.today)}: '
-      '${counted(episode.days, 'day')}, heaviest flow ${episode.heaviestFlow}';
+      '${counted(episode.days, 'day')}, heaviest flow: ${episode.heaviestFlow}';
 
   /// The latest first.
   Widget _episodes(
@@ -84,7 +84,7 @@ class BleedingScreen extends StatelessWidget {
           title:
               'Started ${dayText(context, episode.start, data.summary.today)}',
           text:
-              '${counted(episode.days, 'day')}, heaviest flow '
+              '${counted(episode.days, 'day')}, heaviest flow: '
               '${episode.heaviestFlow}',
           glyph: episode.heaviestFlow == 'clots' ? Glyphs.clots : Glyphs.drop,
           tone: Tone.period,

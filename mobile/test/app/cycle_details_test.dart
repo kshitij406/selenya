@@ -181,9 +181,9 @@ void main() {
     });
     await _visit(app, Routes.bleeding, () {
       _shows(['3 logged episodes', '5 days']);
-      expect(find.text('5 days, heaviest flow medium'), findsNWidgets(3));
+      expect(find.text('5 days, heaviest flow: medium'), findsNWidgets(3));
       expect(
-        find.bySemanticsLabel('July 1: 5 days, heaviest flow medium'),
+        find.bySemanticsLabel('July 1: 5 days, heaviest flow: medium'),
         findsOneWidget,
       );
       expect(find.textContaining('Missing flow dates'), findsOneWidget);
@@ -233,7 +233,7 @@ void main() {
     });
     await _visit(app, Routes.completeness, () => _shows(['2% complete']));
     await _visit(app, Routes.bleeding, () {
-      expect(find.textContaining('heaviest flow clots'), findsOneWidget);
+      expect(find.textContaining('heaviest flow: clots'), findsOneWidget);
     });
   });
 
