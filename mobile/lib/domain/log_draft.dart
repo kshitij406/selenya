@@ -157,5 +157,8 @@ DailyLog? togglePeriodDay(DailyLog? existing, String date) {
   ]);
   if (existing?.flow == null) return log.copyWith({'flow': 'medium'});
   final next = log.copyWith({'flow': null});
-  return next.json.length == 1 ? null : next;
+  // A date of change alone is not an entry.
+  return next.json.keys.every(const {'date', 'updatedAt'}.contains)
+      ? null
+      : next;
 }

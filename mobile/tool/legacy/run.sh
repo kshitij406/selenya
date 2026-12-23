@@ -2,7 +2,8 @@
 # Proves that updating the original app keeps every record. Emulator only,
 # because it erases the app. Runs one scenario:
 #   tool/legacy/run.sh <emulator-id> <apk-folder> <scenario> [kills]
-# Scenarios: empty, varied, large, version-1, version-2. With [kills], the app
+# Scenarios: empty, varied, large, unanswered, version-1, version-2. VIA_APK names
+# a build of this app in the folder that is installed and opened in between. With [kills], the app
 # is killed that many times while it is moving the data. The folder holds
 # old.apk (original, debug), new.apk (this app) and inspect.apk
 # (this app built with --debug --target tool/legacy/inspect.dart).
@@ -22,6 +23,12 @@ node old_app.mjs "$device" "$scenario" "$folder/$scenario.json"
 adb shell am force-stop "$package"
 
 adb logcat -c
+if [ -n "${VIA_APK:-}" ]; then
+  adb install -r "$folder/$VIA_APK" >/dev/null
+  start
+  sleep "${SETTLE:-9}"
+  adb shell am force-stop "$package"
+fi
 adb install -r "$folder/${NEW_APK:-new.apk}" >/dev/null
 for ((i = 1; i <= kills; i++)); do
   start

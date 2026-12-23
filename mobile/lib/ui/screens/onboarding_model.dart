@@ -6,6 +6,7 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/health_profile.dart';
 import '../../domain/limits.dart';
+import '../../domain/taxonomy.dart';
 
 enum ObStep {
   welcome,
@@ -113,7 +114,16 @@ const contraceptionOptions = [
     'Another method',
     detail: 'Estimates stay paused, because Selenya cannot tell how it changes your cycle.',
   ),
-  ObOption('prefer-not-to-say', 'Prefer not to say'),
+  ObOption(
+    methodNotKnown,
+    'I don’t know',
+    detail: 'Estimates stay paused until you choose a method in Medicine.',
+  ),
+  ObOption(
+    'prefer-not-to-say',
+    'Prefer not to say',
+    detail: 'Fertile days are hidden. The period estimate may be wrong with hormonal contraception.',
+  ),
 ];
 
 const regularityOptions = [

@@ -4,7 +4,7 @@ import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/health_profile.dart';
 
 HealthProfile profileWith([JsonMap patch = const {}]) => mergeHealthProfile(
-  // Without an answer to this question every estimate is paused.
+  // Without an answer to this question fertile days are hidden.
   mergeHealthProfile(null, {
     'reproductive': {'contraception': 'none'},
   }, _then),

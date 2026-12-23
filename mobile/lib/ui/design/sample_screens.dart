@@ -63,7 +63,7 @@ enum SampleCase {
   };
 
   /// Someone who has answered the question about contraception. Without an
-  /// answer every estimate is paused.
+  /// answer fertile days are hidden.
   static final _answered = mergeHealthProfile(null, {
     'reproductive': {'contraception': 'none'},
   }, '2026-12-22T08:00:00.000Z');

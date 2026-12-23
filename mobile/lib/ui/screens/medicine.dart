@@ -29,14 +29,19 @@ import 'settings_actions.dart';
 
 final _methods = [
   for (final entry in datedMethodLabels.entries)
-    if (!const {'none', 'unknown', 'prefer-not-to-say'}.contains(entry.key))
+    if (!const {
+      'none',
+      'unknown',
+      methodNotKnown,
+      'prefer-not-to-say',
+    }.contains(entry.key))
       entry,
 ];
 
 /// What the question from setup can be answered with.
 final _answers = [
-  for (final entry in contraceptionMethodLabels.entries)
-    if (entry.key != 'unknown') entry,
+  for (final entry in datedMethodLabels.entries)
+    if (!const {'unknown', emergencyCoil}.contains(entry.key)) entry,
 ];
 const _firstMethod = 'combined-pill-patch-ring';
 
@@ -78,6 +83,9 @@ class ContraceptionScreen extends ConsumerWidget {
     // An entry for an unlisted method is ended below, not answered again.
     final unanswered =
         unclear && !current.any((entry) => entry.method == 'other');
+    final notGiven = answer == null
+        ? null
+        : methodNotGiven(today, answer, entries);
     final sterilized =
         answer != null && methodUsedOn(today, 'sterilization', answer, entries);
 
@@ -150,7 +158,24 @@ class ContraceptionScreen extends ConsumerWidget {
                   PillButton(
                     'Choose a method',
                     look: ButtonLook.dark,
-                    onTap: () => _answer(context, ref, answer),
+                    onTap: () => chooseMethod(context, ref, answer),
+                  ),
+              ],
+            ),
+          ),
+        if (notGiven != null)
+          DesignCard(
+            title: 'Which method do you use?',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(notGiven.message),
+                if (!readOnly)
+                  PillButton(
+                    'Choose a method',
+                    look: ButtonLook.dark,
+                    onTap: () => chooseMethod(context, ref, answer!),
                   ),
               ],
             ),
@@ -200,7 +225,12 @@ class ContraceptionScreen extends ConsumerWidget {
   }
 }
 
-Future<void> _answer(BuildContext context, WidgetRef ref, String answer) async {
+/// Asks the question from setup again. [answer] is the one there is.
+Future<void> chooseMethod(
+  BuildContext context,
+  WidgetRef ref,
+  String answer,
+) async {
   final store = ref.read(storeProvider);
   final method = await Navigator.of(context).push(
     MaterialPageRoute<String>(

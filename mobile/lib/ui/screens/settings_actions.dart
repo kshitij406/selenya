@@ -131,6 +131,7 @@ Future<String> restoreCloudBackup(
   String endpoint,
   String code, {
   ConfirmImport? confirm,
+  ConfirmDeleted? confirmDeleted,
 }) async {
   final normalized = normalizeRecoveryCode(code);
   final days = await relay.restoreBackup(
@@ -138,6 +139,7 @@ Future<String> restoreCloudBackup(
     endpoint,
     normalized,
     confirm: confirm,
+    confirmDeleted: confirmDeleted,
   );
   await store.setSetting(SK.recoveryCode, normalized);
   await store.setSetting(SK.backupEndpoint, endpoint);

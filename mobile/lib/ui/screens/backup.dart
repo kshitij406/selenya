@@ -64,11 +64,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       context,
       title: 'Import ${_days(preview.days)}?',
       message:
-          '${_days(preview.added)} would be added, also days you deleted here. '
+          '${_days(preview.added)} would be added. '
           '${_days(preview.changed)} ${preview.changed == 1 ? 'differs' : 'differ'} '
           'from this phone.\n\n'
           '“Keep mine” adds what is missing. Where both have a date of change, '
-          'the newer one stays. Logged days have none, so yours stay.\n\n'
+          'the newer one stays. Without both dates, yours stays.\n\n'
           '“Replace with the file” takes every day, answer and setting from '
           'the file, even if yours is newer.\n\n'
           'A copy of what is here now is saved first, so you can undo this.',
@@ -79,6 +79,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
           value: ImportChoice.useFile,
           danger: true,
         ),
+      ],
+    );
+  }
+
+  Future<bool?> _confirmDeleted(int days) async {
+    if (!mounted) return null;
+    return choiceDialog(
+      context,
+      title: 'Bring back ${_days(days)}?',
+      message:
+          'The file has ${_days(days)} that you deleted on this phone. They stay '
+          'deleted unless you bring them back.',
+      choices: const [
+        (label: 'Keep them deleted', value: false, danger: false),
+        (label: 'Bring them back', value: true, danger: false),
       ],
     );
   }
@@ -105,7 +120,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
     final file = parseExportFile(text);
     final store = ref.read(storeProvider);
     if (!isEncryptedExport(file)) {
-      final days = await applyImport(store, file, confirm: _confirmImport);
+      final days = await applyImport(
+        store,
+        file,
+        confirm: _confirmImport,
+        confirmDeleted: _confirmDeleted,
+      );
       return 'Imported ${_days(days)}.';
     }
     final passphrase = await promptDialog(
@@ -120,6 +140,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       file,
       passphrase,
       confirm: _confirmImport,
+      confirmDeleted: _confirmDeleted,
     );
     return 'Imported ${_days(days)} from encrypted file.';
   }, failure: 'Import failed.');
@@ -145,6 +166,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       endpoint,
       code,
       confirm: _confirmImport,
+      confirmDeleted: _confirmDeleted,
     );
   }, failure: 'Restore failed.');
 

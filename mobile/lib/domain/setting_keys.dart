@@ -50,6 +50,14 @@ abstract final class SK {
   /// '1' shows fertile days in spite of sterilization. Not in the original.
   static const fertileAfterSterilization = 'fertileAfterSterilization';
 
+  /// '1' once the question about contraception on Summary was closed. This
+  /// phone only. Not in the original.
+  static const contraceptionQuestionClosed = 'contraceptionQuestionClosed';
+
+  /// The dates of days that the person deleted, as a JSON list, so an import
+  /// asks before it brings one back. This phone only. Not in the original.
+  static const deletedDays = 'deletedDays';
+
   /// 'light' or 'dark'. Unset follows the phone. This phone only. Not in the
   /// original.
   static const appearance = 'appearance';

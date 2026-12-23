@@ -55,6 +55,7 @@ class RelayClient {
     String endpoint,
     String code, {
     ConfirmImport? confirm,
+    ConfirmDeleted? confirmDeleted,
   }) async {
     final response = await _send('GET', endpoint, await backupBlobId(code));
     if (response.statusCode == 404) {
@@ -73,6 +74,7 @@ class RelayClient {
       store,
       await _decrypt(envelope, code),
       confirm: confirm,
+      confirmDeleted: confirmDeleted,
     );
     await store.setSetting(SK.recoveryCode, normalizeRecoveryCode(code));
     await store.setSetting(SK.backupEndpoint, endpoint.trim());

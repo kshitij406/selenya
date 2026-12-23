@@ -35,20 +35,34 @@ The rules are the owner's decision of 23 December 2026. Where no page supports a
 
 - [ ] **Emergency pill** (“Emergency contraception” ticked in Log): all estimates pause until the next period is logged. "You logged
   emergency contraception. Your next period may come early or late. Take a pregnancy test if you have no normal period within
-  3 weeks. Estimates start again when your next period is logged." Source: CDC emergency contraception (cycle "shortened, prolonged,
-  or involve irregular bleeding"; test when no withdrawal bleed within 3 weeks). **Not in the source:** the word "normal", so also
-  after a lighter or shorter period.
+  3 weeks. Estimates start again when your next period is logged." Sources: CDC emergency contraception (cycle "shortened, prolonged,
+  or involve irregular bleeding"; test when no withdrawal bleed within 3 weeks), and the [FPA guide](https://www.alwoodleymedicalcentre.co.uk/images/emergency-contraception-your-guide.pdf): do a test if "you have
+  not had a normal period within three weeks of taking Levonelle, ellaOne or having the emergency IUD inserted". The FPA guide is
+  from January 2014, reprinted January 2016, and was due for a new edition in 2016. **Please confirm that this is still the advice.**
 - [ ] **Emergency copper coil:** counts as a copper coil, so estimates go on, with the same sentence about the test in Medicine.
-  Sources: NHS emergency contraception (it can stay in as the usual method), NHS IUD (no hormones). **Not in the source:** the
-  CDC gives the 3-week test advice only for pills. The NHS advises a test at least 21 days after unprotected sex in general.
+  Sources: NHS emergency contraception (it can stay in as the usual method), NHS IUD (no hormones), and the same sentence of the
+  [FPA guide](https://www.alwoodleymedicalcentre.co.uk/images/emergency-contraception-your-guide.pdf), which names the coil. It is the only source for the coil: the CDC gives the 3-week advice only for pills.
+  **Not in the app:** the guide also says to see a doctor or nurse 3 to 4 weeks after the coil is fitted, and when the next period is
+  over seven days late, shorter or lighter than usual, or there is sudden or unusual pain in the lower abdomen. Should the app say it?
 - [ ] **Sterilization:** period estimates stay. Fertile days are hidden, and Medicine has a switch to show them. "Fertile days are hidden
   because of sterilization. You can show them in Medicine." Source: NHS female sterilisation ("you'll still have periods").
 - [ ] **After an injection ends:** all estimates pause until three periods are logged. "You stopped the injection. Periods and fertility can
-  take up to a year to return, but pregnancy is possible before that. Estimates start again after three periods are logged." Source:
-  NHS contraceptive injection (up to 1 year for fertility). **Not in the source:** "up to a year" for periods, and that pregnancy is
-  possible before that. MedlinePlus says only that periods return "some time after". The number three is the app's own.
-- [ ] **Another or unknown method:** all estimates pause. "Selenya does not know which contraception you use, and some methods change
-  periods and ovulation. Choose your method in Medicine to see estimates." Based on the rules above, no page of its own.
+  take up to a year to return, but pregnancy is possible before that. Estimates start again after three periods are logged."
+  - Periods, up to a year: supported by [NHS 111 Wales](https://111.wales.nhs.uk/Encyclopaedia/c/article/contraceptiveinjection):
+    "there can be a delay of up to 1 year before your periods return to normal and you can become pregnant".
+  - Pregnancy is possible: supported by the
+    [NHS](https://www.nhs.uk/medicines/contraceptive-injections-medroxyprogesterone/common-questions-about-medroxyprogesterone-contraceptive-injections/):
+    "The effects of the injection will reduce 13 weeks after your last injection, so you could get pregnant."
+  - **Not in a source:** that pregnancy is possible *before periods return*. No page says it in these words.
+  - **Sources differ:** the same NHS page says that fertility takes "from a few months to over a year". The app says "up to a year".
+  - The number three is the app's own.
+- [ ] **"Prefer not to say":** the period estimate stays, fertile days are hidden. "Fertile days are hidden because you chose not to say if
+  you use contraception. The period estimate may be wrong with hormonal contraception." The owner's rule, **no source of its own**.
+- [ ] **Question never answered** (also people who update from the old app): the same, with "because Selenya does not know if you use
+  contraception", and one card on Summary that can be closed: "Do you use contraception? Selenya hides fertile days until it knows.
+  Some methods also change when periods come." The owner's rule, **no source of its own**.
+- [ ] **"Another method" or "I don't know", when chosen:** all estimates pause. "Selenya does not know which contraception you use, and some
+  methods change periods and ovulation. Choose your method in Medicine to see estimates." The owner's rule, **no source of its own**.
 - [ ] **An old pregnancy date** counts for nothing once the goal is no longer pregnancy, also in the safety questions. A positive test in the
   last 42 weeks still does.
 

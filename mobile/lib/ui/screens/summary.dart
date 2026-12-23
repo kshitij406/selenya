@@ -8,11 +8,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/opening.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
+import '../../domain/contraception.dart';
+import '../../domain/setting_keys.dart';
 import '../../domain/widget_snapshot.dart';
+import '../components/dialogs.dart';
 import '../design/loading.dart';
 import '../design/summary_model.dart';
 import '../design/summary_screen.dart';
 import 'log.dart';
+import 'medicine.dart';
 
 /// What the tabs show, worked out once for all of them. Null while loading.
 /// An ended pregnancy is not passed on, because the app does not store one.
@@ -65,7 +69,25 @@ class SummaryPage extends ConsumerWidget {
     _publishWidget(ref, summary);
     final partner = ref.watch(partnerViewProvider);
     final opening = ref.watch(openingProvider);
+    final settings = ref.watch(settingsProvider).value ?? const {};
+    final answer = ref.watch(profileProvider).value?.reproductive.contraception;
+    final asks =
+        !partner.active &&
+        answer != null &&
+        settings[SK.contraceptionQuestionClosed] != '1' &&
+        methodUnansweredOn(
+          summary.today,
+          answer,
+          ref.watch(regimensProvider).value ?? const [],
+        );
     return SummaryScreen(
+      onAnswer: asks ? () => chooseMethod(context, ref, answer) : null,
+      onCloseQuestion: () => trySave(
+        context,
+        () => ref
+            .read(storeProvider)
+            .setSetting(SK.contraceptionQuestionClosed, '1'),
+      ),
       enters: opening.phase == OpeningPhase.entering,
       onEntered: () => ref.read(openingProvider.notifier).finished(),
       settles: opening.settles,

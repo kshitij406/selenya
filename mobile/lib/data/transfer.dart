@@ -6,8 +6,6 @@
 // a file from this app.
 import 'dart:convert';
 
-import 'package:collection/collection.dart';
-
 import '../domain/daily_log.dart';
 import '../domain/engine/cycle.dart' show isCalendarDate;
 import '../domain/engine/pregnancy.dart' show isPregnancyDating;
@@ -35,6 +33,8 @@ const Set<String> deviceOnlySettings = {
   SK.backupEndpoint,
   SK.legacyUnreadable,
   SK.safetyListOpenedFor,
+  SK.contraceptionQuestionClosed,
+  SK.deletedDays,
   SK.appearance,
   SK.haptics,
 };
@@ -79,8 +79,15 @@ JsonMap parseExportFile(String text) {
 bool isEncryptedExport(JsonMap file) => file['kdf'] != null;
 
 /// What an import would find on this phone. [changed] days are here and in the
-/// file, and not the same.
-typedef ImportPreview = ({int days, int added, int changed, bool empty});
+/// file, and not the same. [deleted] days are in the file, and the person
+/// deleted them here. They do not count as [added].
+typedef ImportPreview = ({
+  int days,
+  int added,
+  int changed,
+  int deleted,
+  bool empty,
+});
 
 enum ImportChoice {
   /// Adds what is missing. Where both have a record, the one that was changed
@@ -93,6 +100,10 @@ enum ImportChoice {
 
 /// Asked before anything is written. Null leaves everything as it is.
 typedef ConfirmImport = Future<ImportChoice?> Function(ImportPreview preview);
+
+/// Asked when the file has [days] that the person deleted here. True brings
+/// them back, false leaves them out, null leaves everything as it is.
+typedef ConfirmDeleted = Future<bool?> Function(int days);
 
 /// An import that was not confirmed.
 class ImportDeclined implements Exception {
@@ -123,15 +134,18 @@ Future<ImportPreview> previewImport(HealthStore store, Object? payload) async {
     for (final log in _daysIn(_checked(payload))) log['date']: log,
   };
   final stored = {for (final log in await store.dailyLogs()) log.date: log};
-  const same = DeepCollectionEquality();
+  final missing = incoming.keys.where((date) => !stored.containsKey(date));
+  final deleted = await store.deletedDays();
+  final back = missing.where(deleted.contains).length;
   return (
     days: incoming.length,
-    added: incoming.keys.where((date) => !stored.containsKey(date)).length,
+    added: missing.length - back,
+    deleted: back,
     changed: incoming.entries
         .where(
           (entry) =>
               stored.containsKey(entry.key) &&
-              !same.equals(stored[entry.key]!.json, entry.value),
+              !sameEntries(stored[entry.key]!, DailyLog(entry.value)),
         )
         .length,
     empty: stored.isEmpty,
@@ -147,7 +161,7 @@ const _profileSettings = {
 };
 
 /// Whether [incoming] was changed after [stored]. False when either has no
-/// date. The app does not date a day's log, so a logged day stays as it is.
+/// date, so a day from before days had one stays as it is.
 bool _isNewer(JsonMap incoming, JsonMap stored) {
   DateTime? changed(JsonMap record) => switch (record['updatedAt']) {
     final String text => DateTime.tryParse(text),
@@ -160,19 +174,24 @@ bool _isNewer(JsonMap incoming, JsonMap stored) {
 /// Merges an export into the store, all or nothing, and first saves a copy of
 /// what is here. Returns how many days it wrote. With days on this phone,
 /// [confirm] is asked first, and null throws [ImportDeclined]. An empty phone
-/// takes the file as it is, and so does a call without [confirm].
+/// takes the file as it is, and so does a call without [confirm]. Days that the
+/// person deleted here stay out unless [confirmDeleted] says yes.
 Future<int> applyImport(
   HealthStore store,
   Object? content, {
   ConfirmImport? confirm,
+  ConfirmDeleted? confirmDeleted,
 }) async {
   final payload = _checked(content);
+  final preview = await previewImport(store, payload);
   var choice = ImportChoice.useFile;
-  if (confirm != null) {
-    final preview = await previewImport(store, payload);
-    if (!preview.empty) {
-      choice = await confirm(preview) ?? (throw const ImportDeclined());
-    }
+  if (confirm != null && !preview.empty) {
+    choice = await confirm(preview) ?? (throw const ImportDeclined());
+  }
+  var bringBack = false;
+  if (preview.deleted > 0 && confirmDeleted != null) {
+    bringBack =
+        await confirmDeleted(preview.deleted) ?? (throw const ImportDeclined());
   }
   final profile = payload['healthProfile'];
   final file = {
@@ -205,6 +224,13 @@ Future<int> applyImport(
   };
   return store.transaction(() async {
     await _saveCopy(store);
+    if (!bringBack) {
+      final here = {for (final log in await store.dailyLogs()) log.date};
+      final deleted = (await store.deletedDays()).difference(here);
+      file[RecordKind.dailyLogs]!.removeWhere(
+        (log) => deleted.contains(log['date']),
+      );
+    }
     var takesProfile = profile is Map<String, Object?>;
     if (choice == ImportChoice.keepNewer) {
       takesProfile =
@@ -233,7 +259,11 @@ Future<int> applyImport(
           )).json,
         ],
     });
-    return file[RecordKind.dailyLogs]!.length;
+    final days = file[RecordKind.dailyLogs]!;
+    await store.forgetDeletedDays([
+      for (final log in days) log['date'] as String,
+    ]);
+    return days.length;
   });
 }
 
@@ -263,6 +293,7 @@ Future<void> _saveCopy(HealthStore store) async {
             if (!deviceOnlySettings.contains(row['key'])) row,
         ],
         RecordKind.healthProfiles.name: all[RecordKind.healthProfiles],
+        SK.deletedDays: [...await store.deletedDays()],
       },
     ],
   });
@@ -296,6 +327,10 @@ Future<bool> undoLastImport(HealthStore store) => store.transaction(() async {
     ])
       kind: rows(kind),
   });
+  // A copy from before deleted days were remembered has no list.
+  if (copy[SK.deletedDays] case final List<Object?> dates) {
+    await store.setDeletedDays({...dates.cast<String>()});
+  }
   await store.deleteImportCopy(copy['id'] as String);
   return true;
 });
@@ -305,10 +340,12 @@ Future<int> decryptImport(
   JsonMap envelope,
   String passphrase, {
   ConfirmImport? confirm,
+  ConfirmDeleted? confirmDeleted,
 }) async => applyImport(
   store,
   await decryptJson(envelope, passphrase),
   confirm: confirm,
+  confirmDeleted: confirmDeleted,
 );
 
 bool _isName(Object? value) => value is String && value.isNotEmpty;
@@ -348,6 +385,7 @@ JsonMap _dropBadFields(JsonMap log) => {
         value is Map && value.values.every((item) => item is Map),
       'safetyCheckIn' =>
         value is Map && value.values.every((item) => item is bool),
+      'updatedAt' => value is String && DateTime.tryParse(value) != null,
       _ => true,
     })
       key: value,

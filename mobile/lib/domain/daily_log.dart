@@ -3,6 +3,8 @@
 //
 // The record stays the raw JSON map underneath, so fields this version does
 // not know about survive a load, save and export unchanged.
+import 'package:collection/collection.dart';
+
 import 'engine/cycle.dart';
 
 typedef JsonMap = Map<String, Object?>;
@@ -53,6 +55,10 @@ extension type DailyLog(JsonMap json) {
   num? get sleepMinutes => json['sleepMinutes'] as num?;
   num? get steps => json['steps'] as num?;
   String? get notes => json['notes'] as String?;
+
+  /// When the person last edited this day. Missing on days from before this
+  /// was kept, and on days that only an import has written.
+  String? get updatedAt => json['updatedAt'] as String?;
   JsonMap? get healthImports =>
       (json['healthImports'] as Map?)?.cast<String, Object?>();
   SafetyCheckIn? get safetyCheckIn {
@@ -72,6 +78,10 @@ extension type DailyLog(JsonMap json) {
 extension type const SafetyCheckIn(JsonMap json) {
   bool? operator [](String key) => json[key] as bool?;
 }
+
+/// Whether two versions of a day hold the same, whenever they were edited.
+bool sameEntries(DailyLog a, DailyLog b) => const DeepCollectionEquality()
+    .equals({...a.json, 'updatedAt': null}, {...b.json, 'updatedAt': null});
 
 bool _filled(String? value) => value != null && value.isNotEmpty;
 

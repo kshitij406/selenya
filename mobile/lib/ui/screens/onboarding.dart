@@ -53,7 +53,7 @@ Future<void> saveOnboarding(
   for (final date in draft.startsToLog) {
     final log = await store.dailyLog(date) ?? DailyLog.empty(date);
     if (log.flow == null) {
-      await store.putDailyLog(log.copyWith({'flow': 'medium'}));
+      await store.saveEditedDay(log.copyWith({'flow': 'medium'}));
     }
   }
   final key = draft.apiKey.trim();

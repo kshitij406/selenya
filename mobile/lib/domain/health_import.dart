@@ -139,6 +139,7 @@ class HealthImportResult {
     required this.fieldsChanged,
     required this.changedLogs,
     required this.skippedConflicts,
+    this.deletedDays = 0,
   });
   final int samplesReceived;
   final int uniqueSamples;
@@ -150,6 +151,9 @@ class HealthImportResult {
 
   /// Values left alone because the user entered their own.
   final List<HealthImportConflict> skippedConflicts;
+
+  /// Days left out because the person deleted them. Not in the original.
+  final int deletedDays;
 
   JsonMap toJson() => {
     'samplesReceived': samplesReceived,
@@ -183,12 +187,18 @@ HealthImportResult importHealthSamples({
   required Map<String, DailyLog> stored,
   required String provider,
   required String importedAt,
+  Set<String> deletedDays = const {},
 }) {
   final (days, uniqueSamples) = _group(samples, provider);
   final changedLogs = <DailyLog>[];
   final conflicts = <HealthImportConflict>[];
   var fieldsChanged = 0;
+  var leftOut = 0;
   for (final MapEntry(key: date, value: day) in days.entries) {
+    if (deletedDays.contains(date) && !stored.containsKey(date)) {
+      leftOut++;
+      continue;
+    }
     final current = stored[date]?.json ?? {'date': date};
     final imports = {...?stored[date]?.healthImports};
     final changes = <String, Object?>{};
@@ -222,6 +232,7 @@ HealthImportResult importHealthSamples({
     fieldsChanged: fieldsChanged,
     changedLogs: changedLogs,
     skippedConflicts: conflicts,
+    deletedDays: leftOut,
   );
 }
 

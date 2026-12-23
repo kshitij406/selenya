@@ -69,6 +69,9 @@ Contraception (`mobile/lib/domain/contraception.dart`):
 | periods go on after sterilization | [NHS](https://www.nhs.uk/contraception/methods-of-contraception/female-sterilisation/what-is-it/) |
 | up to a year until fertility returns after the injection | [NHS](https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-injection/what-is-it/) |
 | periods return some time after the injection | [MedlinePlus](https://medlineplus.gov/druginfo/meds/a604039.html) |
+| up to a year until periods are normal after the injection | [NHS 111 Wales](https://111.wales.nhs.uk/Encyclopaedia/c/article/contraceptiveinjection) |
+| pregnancy is possible once the injection wears off | [NHS](https://www.nhs.uk/medicines/contraceptive-injections-medroxyprogesterone/common-questions-about-medroxyprogesterone-contraceptive-injections/) |
+| test after an emergency pill or coil without a normal period in three weeks | [FPA guide, 2014, reprinted 2016](https://www.alwoodleymedicalcentre.co.uk/images/emergency-contraception-your-guide.pdf) (copy on the site of a GP practice) |
 
 The assistant's own check (`assistant_safety.dart`) uses the same sources. Its crisis lines come from
 [NIMH](https://www.nimh.nih.gov/health/topics/suicide-prevention) and the

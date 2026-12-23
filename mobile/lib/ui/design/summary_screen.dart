@@ -36,6 +36,8 @@ class SummaryScreen extends StatefulWidget {
     required this.onOpen,
     required this.onSafetyCheck,
     this.partnerLabel,
+    this.onAnswer,
+    this.onCloseQuestion,
     this.enters = false,
     this.onEntered,
     this.settles = 0,
@@ -65,6 +67,10 @@ class SummaryScreen extends StatefulWidget {
   /// Whose data this phone shows, when it is not the user's own. Nothing can
   /// be logged then.
   final String? partnerLabel;
+
+  /// Opens the question about contraception. Null when it is not to be asked.
+  final VoidCallback? onAnswer;
+  final VoidCallback? onCloseQuestion;
 
   @override
   State<SummaryScreen> createState() => _SummaryScreenState();
@@ -184,6 +190,7 @@ class _SummaryScreenState extends State<SummaryScreen>
   List<Widget> _cycleCards() => [
     _cycle(),
     if (_model.cycleStart == null) _start(),
+    if (widget.onAnswer != null) _question(),
     if (_model.daysLate > 0) _late(),
     if (_goal == 'ttc') tryingCard(widget.onOpen),
     if (_goal == 'peri') periCard(_model.model.periScore, widget.onOpen),
@@ -320,6 +327,27 @@ class _SummaryScreenState extends State<SummaryScreen>
     );
   }
 
+  Widget _question() => DesignCard(
+    title: 'Do you use contraception?',
+    glyph: Glyphs.contraception,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        const Text(
+          'Selenya hides fertile days until it knows. Some methods also change '
+          'when periods come.',
+        ),
+        PillButton('Answer', look: ButtonLook.dark, onTap: widget.onAnswer),
+        PillButton(
+          'Close this question',
+          look: ButtonLook.plain,
+          onTap: widget.onCloseQuestion,
+        ),
+      ],
+    ),
+  );
+
   Widget _late() {
     final days = _model.daysLate;
     return NoticeCard(
@@ -371,9 +399,12 @@ class _SummaryScreenState extends State<SummaryScreen>
             : pause != null
             ? (_model.model.paused
                   ? 'No estimate for now'
-                  : pause.code == 'sterilization'
-                  ? 'Sterilization'
-                  : 'Hormonal contraception')
+                  : switch (pause.code) {
+                      'sterilization' => 'Sterilization',
+                      'method-unanswered' => 'Contraception not answered',
+                      'method-private' => 'You chose not to say',
+                      _ => 'Hormonal contraception',
+                    })
             : 'No estimate yet',
       ),
     );

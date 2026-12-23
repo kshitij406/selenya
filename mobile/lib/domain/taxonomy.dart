@@ -56,9 +56,14 @@ const Map<String, String> contraceptionMethodLabels = {
 /// list above is compared with its recorded answers.
 const emergencyCoil = 'emergency-copper-iud';
 
+/// The chosen answer "I don't know". The original's 'unknown' means that the
+/// question was never answered.
+const methodNotKnown = 'not-sure';
+
 /// Every method that a dated entry can have.
 const Map<String, String> datedMethodLabels = {
   ...contraceptionMethodLabels,
+  methodNotKnown: 'I don’t know',
   emergencyCoil: 'Copper IUD as emergency contraception',
 };
 

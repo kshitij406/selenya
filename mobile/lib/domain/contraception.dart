@@ -70,7 +70,9 @@ bool hormonalOn(
 const emergencyTestAdvice =
     'Take a pregnancy test if you have no normal period within 3 weeks.';
 
-bool _openAnswer(String method) => method == 'other' || method == 'unknown';
+/// An entry was always chosen, so 'unknown' is an answer there.
+bool _openEntry(ContraceptionRegimen entry) =>
+    const {'other', 'unknown', methodNotKnown}.contains(entry.method);
 
 /// Whether [method] is in use on [date], from an entry or from setup.
 bool methodUsedOn(
@@ -90,11 +92,47 @@ bool methodUnclearOn(
   List<ContraceptionRegimen> entries,
 ) {
   final active = entries.where((entry) => _activeOn(entry, date));
-  return active.any((entry) => _openAnswer(entry.method)) ||
-      (_openAnswer(setupAnswer) &&
+  return active.any(_openEntry) ||
+      (const {'other', methodNotKnown}.contains(setupAnswer) &&
           active.isEmpty &&
           setupMethodCounts(setupAnswer, entries, date));
 }
+
+/// Whether the question was never answered, and no entry answers it.
+bool methodUnansweredOn(
+  ISODate date,
+  String setupAnswer,
+  List<ContraceptionRegimen> entries,
+) =>
+    setupAnswer == 'unknown' && !entries.any((entry) => _activeOn(entry, date));
+
+/// Why fertile days are hidden from someone who did not say which method they
+/// use, or null. The period estimate stays.
+PredictionReason? methodNotGiven(
+  ISODate date,
+  String setupAnswer,
+  List<ContraceptionRegimen> entries,
+) {
+  if (entries.any((entry) => _activeOn(entry, date))) return null;
+  return switch (setupAnswer) {
+    'unknown' => const PredictionReason(
+      'method-unanswered',
+      'suppresses',
+      'Fertile days are hidden because Selenya does not know if you use '
+          'contraception. $_periodMayBeWrong',
+    ),
+    'prefer-not-to-say' => const PredictionReason(
+      'method-private',
+      'suppresses',
+      'Fertile days are hidden because you chose not to say if you use '
+          'contraception. $_periodMayBeWrong',
+    ),
+    _ => null,
+  };
+}
+
+const _periodMayBeWrong =
+    'The period estimate may be wrong with hormonal contraception.';
 
 /// The last day an emergency pill was logged, up to [date]. A coil fitted
 /// within a week of it was the emergency method instead.

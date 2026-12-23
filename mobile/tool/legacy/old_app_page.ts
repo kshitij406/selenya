@@ -52,6 +52,15 @@ Object.assign(window, {
       await db.contentBookmarks.put({ slug: 'cycle-basics', savedAt: '2026-07-01T00:00:00.000Z' })
       await db.table('cycles').put({ startDate: '2026-07-01', source: 'never encrypted' })
     },
+    /** Someone with regular periods who never answered about contraception. */
+    async seedUnanswered() {
+      const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10)
+      await db.dailyLogs.bulkPut([97, 69, 41, 12].flatMap((start) =>
+        [0, 1, 2, 3, 4].map((i) => ({ date: day(start - i), flow: 'medium' }))) as DailyLog[])
+      await putHealthProfile({ ...PROFILE, goals: ['cycle'], primaryGoal: 'cycle', conditions: [], reproductive: { contraception: 'unknown' } })
+      await setSetting('onboarded', '1')
+      await setSetting('goal', 'cycle')
+    },
     /** Settings that would change how the app behaves, so they come last. */
     async finish() {
       for (const [key, value] of Object.entries(LEAKED_SETTINGS)) await setSetting(key, value)

@@ -152,8 +152,8 @@ void main() {
     });
   });
 
-  test('an unlisted or unknown method pauses both estimates', () {
-    for (final setup in ['other', 'unknown']) {
+  test('a chosen "other" or "I don’t know" pauses both estimates', () {
+    for (final setup in ['other', methodNotKnown]) {
       expect(_paused(_on('2026-07-15', setup: setup)), 'method-unclear');
       // A dated entry for a known method is the answer.
       expect(
@@ -182,6 +182,41 @@ void main() {
     );
   });
 
+  test('no answer, or not wanting to say, hides only fertile days', () {
+    for (final (setup, code) in [
+      ('unknown', 'method-unanswered'),
+      ('prefer-not-to-say', 'method-private'),
+    ]) {
+      final forecast = _on('2026-07-15', setup: setup);
+      expect(_paused(forecast), isNull);
+      expect(forecast.prediction.fertileWindow, isNull);
+      expect(forecast.prediction.ovulationDate, isNull);
+      expect(forecast.pause!.code, code);
+      expect(forecast.pause!.message, contains('may be wrong with hormonal'));
+      // An entry says it after all.
+      final known = _on(
+        '2026-07-15',
+        setup: setup,
+        entries: [_entry('barrier', '2026-07-01')],
+      );
+      expect(known.prediction.fertileWindow, isNotNull);
+      expect(known.pause, isNull);
+      final hormonal = _on(
+        '2026-07-15',
+        setup: setup,
+        entries: [_entry('implant', '2026-07-01')],
+      );
+      expect(hormonal.pause!.code, 'hormonal-contraception');
+      // A method that has ended says nothing about now.
+      final ended = _on(
+        '2026-07-15',
+        setup: setup,
+        entries: [_entry('implant', '2025-01-01', '2026-01-01')],
+      );
+      expect(ended.pause!.code, code);
+    }
+  });
+
   testApp('Summary leads to the question, and an answer ends the pause', (
     app,
   ) async {
@@ -191,7 +226,7 @@ void main() {
     );
     await app.tester.runAsync(
       () => app.store.putHealthProfile({
-        'reproductive': {'contraception': 'unknown'},
+        'reproductive': {'contraception': methodNotKnown},
       }),
     );
     await app.start();

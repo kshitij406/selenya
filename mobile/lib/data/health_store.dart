@@ -7,9 +7,11 @@ import 'package:webcrypto/webcrypto.dart';
 
 import '../domain/contraception.dart';
 import '../domain/daily_log.dart';
+import '../domain/engine/cycle.dart' show ISODate;
 import '../domain/health_import.dart';
 import '../domain/health_profile.dart';
 import '../domain/js_text.dart';
+import '../domain/setting_keys.dart';
 import '../services/secure_vault.dart';
 import 'crypto.dart';
 import 'database.dart';
@@ -232,6 +234,42 @@ class HealthStore {
   Future<void> deleteDailyLog(String date) =>
       _delete(RecordKind.dailyLogs, date);
 
+  /// Saves what the person entered for a day, and when, if it changed anything.
+  Future<void> saveEditedDay(DailyLog log) => transaction(() async {
+    final stored = await dailyLog(log.date);
+    final same =
+        stored != null &&
+        sameEntries(normalizeDailyLog(stored), normalizeDailyLog(log));
+    await putDailyLog(
+      log.copyWith({'updatedAt': same ? stored.updatedAt : _now()}),
+    );
+    await forgetDeletedDays([log.date]);
+  });
+
+  /// Deletes a day that the person emptied, and remembers its date.
+  Future<void> deleteEditedDay(ISODate date) => transaction(() async {
+    if (await dailyLog(date) == null) return;
+    await deleteDailyLog(date);
+    await setDeletedDays({...await deletedDays(), date});
+  });
+
+  /// Days that the person deleted and that did not come back since.
+  Future<Set<ISODate>> deletedDays() async =>
+      switch (await setting(SK.deletedDays)) {
+        final text? => {...(jsonDecode(text) as List).cast<String>()},
+        null => {},
+      };
+
+  Future<void> forgetDeletedDays(Iterable<ISODate> dates) async {
+    final deleted = await deletedDays();
+    final left = deleted.difference(dates.toSet());
+    if (left.length < deleted.length) await setDeletedDays(left);
+  }
+
+  Future<void> setDeletedDays(Set<ISODate> dates) => dates.isEmpty
+      ? removeSetting(SK.deletedDays)
+      : setSetting(SK.deletedDays, jsonEncode([...dates]..sort()));
+
   /// Copies health-store samples into the logs. See [importHealthSamples].
   Future<HealthImportResult> applyHealthSamples(
     List<HealthSample> samples,
@@ -243,6 +281,7 @@ class HealthStore {
       stored: {for (final log in await dailyLogs()) log.date: log},
       provider: provider,
       importedAt: importedAt ?? _now(),
+      deletedDays: await deletedDays(),
     );
     await _putLogs(result.changedLogs);
     return result;

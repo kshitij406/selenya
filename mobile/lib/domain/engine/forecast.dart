@@ -104,7 +104,7 @@ class Forecast {
             settings[SK.fertileAfterSterilization] != '1' &&
                 methodUsedOn(today, 'sterilization', setupAnswer, regimens)
             ? sterilizationReason
-            : null,
+            : methodNotGiven(today, setupAnswer, regimens),
         pause:
             _pauseOn(today, logs, profile, periodStarts) ??
             contraceptionPause(

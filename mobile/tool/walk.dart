@@ -183,7 +183,7 @@ Future<void> _looks() async {
   final today = _container.read(todayProvider);
   await store.putHealthProfile({
     'conditions': <String>[],
-    'reproductive': {'contraception': 'none'},
+    'reproductive': {'contraception': 'unknown'},
   });
   for (final entry in await store.contraceptionRegimens()) {
     await store.deleteContraceptionRegimen(entry.id);
@@ -198,6 +198,15 @@ Future<void> _looks() async {
   await store.putDailyLog(
     DailyLog({'date': today, 'pregnancyTest': 'negative'}),
   );
+  for (final look in ['light', 'dark']) {
+    await store.setSetting(SK.appearance, look);
+    router.go(Routes.today);
+    await _wait(1500);
+    await _save('$look-question');
+  }
+  await store.putHealthProfile({
+    'reproductive': {'contraception': 'none'},
+  });
   for (final look in ['light', 'dark']) {
     await store.setSetting(SK.appearance, look);
     for (final (tab, name) in [

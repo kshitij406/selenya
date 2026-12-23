@@ -358,6 +358,8 @@ TtcOverview buildTtcOverview(
                 const {
                   'hormonal-contraception',
                   'sterilization',
+                  'method-unanswered',
+                  'method-private',
                 }.contains(pause.code)
                 ? 'Estimates are hidden'
                 : 'Estimates are paused',

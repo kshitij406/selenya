@@ -57,6 +57,9 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | Second round: old pregnancy date | Ignored while the goal is not pregnancy. It stays stored. |
 | Second round: proof | `test/fixes/old_code_test.dart` also runs on b67dcf1, where every check for 1, 10, 13, 22 and 25 fails and the control passes. |
 | Second round: due date | The sentence without a source is gone. |
+| Third round: date of change | A day has an optional `updatedAt` inside its encrypted record, set when the person changes that day in Log, with the period button or in setup. Old days have none. An import takes the newer day only when both have one. |
+| Third round: deleted days | Their dates are kept, encrypted and on this phone only (`deletedDays`). An import asks before it brings one back. Apple Health leaves them out and says how many. |
+| Third round: no answer about contraception | Before, both estimates were paused after an update. Now, as with "Prefer not to say", the period estimate stays and fertile days are hidden, with the reason. Summary asks once, in a card that can be closed. A chosen "Another method" or the new "I don't know" pauses both. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -93,3 +96,9 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The last three copies from before an import are kept, encrypted, only on this phone, and in no export or backup.
 - After a restart of the phone the PIN wait starts again, because nothing on the phone can tell how long it was off.
 - A phone that was updated keeps its old widget text until Selenya is opened once.
+- "I don't know" is stored as `not-sure`, because the original stores `unknown` for a question that was never answered.
+- An entry in Medicine for a method in use answers the question, also when setup was skipped. An entry that ended does not.
+- Days deleted before this version left no trace, so an import still counts them as new. The first question of an import gives that number.
+- An import asks about deleted days with either choice, also with "Replace with the file" and on a phone without any days.
+- Deleting everything also forgets the deleted days, so a backup can then be restored without that question.
+- A day saved in Log without a change keeps its old date, or none.

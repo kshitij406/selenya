@@ -1,5 +1,5 @@
 // Fills the running original app with test data and saves what it holds.
-// Usage: node old_app.mjs <device> <empty|varied|large|version-1|version-2|damage> <truth.json>
+// Usage: node old_app.mjs <device> <empty|varied|large|unanswered|version-1|version-2|damage> <truth.json>
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -118,6 +118,8 @@ if (scenario === 'varied' || scenario === 'large') {
   }
   // NO_LEAKS=1 skips these, so the PIN set above opens the updated app.
   if (!process.env.NO_LEAKS) await run('oldApp.finish()')
+} else if (scenario === 'unanswered') {
+  await run('oldApp.seedUnanswered()')
 } else if (scenario.startsWith('version-')) {
   // Data as the first releases saved it: an older layout, not encrypted.
   const version = Number(scenario.at(-1))

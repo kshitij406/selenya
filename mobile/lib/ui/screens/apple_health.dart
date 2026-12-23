@@ -31,9 +31,11 @@ class _AppleHealthScreenState extends ConsumerState<AppleHealthScreen>
     String counted(int count, String word) =>
         '$count $word${count == 1 ? '' : 's'}';
     final kept = result.skippedConflicts.length;
+    final deleted = result.deletedDays;
     return 'Reviewed ${counted(result.uniqueSamples, noun)}; '
         '${counted(result.changedLogs.length, 'day')} added or updated.'
-        '${kept == 0 ? '' : ' Kept ${counted(kept, keptNoun)}.'}';
+        '${kept == 0 ? '' : ' Kept ${counted(kept, keptNoun)}.'}'
+        '${deleted == 0 ? '' : ' Left out ${counted(deleted, 'day')} you deleted.'}';
   }
 
   Future<void> _importPeriods() => run(() async {

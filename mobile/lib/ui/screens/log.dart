@@ -49,8 +49,8 @@ Future<void> togglePeriod(BuildContext context, WidgetRef ref, ISODate date) =>
           next = next!.copyWith({'flow': flow});
         }
         next == null
-            ? await store.deleteDailyLog(date)
-            : await store.putDailyLog(next);
+            ? await store.deleteEditedDay(date)
+            : await store.saveEditedDay(next);
       });
     });
 
@@ -81,8 +81,8 @@ class _LogPageState extends ConsumerState<LogPage> {
   Future<void> _save(DailyLog log) {
     final store = ref.read(storeProvider);
     return dailyLogHasEntry(log)
-        ? store.putDailyLog(log)
-        : store.deleteDailyLog(widget.date);
+        ? store.saveEditedDay(log)
+        : store.deleteEditedDay(widget.date);
   }
 
   void _close() => Navigator.of(context).pop();
