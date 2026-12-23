@@ -77,7 +77,9 @@ class NotificationAction {
   /// open | complete | snooze
   final String action;
   final String reminderId;
-  final String occurrenceKey;
+
+  /// Null for a repeating reminder.
+  final String? occurrenceKey;
   final String route;
 }
 
@@ -87,7 +89,8 @@ abstract interface class NotificationService {
   /// not-requested | granted | denied
   Future<String> permission({bool request = false});
 
-  /// Replaces every reminder scheduled earlier.
+  /// Replaces every reminder scheduled earlier. One with `repeats` goes on
+  /// until it is replaced or cancelled.
   Future<void> schedule(List<MaterializedReminderRequest> requests);
   Future<void> cancelAll();
   Stream<NotificationAction> get actions;

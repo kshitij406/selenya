@@ -33,6 +33,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 6. A pregnancy or a break counted as one long cycle | Averages, range, regularity and trends leave out gaps under 15 and over 90 days, on every page and in the reports. The reports say how many were left out and how long the longest was. |
 | 16. Assistant got data without a tick | Symptoms take only sleep, medicine and relief along. Contraception goes with the fertility tick. Appointments and the prenatal vitamin are never sent. Hidden estimates are not sent (since the shared forecast). The page says what each tick sends. |
 | 13, 14. Fertile days too exact, positive ovulation test ignored | Six days stay drawn as the most likely ones. Summary, Calendar and Trying also give the whole range in words, from the same margin as the period estimate. A positive test of the last two days decides the headline on Trying. One commit, because both change the same guide. |
+| 17. Reminders stopped after 10 to 30 days | A daily or weekly reminder is now one repeating reminder of the phone. It goes on when the app stays closed, after a restart, and when clocks change. Snoozes stay single. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -51,3 +52,4 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The length of a period now runs from its first to its last logged day, so a missed day inside it counts.
 - The observation about a gap of 60 days or more on the Perimenopause page still looks at every gap, because a long gap is what it is about.
 - The petals still show six fertile days. Filling the whole range would mark most of a cycle and hide what is most likely.
+- "Done" and "Snooze" on a repeating reminder count for its latest turn, because the phone does not say which day it was for.

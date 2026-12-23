@@ -207,14 +207,7 @@ Future<String> saveReminders(
         : 'All local reminders are off.';
   }
   anyEnabled && permission == 'granted'
-      ? await notifications.schedule(
-          materializeReminderRequests(
-            next.plans,
-            now: now,
-            horizonDays: 30,
-            limit: 64,
-          ),
-        )
+      ? await notifications.schedule(planReminders(next.plans, now: now))
       : await notifications.cancelAll();
   if (permission != 'not-requested') {
     await store.putHealthProfile({

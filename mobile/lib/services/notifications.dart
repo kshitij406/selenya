@@ -92,7 +92,7 @@ class PlatformNotifications implements NotificationService {
           _ => 'open',
         },
         reminderId: data['reminderId'] as String,
-        occurrenceKey: data['occurrenceKey'] as String,
+        occurrenceKey: data['occurrenceKey'] as String?,
         route: data['route'] as String,
       ),
     );
@@ -133,12 +133,22 @@ class PlatformNotifications implements NotificationService {
         id: request.id,
         title: request.title,
         body: request.body,
-        scheduledDate: tz.TZDateTime.parse(tz.UTC, request.fireAt),
+        // In the plan's own zone, so a repeat keeps its time when clocks change.
+        scheduledDate: tz.TZDateTime.from(
+          DateTime.parse(request.fireAt),
+          reminderLocation(request.timeZone),
+        ),
+        matchDateTimeComponents: switch (request.repeats) {
+          'daily' => DateTimeComponents.time,
+          'weekly' => DateTimeComponents.dayOfWeekAndTime,
+          _ => null,
+        },
         notificationDetails: _details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: jsonEncode({
           'reminderId': request.reminderId,
-          'occurrenceKey': request.occurrenceKey,
+          // A repeat is for many days. The app works out which one was tapped.
+          if (request.repeats == null) 'occurrenceKey': request.occurrenceKey,
           'route': request.route,
         }),
       );

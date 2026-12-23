@@ -1,8 +1,8 @@
 // Local-first reminder planning. Port of app/src/engine/reminders.ts.
 //
-// Plans are expanded into a bounded set of one-time requests, which keeps
-// time-zone changes, quiet hours, snoozes and estimate revisions
-// deterministic. Nothing here talks to the operating system.
+// The original expanded plans into a bounded set of one-time requests, which
+// ran out when the app stayed closed. [planReminders] uses that only for single
+// dates and snoozes. Nothing here talks to the operating system.
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
@@ -234,6 +234,8 @@ class MaterializedReminderRequest {
     required this.body,
     required this.route,
     required this.state,
+    this.repeats,
+    this.timeZone = 'UTC',
   });
   final int id;
   final String reminderId;
@@ -249,7 +251,14 @@ class MaterializedReminderRequest {
   /// scheduled | snoozed
   final String state;
 
+  /// daily | weekly, from [fireAt] on at the same local time. Null for once.
+  final String? repeats;
+
+  /// Whose clock a repeat follows.
+  final String timeZone;
+
   JsonMap toJson() => {
+    'repeats': ?repeats,
     'id': id,
     'reminderId': reminderId,
     'occurrenceKey': occurrenceKey,
@@ -289,6 +298,8 @@ int _parseTime(String value, [String label = 'Reminder time']) {
 }
 
 bool _zonesLoaded = false;
+
+tz.Location reminderLocation(String timeZone) => _location(timeZone);
 
 tz.Location _location(String timeZone) {
   if (!_zonesLoaded) {
@@ -709,4 +720,89 @@ List<MaterializedReminderRequest> materializeReminderRequests(
         );
       }(),
   ];
+}
+
+/// Daily for a plain daily reminder, weekly for one weekday, or null for what
+/// the phone cannot repeat by itself.
+String? _repeatOf(ReminderRecurrence recurrence) => switch (recurrence) {
+  ReminderRecurrence(type: 'daily', :final every, endDate: null)
+      when (every ?? 1) == 1 =>
+    'daily',
+  ReminderRecurrence(type: 'weekdays', :final weekdays?, endDate: null)
+      when weekdays.length == 1 =>
+    'weekly',
+  _ => null,
+};
+
+/// What the phone should show from [now] on. A reminder with a steady rhythm
+/// becomes one repeating request, so it goes on when the app stays closed.
+/// Snoozes and single dates are asked for once.
+List<MaterializedReminderRequest> planReminders(
+  List<ReminderPlan> plans, {
+  required DateTime now,
+}) => [
+  for (final plan in plans)
+    if (plan.enabled && plan.permission == 'granted')
+      ..._planOne(plan, now, _repeatOf(plan.recurrence)),
+];
+
+Iterable<MaterializedReminderRequest> _planOne(
+  ReminderPlan plan,
+  DateTime now,
+  String? repeats,
+) {
+  if (repeats == null) {
+    return materializeReminderRequests(
+      [plan],
+      now: now,
+      horizonDays: _maxHorizonDays,
+      limit: 8,
+    );
+  }
+  // Nine days always hold the next turn of a weekly reminder.
+  final coming = materializeReminderRequests([plan], now: now, horizonDays: 9);
+  final next = coming.where((item) => item.state == 'scheduled').firstOrNull;
+  return [
+    ...coming.where((item) => item.state == 'snoozed'),
+    if (next != null)
+      MaterializedReminderRequest(
+        id: _notificationId('${plan.id}|repeats', {}),
+        reminderId: next.reminderId,
+        occurrenceKey: next.occurrenceKey,
+        kind: next.kind,
+        fireAt: next.fireAt,
+        title: next.title,
+        body: next.body,
+        route: next.route,
+        state: next.state,
+        repeats: repeats,
+        timeZone: plan.timeZone,
+      ),
+  ];
+}
+
+/// Which turn of a repeating reminder was on screen at [now]. The phone repeats
+/// one notification and does not say which day it was for.
+String? latestOccurrenceKey(ReminderPlan plan, DateTime now) {
+  final today = _localDateAt(now, _location(plan.timeZone));
+  final weekdays = plan.recurrence.weekdays;
+  for (var back = 0; back <= 8; back++) {
+    final date = _addLocalDays(today, -back);
+    if (weekdays != null && !weekdays.contains(_parseDate(date).weekday)) {
+      continue;
+    }
+    final shifted = _shiftOutOfQuietHours(
+      date,
+      plan.localTime,
+      plan.quietHours,
+    );
+    if (!localDateTimeToInstant(
+      shifted.date,
+      shifted.time,
+      plan.timeZone,
+    ).isAfter(now)) {
+      return '${plan.id}:$date:${plan.localTime}';
+    }
+  }
+  return null;
 }

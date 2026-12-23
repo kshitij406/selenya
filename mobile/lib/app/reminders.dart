@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/health_store.dart';
 import '../domain/dates.dart';
+import '../domain/engine/cycle.dart';
 import '../domain/engine/reminder_preferences.dart';
 import '../domain/engine/reminders.dart';
 import '../services/native_services.dart';
@@ -27,9 +28,8 @@ class ReminderRunner {
 
   void dispose() => unawaited(_taps?.cancel());
 
-  /// Call once the data is ready. Every start plans the next 30 days again: the
-  /// original app's reminders do not survive the update, and the ones planned
-  /// earlier run out.
+  /// Call once the data is ready. Every start plans again: the original app's
+  /// reminders do not survive the update, and the time zone may have changed.
   void start() {
     if (!_ref.read(notificationsProvider).available) return;
     _enqueue(_reschedule);
@@ -52,7 +52,8 @@ class ReminderRunner {
     await _store.settings(),
     await _store.healthProfile(),
     timeZone: await _ref.read(deviceProvider).timeZone(),
-    today: isoDateOf(_now),
+    // From yesterday, so a snooze just after midnight still belongs to its day.
+    today: addDays(isoDateOf(_now), -1),
   );
 
   Future<void> _reschedule() async {
@@ -62,11 +63,9 @@ class ReminderRunner {
     // The phone's own answer counts, it may have changed in its settings.
     if (await notifications.permission() != 'granted') return;
     await notifications.schedule(
-      materializeReminderRequests(
+      planReminders(
         withReminderPermission(preferences, 'granted').plans,
         now: _now,
-        horizonDays: 30,
-        limit: 64,
       ),
     );
   }
@@ -79,14 +78,20 @@ class ReminderRunner {
       return;
     }
     final preferences = await _preferences();
-    if (tap.action == 'snooze' && _isSnoozed(preferences, tap)) return;
+    final plan = preferences.plans
+        .where((plan) => plan.id == tap.reminderId)
+        .firstOrNull;
+    if (plan == null) return;
+    final key = tap.occurrenceKey ?? latestOccurrenceKey(plan, _now);
+    if (key == null) return;
+    if (tap.action == 'snooze' && _isSnoozed(plan, key)) return;
     await _store.setSetting(
       reminderSettingsKey,
       serializeReminderPreferences(
         applyReminderAction(
           preferences,
           reminderId: tap.reminderId,
-          occurrenceKey: tap.occurrenceKey,
+          occurrenceKey: key,
           action: tap.action == 'complete'
               ? ReminderAction.complete
               : ReminderAction.snooze,
@@ -98,12 +103,8 @@ class ReminderRunner {
   }
 
   /// Android can report the tap that started the app again when it restores it.
-  bool _isSnoozed(ReminderPreferences preferences, NotificationAction tap) {
-    for (final plan in preferences.plans) {
-      if (plan.id != tap.reminderId) continue;
-      final until = plan.occurrenceRecords?[tap.occurrenceKey]?.snoozedUntil;
-      return until != null && DateTime.parse(until).isAfter(_now);
-    }
-    return false;
+  bool _isSnoozed(ReminderPlan plan, String key) {
+    final until = plan.occurrenceRecords?[key]?.snoozedUntil;
+    return until != null && DateTime.parse(until).isAfter(_now);
   }
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selenya/domain/engine/reminder_preferences.dart';
 import 'package:selenya/domain/engine/reminders.dart';
@@ -7,23 +5,7 @@ import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/services/native_services.dart';
 
 import '../support/app.dart';
-
-class _Notifications implements NotificationService {
-  final taps = StreamController<NotificationAction>();
-  String answer = 'granted';
-  List<MaterializedReminderRequest>? scheduled;
-  @override
-  bool get available => true;
-  @override
-  Future<String> permission({bool request = false}) async => answer;
-  @override
-  Future<void> schedule(List<MaterializedReminderRequest> requests) async =>
-      scheduled = requests;
-  @override
-  Future<void> cancelAll() async => scheduled = null;
-  @override
-  Stream<NotificationAction> get actions => taps.stream;
-}
+import '../support/phone.dart';
 
 /// The saved form of the original app, with one daily reminder on.
 final _saved = serializeReminderPreferences(
@@ -46,9 +28,9 @@ DateTime _london(int hour, [int minute = 0]) =>
 const _today = 'settings-medication:2026-07-15:10:05';
 
 void main() {
-  late _Notifications phone;
+  late FakePhone phone;
   Future<void> start(TestApp app, {String? reminders}) async {
-    phone = _Notifications();
+    phone = FakePhone();
     app.notifications = phone;
     app.now = _london(10);
     await app.seed(
@@ -70,13 +52,14 @@ void main() {
     await app.settle();
   }
 
-  bool isPlanned(String key) =>
-      phone.scheduled!.any((item) => item.occurrenceKey == key);
+  bool isPlanned(String day) =>
+      phone.rings('settings-medication', '2026-07-$day') == 1;
 
   testApp('the first start plans the reminders that were on', (app) async {
     await start(app, reminders: _saved);
-    expect(phone.scheduled, hasLength(greaterThan(25)));
-    expect(isPlanned(_today), isTrue);
+    for (final day in ['15', '16', '31']) {
+      expect(isPlanned(day), isTrue);
+    }
   });
 
   testApp('nothing is planned when no reminder is on', (app) async {
@@ -87,8 +70,8 @@ void main() {
   testApp('Done takes today off the plan and is saved', (app) async {
     await start(app, reminders: _saved);
     await tapOn(app, 'complete');
-    expect(isPlanned(_today), isFalse);
-    expect(isPlanned('settings-medication:2026-07-16:10:05'), isTrue);
+    expect(isPlanned('15'), isFalse);
+    expect(isPlanned('16'), isTrue);
     await app.tester.runAsync(() async {
       final saved = await app.store.setting(reminderSettingsKey);
       expect(saved, contains('"completed"'));
@@ -107,6 +90,33 @@ void main() {
     app.now = _london(10, 10);
     await tapOn(app, 'snooze');
     expect(snoozed(), first);
+  });
+
+  testApp('a tap on a repeating reminder counts for the day it was for', (
+    app,
+  ) async {
+    await start(app, reminders: _saved);
+    for (final (hour, day) in [(12, '15'), (32, "16")]) {
+      app.now = _london(hour);
+      phone.taps.add(
+        const NotificationAction(
+          action: 'snooze',
+          reminderId: 'settings-medication',
+          occurrenceKey: null,
+          route: 'today',
+        ),
+      );
+      await app.settle();
+      expect(
+        phone.scheduled!.singleWhere((item) => item.state == 'snoozed'),
+        isA<MaterializedReminderRequest>().having(
+          (item) => item.occurrenceKey,
+          'the day',
+          'settings-medication:2026-07-15:10:05',
+        ),
+        reason: day,
+      );
+    }
   });
 
   testApp('Done and Snooze in quick succession are both kept', (app) async {
