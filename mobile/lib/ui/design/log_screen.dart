@@ -6,7 +6,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/content/tracker_catalog.dart';
