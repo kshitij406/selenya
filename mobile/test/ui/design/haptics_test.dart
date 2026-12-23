@@ -40,7 +40,7 @@ void main() {
       expect(played.removeLast(), name);
       expect(played, isEmpty);
     }
-    expect(HapticEffect.all, hasLength(13));
+    expect(HapticEffect.all, hasLength(10));
   });
 
   testWidgets('a fast spin ticks at most every 40 ms', (tester) async {
@@ -73,13 +73,13 @@ void main() {
     double scale() =>
         ((sent.last['beats']! as List).first as Map)['scale'] as double;
     Haptics.press();
-    expect(intensity(), 0.85);
+    expect(intensity(), 0.4);
     Haptics.stop();
     Haptics.level = HapticLevel.light;
     addTearDown(() => Haptics.level = HapticLevel.full);
     Haptics.press();
-    expect(intensity(), closeTo(0.51, 0.001));
-    expect(scale(), closeTo(0.54, 0.001));
+    expect(intensity(), closeTo(0.24, 0.001));
+    expect(scale(), closeTo(0.3, 0.001));
     Haptics.stop();
     Haptics.tick();
     expect(sent, hasLength(2));

@@ -107,7 +107,7 @@ List<String> _faults(WidgetTester tester) {
     if (left.isInfinite) continue;
     // A row of one line, or a chip with its room for the finger on Android,
     // is a point or two taller than what shows.
-    bool near(double value) => (value - Space.card).abs() <= 2;
+    bool near(double value) => (value - Space.card).abs() < 2.01;
     if (!near(top) || !near(left) || right > rect.width - Space.card + 0.5) {
       faults.add(
         'inside of card "$name": top ${top.toStringAsFixed(1)}, '

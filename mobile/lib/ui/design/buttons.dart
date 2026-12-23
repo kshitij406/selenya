@@ -368,7 +368,7 @@ class _LiquidPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = level.value;
     // At rest only the crests show. Full, the wave has just passed the top.
-    final surface = (size.height - 8) * (1 - t) - 6 * t;
+    final surface = (size.height - 8) * (1 - t) - 10 * t;
     // The wave runs one whole length to the side while it rises.
     var x = -240 + (180 * t + 180 * sway.value) % 180;
     final path = Path()..moveTo(x, surface);

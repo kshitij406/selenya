@@ -108,8 +108,10 @@ class WeekOrMonthState extends State<WeekOrMonth>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _open,
-    builder: (context, _) =>
-        _open.value <= 0 ? widget.strip : _month(context, _open.value),
+    // While a finger holds it the month stays, or letting go would be missed.
+    builder: (context, _) => _open.value <= 0 && !_held
+        ? widget.strip
+        : _month(context, _open.value),
   );
 
   Widget _month(BuildContext context, double open) {

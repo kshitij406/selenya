@@ -196,6 +196,21 @@ void main() {
       expect(month.currentState!.isOpen, isFalse);
     });
 
+    testWidgets('a slow finger can push it all the way shut', (tester) async {
+      recordHaptics(tester);
+      await pump(tester);
+      month.currentState!.toggle();
+      await tester.pumpAndSettle();
+      // Frames are drawn while the finger is still down.
+      await tester.timedDrag(
+        find.byType(WeekOrMonth),
+        const Offset(0, -400),
+        const Duration(milliseconds: 500),
+      );
+      await tester.pumpAndSettle();
+      expect(month.currentState!.isOpen, isFalse);
+    });
+
     testWidgets('goes back when it was pulled only a little', (tester) async {
       final haptics = recordHaptics(tester);
       await pump(tester);

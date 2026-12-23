@@ -13,13 +13,16 @@ import '../ui/design/support.dart';
 const _folder = String.fromEnvironment('SHOTS');
 
 void main() {
+  group('frames', _frames, skip: _folder.isEmpty);
+}
+
+void _frames() {
   for (final (name, settings) in [
     ('ring', onboarded),
     ('lock', {...onboarded, SK.pinHash: 'x', SK.pinSalt: 'y'}),
     ('setup', <String, String>{}),
   ]) {
     testApp('opening $name', (app) async {
-      if (_folder.isEmpty) return;
       recordHaptics(app.tester);
       app.opening = true;
       if (settings.isNotEmpty) {
@@ -64,7 +67,6 @@ void main() {
   }
 
   testApp('growing', (app) async {
-    if (_folder.isEmpty) return;
     recordHaptics(app.tester);
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
@@ -102,7 +104,6 @@ void main() {
   });
 
   testApp('month', (app) async {
-    if (_folder.isEmpty) return;
     recordHaptics(app.tester);
     await app.seed(settings: onboarded, logs: periodLogs);
     await app.start();
