@@ -14,6 +14,8 @@ import 'package:selenya/app/app.dart';
 import 'package:selenya/app/providers.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/domain/content/articles.dart';
+import 'package:selenya/domain/daily_log.dart';
+import 'package:selenya/domain/engine/cycle.dart';
 import 'package:selenya/domain/setting_keys.dart';
 import 'package:selenya/ui/design/tokens.dart';
 import 'package:selenya/ui/screens/log.dart';
@@ -95,17 +97,6 @@ Future<void> _walk() async {
     router.pop();
     await _wait();
   }
-  for (final look in ['light', 'dark']) {
-    await store.setSetting(SK.appearance, look);
-    for (final tab in [Routes.today, Routes.calendar, Routes.cycles]) {
-      router.go(tab);
-      await _wait(1500);
-      await _save(
-        '$look-${tab == Routes.today ? 'summary' : tab.substring(1)}',
-      );
-    }
-  }
-  await store.removeSetting(SK.appearance);
   Future<void> page(String route, String name) async {
     router.push(route).ignore();
     await _save(name);
@@ -181,6 +172,49 @@ Future<void> _walk() async {
   await _save('log-partner');
   router.pop();
   await store.removeSetting(SK.partnerViewerMode);
+  await _looks();
+}
+
+/// The three tabs with an ordinary cycle, light and dark. Comes last, because
+/// it adds to the data.
+Future<void> _looks() async {
+  final store = _container.read(storeProvider);
+  final router = _container.read(routerProvider);
+  final today = _container.read(todayProvider);
+  await store.putHealthProfile({
+    'conditions': <String>[],
+    'reproductive': {'contraception': 'none'},
+  });
+  for (final entry in await store.contraceptionRegimens()) {
+    await store.deleteContraceptionRegimen(entry.id);
+  }
+  for (final start in [97, 69, 41, 12]) {
+    for (var day = 0; day < 5; day++) {
+      await store.putDailyLog(
+        DailyLog({'date': addDays(today, day - start), 'flow': 'medium'}),
+      );
+    }
+  }
+  await store.putDailyLog(
+    DailyLog({'date': today, 'pregnancyTest': 'negative'}),
+  );
+  for (final look in ['light', 'dark']) {
+    await store.setSetting(SK.appearance, look);
+    for (final (tab, name) in [
+      (Routes.today, 'summary'),
+      (Routes.calendar, 'calendar'),
+      (Routes.cycles, 'cycles'),
+    ]) {
+      router.go(tab);
+      await _wait(1500);
+      await _save('$look-$name');
+    }
+  }
+  final device = _container.read(deviceProvider);
+  final before = await device.uptime();
+  await _wait(1000);
+  await File('${_folder.path}/uptime.txt')
+      .writeAsString('$before, a second later ${await device.uptime()}');
 }
 
 Future<void> main() async {

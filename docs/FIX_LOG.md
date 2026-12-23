@@ -17,6 +17,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 
 ## End
 - 23 December 2026: analysis and format clean, 5,411 tests passed, the same 2 skipped, in one run.
+- Second round, same day: analysis clean, 5,450 tests passed, the same 2 skipped. The update from the old app kept every record. The
+  page walk opened 54 views, then Summary, Calendar and Cycles in light and dark with an ordinary cycle.
 
 ## Fixed
 | Problem | What changed |
