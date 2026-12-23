@@ -473,6 +473,12 @@ bool _dateMatches(String date, ReminderRecurrence recurrence) {
   return (date: date, time: value < end ? quiet.end : time);
 }
 
+/// When a reminder set for [time] really arrives, if quiet hours move it.
+String? quietArrival(String time, QuietHours? quiet) {
+  final shifted = _shiftOutOfQuietHours('2000-01-01', time, quiet).time;
+  return shifted == time ? null : shifted;
+}
+
 ({String title, String body}) _copyFor(String kind, String? mode) {
   if ((mode ?? 'private') == 'private') {
     return (

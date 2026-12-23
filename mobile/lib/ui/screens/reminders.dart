@@ -187,6 +187,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
   Widget _plan(ReminderPreferences preferences, ReminderDefinition definition) {
     final plan = preferences.plan(definition.id);
     final time = _clock(context, plan.localTime);
+    final arrival = quietArrival(plan.localTime, plan.quietHours);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -240,6 +241,15 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
                         },
                 ),
               ),
+            ),
+          ),
+        if (plan.enabled && arrival != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 54, bottom: 12),
+            child: Text(
+              'Quiet hours move this to ${_clock(context, arrival)}. Change '
+              'them below to get it at $time.',
+              style: TypeScale.small.copyWith(color: Palette.of(context).soft),
             ),
           ),
       ],

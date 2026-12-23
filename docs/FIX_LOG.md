@@ -35,6 +35,7 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 13, 14. Fertile days too exact, positive ovulation test ignored | Six days stay drawn as the most likely ones. Summary, Calendar and Trying also give the whole range in words, from the same margin as the period estimate. A positive test of the last two days decides the headline on Trying. One commit, because both change the same guide. |
 | 17. Reminders stopped after 10 to 30 days | A daily or weekly reminder is now one repeating reminder of the phone. It goes on when the app stays closed, after a restart, and when clocks change. Snoozes stay single. |
 | New: period reminder | Off until someone turns it on. It rings once, the day before the earliest day of the estimate, and moves when the estimate does. No estimate means no reminder. Its lock screen text is the neutral one of the other reminders. |
+| 18. Reminder time inside quiet hours | The Reminders page says beside it when the reminder really arrives, for every reminder. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
