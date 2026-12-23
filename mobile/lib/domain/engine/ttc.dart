@@ -288,20 +288,7 @@ TtcOverview buildTtcOverview(
   List<DailyLog> logs, {
   PredictionReason? pause,
 }) {
-  final flowDates = [
-    for (final log in logs)
-      if ((log.flow?.isNotEmpty ?? false) &&
-          toEpochDay(log.date) <= toEpochDay(today))
-        log.date,
-  ]..sort();
-  ISODate? currentCycleStart;
-  ISODate? previous;
-  for (final date in flowDates) {
-    if (previous == null || daysBetween(previous, date) > 1) {
-      currentCycleStart = date;
-    }
-    previous = date;
-  }
+  final currentCycleStart = periodStartsFromLogs(logs, today: today).lastOrNull;
   final window = prediction.fertileWindow;
   final sexDays = window == null
       ? 0

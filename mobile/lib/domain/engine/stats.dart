@@ -25,6 +25,33 @@ List<CompletedCycle> completedCycles(List<ISODate> periodStarts) => [
     ),
 ];
 
+/// Fewer days than this between two starts is one bleeding logged as two.
+const _shortestComparable = 15;
+
+/// The completed cycles that can be compared. A gap longer than
+/// [maxPlausibleCycleDay] is a pregnancy, a break or a missing entry.
+List<CompletedCycle> comparableCycles(List<ISODate> periodStarts) => [
+  for (final cycle in completedCycles(periodStarts))
+    if (cycle.length >= _shortestComparable &&
+        cycle.length <= maxPlausibleCycleDay)
+      cycle,
+];
+
+/// How to say that [gaps] are missing from the figures. A long one can matter
+/// to a clinician, so its length is there.
+String leftOutNote(List<int> gaps) =>
+    '${gaps.length} ${gaps.length == 1 ? 'gap was' : 'gaps were'} left out, '
+    'the longest ${gaps.max} days. Period starts under $_shortestComparable or '
+    'over $maxPlausibleCycleDay days apart are not counted as one cycle.';
+
+/// The gaps that [comparableCycles] leaves out, in days.
+List<int> leftOutGaps(List<ISODate> periodStarts) => [
+  for (final cycle in completedCycles(periodStarts))
+    if (cycle.length < _shortestComparable ||
+        cycle.length > maxPlausibleCycleDay)
+      cycle.length,
+];
+
 class PeriodEpisode {
   PeriodEpisode({required this.start, required this.days});
   final ISODate start;
@@ -33,13 +60,19 @@ class PeriodEpisode {
   Map<String, Object?> toJson() => {'start': start, 'days': days};
 }
 
-/// Consecutive flow-day runs as period episodes with day counts.
+/// Whether [date] continues bleeding that began on [start] and has lasted
+/// [days] so far.
+bool _continues(ISODate start, int days, ISODate date) =>
+    daysBetween(start, date) - days <= joinedGapDays;
+
+/// Bleedings with their length from the first to the last day. A short gap
+/// without entries does not split one.
 List<PeriodEpisode> periodEpisodes(List<ISODate> flowDates) {
   final out = <PeriodEpisode>[];
   for (final date in [...flowDates]..sort()) {
     final last = out.lastOrNull;
-    if (last != null && daysBetween(last.start, date) == last.days) {
-      last.days += 1;
+    if (last != null && _continues(last.start, last.days, date)) {
+      last.days = daysBetween(last.start, date) + 1;
     } else {
       out.add(PeriodEpisode(start: date, days: 1));
     }
@@ -140,7 +173,7 @@ CycleWindowStatistics cycleWindowStatistics(
 ) {
   final starts = periodStarts.toSet().toList()..sort();
   return cycleLengthStatistics([
-    for (final cycle in completedCycles(starts)) cycle.length,
+    for (final cycle in comparableCycles(starts)) cycle.length,
   ], windowCycles);
 }
 
@@ -218,7 +251,7 @@ class BleedingTrendSummary {
 
   int get sampleSize => episodes.length;
   String get methodology =>
-      'Consecutive dates with a selected flow level are treated as one episode. Missing flow dates are not filled in, so an episode can look shorter than the bleeding actually was.';
+      'Dates with a selected flow level are treated as one episode when at most two days without one lie between them. Those days count in its length. Light bleeding between periods is left out.';
 
   Map<String, Object?> toJson() => {
     'episodes': [for (final episode in episodes) episode.toJson()],
@@ -232,18 +265,23 @@ class BleedingTrendSummary {
   };
 }
 
-/// Consecutive logged-flow dates become descriptive bleeding episodes.
+/// Each period with its length and amount. Light bleeding between periods is
+/// not one.
 List<PeriodEpisodeDetail> periodEpisodeDetails(List<DailyLog> logs) {
   final flowLogs = logs.where((log) => log.flow?.isNotEmpty ?? false).toList();
   mergeSort(flowLogs, compare: (a, b) => a.date.compareTo(b.date));
+  final starts = periodStartsFromLogs(flowLogs).toSet();
   final episodes = <PeriodEpisodeDetail>[];
   for (final log in flowLogs) {
     final flow = log.flow!;
     final heavy = flow == 'heavy' || flow == 'clots' ? 1 : 0;
     final latest = episodes.lastOrNull;
-    if (latest != null && daysBetween(latest.start, log.date) == latest.days) {
+    if (!starts.contains(log.date)) {
+      if (latest == null || !_continues(latest.start, latest.days, log.date)) {
+        continue;
+      }
       latest
-        ..days += 1
+        ..days = daysBetween(latest.start, log.date) + 1
         ..knownFlowDays += 1
         ..heavyOrClotDays += heavy;
       if ((flowWeight[flow] ?? 0) > (flowWeight[latest.heaviestFlow] ?? 0)) {
@@ -437,7 +475,7 @@ class IrregularityReport {
 /// variation of seven days or more. Informational only, never diagnostic.
 IrregularityReport irregularity(List<ISODate> periodStarts, [int window = 6]) {
   final lengths = takeLast(
-    completedCycles(periodStarts),
+    comparableCycles(periodStarts),
     window,
   ).map((cycle) => cycle.length).toList();
   if (lengths.length < 3) {

@@ -29,6 +29,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 25. Widget says "Period" without bleeding | "Period" shows only while the bleeding of this cycle is logged. The widget also gets the text of the next 14 days, so it does not keep an old day. After that it asks to open the app. |
 | 23. Period on a coming day | Such a day counts nowhere, and the calendar no longer offers it. One already logged can still be removed. |
 | 15. Recent birth or positive test | All estimates pause, with the reason on Summary and Trying. A negative test or three later periods end it. |
+| 5. A day apart starts a "new period" | One or two days without an entry no longer split a period. Light bleeding within 14 days after a period start does not begin a new cycle. Heavier bleeding does, and so does a start marked by Apple Health. |
+| 6. A pregnancy or a break counted as one long cycle | Averages, range, regularity and trends leave out gaps under 15 and over 90 days, on every page and in the reports. The reports say how many were left out and how long the longest was. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
@@ -43,3 +45,6 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - The answer from setup has no dates. It keeps counting until an entry for the same method has started; from then on the dates decide. An entry for another method does not cancel it.
 - Which methods are hormonal is the list setup already used. Emergency contraception, "other", "unknown" and the time after an injection ends have no rule. They are listed for the owner.
 - After a birth, periods count from the day the setup answer was saved, because the app does not know the date of the birth. Three starts mean two whole cycles.
+- 5 and 6 are one commit, because both change what counts as a cycle in the same statistics. The limits 15 and 90 are the ones the forecast already used.
+- The length of a period now runs from its first to its last logged day, so a missed day inside it counts.
+- The observation about a gap of 60 days or more on the Perimenopause page still looks at every gap, because a long gap is what it is about.

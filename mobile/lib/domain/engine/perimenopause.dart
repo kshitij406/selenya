@@ -244,7 +244,7 @@ List<PeriObservation> _periodObservations(
   final observations = <PeriObservation>[];
   final starts = periodStarts.toSet().toList()..sort();
   final lengths = takeLast(
-    completedCycles(starts),
+    comparableCycles(starts),
     6,
   ).map((cycle) => cycle.length).toList();
   final episodes = takeLast(
@@ -284,7 +284,8 @@ List<PeriObservation> _periodObservations(
     );
   }
 
-  if (lengths.any((length) => length >= 60)) {
+  // Also a gap too long to count as a cycle: that is what this one is about.
+  if (takeLast(completedCycles(starts), 6).any((gap) => gap.length >= 60)) {
     observations.add(
       const PeriObservation(
         id: 'long-gap',

@@ -243,9 +243,14 @@ class _DoctorReportScreenState extends ConsumerState<DoctorReportScreen>
       ReportRow('Twelve-cycle average', _average(data.report.twelveCycles)),
       ReportRow(
         'Average bleeding',
-        bleeding == null ? _unknown : '${jsNumberText(bleeding)} logged days',
+        bleeding == null ? _unknown : '${jsNumberText(bleeding)} days',
       ),
       ReportRow('Cycle regularity', _regularity(data.irregular)),
+      if (data.report.leftOutGaps.isNotEmpty)
+        ReportParagraph(
+          leftOutNote(data.report.leftOutGaps),
+          title: 'Gaps left out',
+        ),
       ReportRow(
         'Next period (estimate)',
         !forecast.periodForecast

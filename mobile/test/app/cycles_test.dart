@@ -46,13 +46,15 @@ void main() {
   });
 
   testApp('Cycles follows what is logged on Summary', (app) async {
+    // 15 days after July 1. A shorter gap is not counted as a cycle.
+    app.now = DateTime(2026, 7, 16, 10);
     await _openCycles(app, logs: periodLogs);
     await app.tap(find.bySemanticsLabel('Summary'));
     await app.tap(find.text('Log period'));
     await app.tap(find.bySemanticsLabel('Cycles'));
     // The new start ends the cycle that began on July 1.
     expect(find.text('Last 3 cycles'), findsOneWidget);
-    expect(find.text('Now, from July 15'), findsOneWidget);
+    expect(find.text('Now, from July 16'), findsOneWidget);
   });
 
   testApp('a long gap in logging is not counted as a cycle', (app) async {

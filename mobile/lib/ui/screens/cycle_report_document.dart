@@ -27,7 +27,7 @@ class CycleReportData {
     final windowStart = addDays(today, -89);
 
     report = buildCycleReport(logs, periodStarts, today);
-    cycles = takeLast(completedCycles(periodStarts), 12);
+    cycles = takeLast(comparableCycles(periodStarts), 12);
     regimens = sortRegimens([
       for (final entry in entries)
         if (entry.startDate.compareTo(today) <= 0 &&
@@ -116,6 +116,8 @@ ReportDocument cycleReportDocument(CycleReportData data, ISODate today) {
             'Cycle starting ${formatShort(cycle.start)}',
             '${cycle.length} days',
           ),
+      if (report.leftOutGaps.isNotEmpty)
+        ReportParagraph(leftOutNote(report.leftOutGaps)),
       const ReportHeading('Bleeding history'),
       if (report.bleedingTrend.episodes.isEmpty)
         const ReportParagraph('No flow episodes logged yet')

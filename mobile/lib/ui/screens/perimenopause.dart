@@ -347,7 +347,7 @@ class _CyclesCard extends StatelessWidget {
       (item) => _lengthObservations.contains(item.id),
     );
     // The same six cycles the engine looks at.
-    final cycles = takeLast(completedCycles(starts.toSet().sorted()), 6);
+    final cycles = takeLast(comparableCycles(starts.toSet().sorted()), 6);
     final flow = {
       for (final log in logs)
         if (log.flow?.isNotEmpty ?? false) log.date,

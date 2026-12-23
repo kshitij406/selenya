@@ -186,7 +186,10 @@ void main() {
         find.bySemanticsLabel('July 1: 5 days, heaviest flow: medium'),
         findsOneWidget,
       );
-      expect(find.textContaining('Missing flow dates'), findsOneWidget);
+      expect(
+        find.textContaining('at most two days without one'),
+        findsOneWidget,
+      );
     });
     await _visit(app, Routes.symptoms, () => _shows(['Calm', '2 days']));
     await _visit(app, Routes.completeness, () {

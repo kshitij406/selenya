@@ -138,6 +138,7 @@ class CycleReport {
     required this.averageCycleDays,
     required this.shortestCycleDays,
     required this.longestCycleDays,
+    required this.leftOutGaps,
     required this.averageBleedingDays,
     required this.loggedDaysLast90,
     required this.topSignals,
@@ -154,6 +155,9 @@ class CycleReport {
   final int? averageCycleDays;
   final int? shortestCycleDays;
   final int? longestCycleDays;
+
+  /// Gaps between period starts that are not counted as a cycle, in days.
+  final List<int> leftOutGaps;
   final num? averageBleedingDays;
   final int loggedDaysLast90;
   final List<SignalCount> topSignals;
@@ -514,14 +518,10 @@ CycleReport buildCycleReport(
   List<ISODate> periodStarts,
   ISODate today,
 ) {
-  final lengths = [
-    for (final cycle in completedCycles(_uniqueSorted(periodStarts)))
-      cycle.length,
-  ];
-  final episodes = periodEpisodes([
-    for (final log in logs)
-      if (log.flow?.isNotEmpty ?? false) log.date,
-  ]);
+  final starts = _uniqueSorted(periodStarts);
+  final lengths = [for (final cycle in comparableCycles(starts)) cycle.length];
+  final latest = takeLast(lengths, 5);
+  final episodes = periodEpisodeDetails(logs);
   final entered = logs.where(dailyLogHasEntry).toList();
   final completeness = trackingCompleteness(entered, today);
 
@@ -530,7 +530,8 @@ CycleReport buildCycleReport(
     completedCycleCount: lengths.length,
     averageCycleDays: lengths.isEmpty
         ? null
-        : jsRound(averageCycleLength(periodStarts)),
+        : jsRound(latest.sum / latest.length),
+    leftOutGaps: leftOutGaps(starts),
     shortestCycleDays: lengths.minOrNull,
     longestCycleDays: lengths.maxOrNull,
     averageBleedingDays: episodes.isEmpty

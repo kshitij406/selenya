@@ -25,17 +25,35 @@ void main() {
   final context = loadFixtureCases('predictionContext').single;
   final assistant = loadFixtureCases('assistantContext').single;
 
-  // Approved differences from the original (see PROGRESS.md, sex-day fix).
+  // Approved differences from the original: the sex-day fix (PROGRESS.md), and
+  // days missed inside a period and gaps that are no cycle (FIX_LOG.md, 5, 6).
   final corrected = {
-    for (final item in loadFixtureCases('intimacyDifferences'))
-      (item['index'] as int, item['field'] as String): item,
+    for (final name in ['intimacyDifferences', 'cycleStatDifferences'])
+      for (final item in loadFixtureCases(name))
+        (item['index'] as int, item['field'] as String): item,
   };
   void expectCorrected(int index, String field, Object? actual, Object? old) {
     final difference = corrected[(index, field)];
     if (difference != null) {
       expect(difference['original'], old, reason: 'stale difference: $field');
     }
-    expectJsonMatches(actual, difference?['corrected'] ?? old, path: field);
+    expectJsonMatches(
+      actual,
+      difference == null ? old : difference['corrected'],
+      path: field,
+    );
+  }
+
+  void expectEach(int index, String name, Map actual, Map old) {
+    expect(actual.keys.toSet(), old.keys.toSet());
+    for (final key in old.keys) {
+      var recorded = old[key];
+      if (recorded case {'methodology': _, 'episodes': _}) {
+        // Its explanation now tells how missed days are joined.
+        recorded = {...recorded, 'methodology': bleedingTrend([]).methodology};
+      }
+      expectCorrected(index, '$name.$key', actual[key], recorded);
+    }
   }
 
   test('fixtures cover the same histories', () {
@@ -59,7 +77,7 @@ void main() {
     ];
 
     test('stats ${s.name}', () {
-      expectJsonMatches({
+      expectEach(index, 'stats', {
         'completedCycles': all(completedCycles(s.periodStarts)),
         'periodEpisodes': all(
           periodEpisodes([
@@ -120,7 +138,7 @@ void main() {
         report.remove('fertilitySignals'),
         stats[index]['fertilitySignals'],
       );
-      expectJsonMatches(report, want['report'], path: 'report');
+      expectEach(index, 'report', report, want['report'] as Map);
     });
 
     test('perimenopause ${s.name}', () {
@@ -193,7 +211,12 @@ void main() {
 
     test('log helpers ${s.name}', () {
       final want = schema['perScenario'][index] as Map;
-      expect(periodStartsFromLogs(s.logs), want['periodStarts']);
+      expectCorrected(
+        index,
+        'periodStarts',
+        periodStartsFromLogs(s.logs),
+        want['periodStarts'],
+      );
       expect(ovulationsFromLogs(s.logs), want['ovulations']);
       expect(s.logs.map(dailyLogHasEntry), want['hasEntry']);
       expect(

@@ -106,12 +106,8 @@ class SummaryModel {
 
   bool get plain => ended != null;
 
-  /// Completed cycles, the oldest first. A gap too long for a cycle is missing
-  /// data and is left out.
-  late final List<CompletedCycle> cycles = [
-    for (final cycle in completedCycles(starts))
-      if (cycle.length <= maxPlausibleCycleDay) cycle,
-  ];
+  /// Completed cycles, the oldest first.
+  late final List<CompletedCycle> cycles = comparableCycles(starts);
 
   /// The first day with anything logged.
   late final ISODate? firstLogged = _logs.keys.isEmpty
@@ -292,17 +288,16 @@ class SummaryModel {
 
   /// First and last day of the most recent period.
   late final DateWindow? lastPeriod = () {
-    final flows = [
+    final last = periodEpisodeDetails([
       for (final log in _logs.values)
-        if (log.flow != null && log.date.compareTo(today) <= 0) log.date,
-    ]..sort();
-    if (flows.isEmpty) return null;
-    var start = flows.last;
-    for (final date in flows.reversed.skip(1)) {
-      if (daysBetween(date, start) != 1) break;
-      start = date;
-    }
-    return DateWindow(start: start, end: flows.last);
+        if (log.date.compareTo(today) <= 0) log,
+    ]).lastOrNull;
+    return last == null
+        ? null
+        : DateWindow(
+            start: last.start,
+            end: addDays(last.start, last.days - 1),
+          );
   }();
 
   /// Symptom and mood patterns, the best supported first, at most two.

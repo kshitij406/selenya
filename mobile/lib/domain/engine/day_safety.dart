@@ -38,9 +38,6 @@ String pregnancyStatusOn(
     ? 'possible'
     : 'none';
 
-/// Days without an entry that still belong to the same bleeding.
-const joinedGapDays = 2;
-
 /// How long the bleeding that reaches [date] has lasted, up to that day. Null
 /// when there was none on that day or the day before.
 int? bleedingLengthOn(ISODate date, Iterable<DailyLog> logs) {

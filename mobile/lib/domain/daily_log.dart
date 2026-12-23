@@ -137,19 +137,39 @@ bool dailyLogHasEntry(DailyLog log) =>
     _filled(log.notes?.trim()) ||
     (log.safetyCheckIn?.json.values.any((value) => value == true) ?? false);
 
-/// First day of each run of consecutive flow-logged days. Days after [today]
-/// can be logged by mistake and do not count.
+/// Days without an entry that still belong to the same bleeding.
+const joinedGapDays = 2;
+
+/// Light bleeding this soon after a period start does not begin a new period.
+const _shortestCycleDays = 15;
+
+/// First day of each period. One or two days without an entry do not split a
+/// period, and light bleeding soon after one does not start the next, unless
+/// Apple Health marked it as a start. Days after [today] can be logged by
+/// mistake and do not count.
 List<ISODate> periodStartsFromLogs(Iterable<DailyLog> logs, {ISODate? today}) {
   final flowLogs = logs.where((log) => log.flow != null).toList()
     ..sort((a, b) => a.date.compareTo(b.date));
-  final starts = <ISODate>{};
-  int? previous;
+  final runs = <List<DailyLog>>[];
   for (final log in flowLogs) {
-    final epoch = toEpochDay(log.date);
-    if (log.periodStart == true || previous == null || epoch - previous > 1) {
-      starts.add(log.date);
+    final previous = runs.lastOrNull?.last.date;
+    if (previous == null ||
+        log.periodStart == true ||
+        daysBetween(previous, log.date) > joinedGapDays + 1) {
+      runs.add([log]);
+    } else {
+      runs.last.add(log);
     }
-    previous = epoch;
+  }
+  final starts = <ISODate>[];
+  for (final run in runs) {
+    final start = run.first.date;
+    final spotting =
+        starts.isNotEmpty &&
+        run.first.periodStart != true &&
+        daysBetween(starts.last, start) < _shortestCycleDays &&
+        run.every((log) => log.flow == 'light');
+    if (!spotting && start != starts.lastOrNull) starts.add(start);
   }
   return [
     for (final start in starts)

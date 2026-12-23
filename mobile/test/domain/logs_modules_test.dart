@@ -112,21 +112,24 @@ void main() {
       expect(six.trendDirection, TrendDirection.longer);
       expect(six.methodology, contains('not a forecast'));
     });
-    test('summarizes flow without filling missing dates', () {
-      final trend = bleedingTrend([
-        log('2026-01-01', {'flow': 'light'}),
-        log('2026-01-02', {'flow': 'heavy'}),
-        log('2026-01-04', {'flow': 'light'}),
-        log('2026-01-29', {'flow': 'medium'}),
-        log('2026-01-30', {'flow': 'clots'}),
-      ]);
-      expect(trend.episodes.map((e) => (e.start, e.days, e.heaviestFlow)), [
-        ('2026-01-01', 2, 'heavy'),
-        ('2026-01-04', 1, 'light'),
-        ('2026-01-29', 2, 'clots'),
-      ]);
-      expect(trend.methodology, contains('Missing flow dates'));
-    });
+    test(
+      'joins flow across a missing date and counts only what was logged',
+      () {
+        final trend = bleedingTrend([
+          log('2026-01-01', {'flow': 'light'}),
+          log('2026-01-02', {'flow': 'heavy'}),
+          log('2026-01-04', {'flow': 'light'}),
+          log('2026-01-29', {'flow': 'medium'}),
+          log('2026-01-30', {'flow': 'clots'}),
+        ]);
+        expect(trend.episodes.map((e) => (e.start, e.days, e.heaviestFlow)), [
+          ('2026-01-01', 4, 'heavy'),
+          ('2026-01-29', 2, 'clots'),
+        ]);
+        expect(trend.episodes.map((e) => e.knownFlowDays), [3, 2]);
+        expect(trend.methodology, contains('at most two days without one'));
+      },
+    );
     test('separates saved-entry coverage from complete check-ins', () {
       final c = trackingCompleteness(
         [

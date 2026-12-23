@@ -87,7 +87,7 @@ void main() {
     );
     expect(_row('Periods logged', '3'), findsOneWidget);
     expect(_row('Six-cycle average', '28 days (2 available)'), findsOneWidget);
-    expect(_row('Average bleeding', '5 logged days'), findsOneWidget);
+    expect(_row('Average bleeding', '5 days'), findsOneWidget);
     expect(_row('Next period (estimate)', 'Jul 29 ±5 days'), findsOneWidget);
 
     await _range(app, 'Last 6 months', '30 days');
