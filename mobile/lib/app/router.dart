@@ -205,7 +205,8 @@ class _TabsState extends ConsumerState<_Tabs> {
     await showUpdateNotice(
       context,
       shared: sharing.isNotEmpty,
-      subscriptionToken: isSubscriptionToken(key ?? ''),
+      subscriptionToken:
+          ref.read(assistantAllowedProvider) && isSubscriptionToken(key ?? ''),
     );
     await store.updateNoticeDone();
   }

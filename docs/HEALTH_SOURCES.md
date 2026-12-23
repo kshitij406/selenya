@@ -77,6 +77,24 @@ The assistant's own check (`assistant_safety.dart`) uses the same sources. Its c
 [NIMH](https://www.nimh.nih.gov/health/topics/suicide-prevention) and the
 [NHS](https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/).
 
+Its replies about overdose, violence and warning signs in pregnancy, on branch `assistant-safety`:
+
+| Covers | Source |
+|---|---|
+| overdose or poisoning: go in, do not drive, do not make them sick, bring the packaging | [NHS](https://www.nhs.uk/conditions/poisoning/) |
+| US poison line, at any time | [MedlinePlus](https://medlineplus.gov/ency/article/002724.htm) |
+| US suicide line, call or text | [988 Lifeline](https://988lifeline.org/) |
+| UK domestic abuse line, and that an emergency is not needed to call | [NHS](https://www.nhs.uk/live-well/getting-help-for-domestic-violence/), [Refuge](https://www.nationaldahelpline.org.uk/) |
+| US domestic violence line | [the Hotline](https://www.thehotline.org/get-help/) |
+| others may see calls and visited websites on a phone | [womenshealth.gov](https://womenshealth.gov/relationships-and-safety/domestic-violence/leaving-abusive-relationship) |
+| medical advice after pressure on the neck, also without marks | [Gloucestershire Hospitals NHS Trust](https://www.gloshospitals.nhs.uk/about-us/news-media/press-releases-statements/non-fatal-strangulation-there-is-no-safe-way-to-strangle/) |
+| warning signs in pregnancy and the year after | [CDC](https://www.cdc.gov/hearher/maternal-warning-signs/index.html) |
+| fewer movements: call at once, also at night | [NHS](https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/) |
+| waters or contractions before 37 weeks | [NHS](https://www.nhs.uk/pregnancy/labour-and-birth/premature-labour-and-birth/) |
+| fever with a tampon | [NHS](https://www.nhs.uk/conditions/toxic-shock-syndrome/) |
+| drooping face, slurred speech | [NHS](https://www.nhs.uk/conditions/stroke/symptoms/) |
+| one swollen painful leg | [NHS](https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/) |
+
 The linked NHS, CDC, NIMH and MedlinePlus pages were read on 23 December 2026. New wording waits for a clinician in
 `CLINICAL_REVIEW.md`.
 

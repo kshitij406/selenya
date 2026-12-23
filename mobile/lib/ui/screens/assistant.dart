@@ -282,16 +282,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _send([String? starter]) async {
     final text = (starter ?? _message.text).trim();
-    final connection = _connection;
-    final key = connection?.key;
-    if (text.isEmpty || _busy || _away || connection == null || key == null) {
-      return;
-    }
+    if (text.isEmpty || _busy || _away) return;
+    // Before anything about a key, so that nobody has to set one up first.
     final urgent = screenAssistantUrgency(
       text,
       pregnancyPossible: _pregnancyKnown(),
     );
-    if (urgent == null) _history.add((fromUser: true, content: text));
+    final connection = _connection;
+    final key = connection?.key;
+    if (urgent == null &&
+        (connection == null || key == null || isSubscriptionToken(key))) {
+      setState(() {
+        _error = null;
+        _notice = 'Your question was not sent. Set up the assistant to get an answer.';
+      });
+      return;
+    }
+    if (urgent == null) {
+      if (!ref.read(assistantAllowedProvider)) return;
+      _history.add((fromUser: true, content: text));
+    }
     setState(() {
       _messages = [
         ..._messages,
@@ -305,7 +315,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _urgent = _urgent || urgent != null;
     });
     _scrollToEnd();
-    if (urgent != null) return;
+    if (urgent != null || connection == null || key == null) return;
 
     String? reply;
     var error = 'Something went wrong.';
@@ -345,9 +355,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         : _scroll.animateTo(end, duration: Motion.level, curve: Motion.easeOut);
   });
 
+  /// Someone who may not use the assistant can still take a key off the phone.
+  Future<void> _removeKeys() async {
+    var removed = true;
+    try {
+      for (final name in aiKeyNames.values) {
+        await ref.read(vaultProvider).delete(name);
+      }
+      await ref.read(storeProvider).removeSetting(SK.aiKey);
+    } on Object {
+      removed = false;
+    }
+    if (!mounted) return;
+    ref.invalidate(deviceFactsProvider);
+    setState(
+      () => _notice = removed
+          ? 'The saved key was removed.'
+          : 'The credential could not be removed.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LoadingPage(label: 'Loading the assistant');
+    if (!ref.watch(assistantAllowedProvider)) return _adultsOnly();
     final connection = _connection;
     final key = connection?.key;
     // The original app saved subscription tokens, which no longer work.
@@ -357,9 +388,49 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         : _chat(connection);
   }
 
+  Widget _adultsOnly() {
+    final hasKey =
+        ref.watch(deviceFactsProvider).value?.aiKeys.isNotEmpty ?? false;
+    return SubScreen(
+      title: 'Assistant',
+      close: true,
+      plain: true,
+      children: [
+        NoticeCard(
+          title: 'For adults only',
+          text: ref.watch(partnerViewProvider).active
+              ? 'This phone shows someone else’s data, so Selenya cannot tell how old you are. The assistant stays off.'
+              : 'The assistant is only for people aged 18 or over. Selenya goes by your birth year, so it opens in the year after you turn 18. Without a birth year it stays off.',
+          glyph: Glyphs.lock,
+          small: hasKey
+              ? 'Your saved key stays on this phone and is not used.'
+              : null,
+        ),
+        const RowsCard(
+          rows: [
+            TextRow(
+              title: 'If you need help now',
+              text: 'If you feel unsafe or very unwell, contact your local emergency services.',
+            ),
+          ],
+        ),
+        if (hasKey)
+          PillButton(
+            'Remove saved key',
+            look: ButtonLook.plain,
+            onTap: _removeKeys,
+          ),
+        if (_notice case final notice?)
+          Semantics(liveRegion: true, child: Text(notice)),
+      ],
+    );
+  }
+
   Widget _introduction({required bool token}) => SubScreen(
     title: 'Assistant',
     close: true,
+    plain: _urgent,
+    scroll: _scroll,
     note: 'Ask questions about cycles and health.',
     bottom: Column(
       mainAxisSize: MainAxisSize.min,
@@ -370,7 +441,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           look: ButtonLook.dark,
           onTap: () => _open(const _SettingsPage()),
         ),
-        const _Disclaimer(),
+        _Composer(
+          controller: _message,
+          busy: _busy,
+          onSend: () => unawaited(_send()),
+        ),
       ],
     ),
     children: [
@@ -380,8 +455,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           text: subscriptionTokenMessage,
           glyph: Glyphs.warning,
         ),
-      if (_error case final error?)
-        NoticeCard(title: 'Not loaded', text: error, glyph: Glyphs.warning),
       const RowsCard(
         rows: [
           TextRow(
@@ -398,6 +471,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ],
       ),
+      ..._thread(Palette.of(context).soft),
     ],
   );
 
@@ -451,47 +525,52 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ],
           ),
         ],
-        for (final (index, message) in _messages.indexed)
-          Semantics(
-            liveRegion: index == _messages.length - 1,
-            child: _Bubble(message),
-          ),
-        if (_busy)
-          Semantics(
-            label: 'Selenya is thinking',
-            liveRegion: true,
-            excludeSemantics: true,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: _BubbleBox(
-                mine: false,
-                child: Text(
-                  'Thinking…',
-                  style: TypeScale.body.copyWith(color: soft),
-                ),
-              ),
-            ),
-          ),
-        if (_notice case final notice?)
-          Semantics(
-            liveRegion: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
-            ),
-          ),
-        if (_error case final error?)
-          Semantics(
-            liveRegion: true,
-            child: NoticeCard(
-              title: 'No answer',
-              text: error,
-              glyph: Glyphs.warning,
-            ),
-          ),
+        ..._thread(soft),
       ],
     );
   }
+
+  /// What was said, and what the app has to say about it.
+  List<Widget> _thread(Color soft) => [
+    for (final (index, message) in _messages.indexed)
+      Semantics(
+        liveRegion: index == _messages.length - 1,
+        child: _Bubble(message),
+      ),
+    if (_busy)
+      Semantics(
+        label: 'Selenya is thinking',
+        liveRegion: true,
+        excludeSemantics: true,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: _BubbleBox(
+            mine: false,
+            child: Text(
+              'Thinking…',
+              style: TypeScale.body.copyWith(color: soft),
+            ),
+          ),
+        ),
+      ),
+    if (_notice case final notice?)
+      Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(notice, style: TypeScale.small.copyWith(color: soft)),
+        ),
+      ),
+    if (_error case final error?)
+      Semantics(
+        liveRegion: true,
+        child: NoticeCard(
+          title: _connection == null ? 'Not loaded' : 'No answer',
+          text: error,
+          glyph: Glyphs.warning,
+        ),
+      ),
+  ];
 }
 
 class _Disclaimer extends StatelessWidget {

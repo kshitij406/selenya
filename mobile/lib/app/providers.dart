@@ -12,6 +12,7 @@ import '../data/database.dart';
 import '../data/health_store.dart';
 import '../data/legacy_migration.dart';
 import '../data/relay.dart';
+import '../domain/assistant_age.dart';
 import '../domain/contraception.dart';
 import '../domain/daily_log.dart';
 import '../domain/dates.dart';
@@ -153,6 +154,15 @@ final partnerViewProvider = Provider<({bool active, String label})>((ref) {
   final label = settings[SK.partnerViewerLabel]?.trim() ?? '';
   return (active: true, label: label.isEmpty ? 'your partner\'s' : label);
 });
+
+/// Whether the AI may be used here. Off until the age is known.
+final assistantAllowedProvider = Provider<bool>(
+  (ref) => assistantAllowed(
+    year: int.parse(ref.watch(todayProvider).substring(0, 4)),
+    profile: ref.watch(profileProvider).value,
+    settings: ref.watch(settingsProvider).value ?? const {},
+  ),
+);
 
 /// Light or dark as chosen in the app. Null follows the phone.
 final appearanceProvider = Provider<Brightness?>(

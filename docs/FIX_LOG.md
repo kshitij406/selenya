@@ -104,3 +104,13 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 - An import asks about deleted days with either choice, also with "Replace with the file" and on a phone without any days.
 - Deleting everything also forgets the deleted days, so a backup can then be restored without that question.
 - A day saved in Log without a change keeps its old date, or none.
+
+## Branch `assistant-safety`, made from `fixes` at 8aee9dd
+- The safety check of the assistant knows more emergencies, has its own replies for overdose, violence and pregnancy warning signs, and
+  works without a key. "I took a whole bottle of pills" now gets the overdose reply, which also names the suicide lines.
+- Messages it had not seen: it caught 29 of 45 emergencies, then 21 of 30 after more fixes. All are tests now. Word matching will
+  always miss some.
+- The assistant is off under 18 and without a known age. A birth year does not say if someone has had their birthday, so it opens in
+  the year after they turn 18. It is also off on a phone with a partner's data, because the original app stored the partner's birth
+  year over the own one.
+- No clinician has approved the new replies. See `CLINICAL_REVIEW.md`.

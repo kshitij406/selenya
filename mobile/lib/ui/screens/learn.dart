@@ -65,6 +65,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     final provider = aiKeyNames.containsKey(settings[SK.aiProvider])
         ? settings[SK.aiProvider]!
         : 'anthropic';
+    final allowed = ref.watch(assistantAllowedProvider);
     final connected = keys?.contains(provider);
 
     // The goal's topic goes first.
@@ -80,7 +81,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       children: [
         _SearchField(controller: _search, onChanged: () => setState(() {})),
         if (query.isNotEmpty)
-          ..._results(query, saved, suggest: connected ?? false)
+          ..._results(query, saved, suggest: allowed && (connected ?? false))
         else ...[
           _Featured(
             article: articles.firstWhere((a) => a.category == categories.first),
@@ -106,11 +107,13 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                   onTap: () => _openList(null),
                 ),
               _assistant(
-                text: switch (connected) {
-                  null => null,
-                  true => 'Ask a question',
-                  false => 'Off',
-                },
+                text: !allowed
+                    ? 'For adults only'
+                    : switch (connected) {
+                        null => null,
+                        true => 'Ask a question',
+                        false => 'Off',
+                      },
               ),
             ],
           ),

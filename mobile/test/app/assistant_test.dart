@@ -222,7 +222,23 @@ void main() {
     expect(find.textContaining('Nothing until you send'), findsOneWidget);
     expect(find.textContaining('OpenRouter passes'), findsOneWidget);
     expect(find.textContaining('not diagnosis or emergency'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    await _message(app, 'What can change it?');
+    expect(find.textContaining('was not sent'), findsOneWidget);
+    // The question is still there for after the setup.
+    expect(find.text('What can change it?'), findsOneWidget);
+    expect(sent, isEmpty);
+  });
+
+  testApp('an emergency is answered without a key', (app) async {
+    final sent = _answer(app, 'unreachable');
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    await _message(app, 'I took 20 ibuprofen');
+    expect(find.textContaining('1-800-222-1222'), findsOneWidget);
+    await _message(app, 'my husband hits me');
+    expect(find.textContaining('0808 2000 247'), findsOneWidget);
+    expect(app.tester.takeException(), isNull);
     expect(sent, isEmpty);
   });
 
@@ -238,26 +254,6 @@ void main() {
     await app.settle();
     expect(find.textContaining('Could not reach Anthropic'), findsOneWidget);
     expect(find.textContaining('private'), findsNothing);
-  });
-
-  testApp('a partner phone can stop sharing but not add to it', (app) async {
-    await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
-    await app.seed(
-      settings: {
-        ...onboarded,
-        SK.partnerViewerMode: 'true',
-        SK.aiConsent: '{"cycle":true}',
-      },
-    );
-    await app.start();
-    await app.open(Routes.assistant);
-    await app.tap(find.text('What to share'));
-    expect(find.textContaining('can only be turned off'), findsOneWidget);
-    await app.tap(find.text('Private notes'));
-    expect((await _settings(app))[SK.aiConsent], '{"cycle":true}');
-    await app.tap(find.text('Cycle summary'));
-    expect(find.text('Nothing shared'), findsOneWidget);
-    expect((await _settings(app))[SK.aiConsent], contains('"cycle":false'));
   });
 
   testApp('sharing is also reached from the settings page', (app) async {

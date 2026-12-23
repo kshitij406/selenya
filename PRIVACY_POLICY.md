@@ -52,8 +52,9 @@ health service. The iPhone version cannot import from Apple Health yet.
 
 ## Optional: AI assistant
 
-Off until you add your own API key for Anthropic, OpenAI or OpenRouter. Setup does
-not offer it to people under 18.
+Off until you add your own API key for Anthropic, OpenAI or OpenRouter. It stays off
+for people under 18 and when Selenya does not know your age. A key you saved before
+stays on your device, unused, until you remove it.
 
 - When you send a message, the message, the earlier messages in that chat and the
   tracker categories you ticked go straight from your device to the provider you
