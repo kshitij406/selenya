@@ -23,6 +23,7 @@ import '../ui/screens/cycle_length.dart';
 import '../ui/screens/cycles.dart';
 import '../ui/screens/doctor_report.dart';
 import '../ui/screens/learn.dart';
+import '../ui/screens/haptics_screen.dart';
 import '../ui/screens/log.dart';
 import '../ui/screens/onboarding.dart';
 import '../ui/screens/partner_sharing.dart';
@@ -40,6 +41,7 @@ import '../ui/screens/ttc.dart';
 import '../ui/screens/update_notice.dart';
 import '../ui/screens/you.dart';
 import '../ui/design/card.dart';
+import '../ui/design/motion.dart';
 import '../ui/design/tokens.dart';
 import 'providers.dart';
 
@@ -53,6 +55,7 @@ abstract final class Routes {
   static const you = '/you';
   static const appearance = '/appearance';
   static const appIcon = '/app-icon';
+  static const haptics = '/haptics';
 
   static const unreadable = '/unreadable-records';
   static String settings(SettingsPart part) => '/settings/${part.name}';
@@ -118,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       page(Routes.you, (_) => const YouScreen()),
       page(Routes.appearance, (_) => const AppearanceScreen()),
+      page(Routes.haptics, (_) => const HapticsScreen()),
       page(Routes.appIcon, (_) => const AppIconScreen()),
       page(
         '/settings/:part',
@@ -232,7 +236,12 @@ class _TabsState extends ConsumerState<_Tabs> {
         logLabel: ref.watch(partnerViewProvider).active
             ? 'See today’s log'
             : 'Log today',
-        child: PageBackground(child: widget.shell),
+        child: PageBackground(
+          child: FadeOnChange(
+            index: widget.shell.currentIndex,
+            child: widget.shell,
+          ),
+        ),
       ),
     );
   }

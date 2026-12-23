@@ -14,6 +14,7 @@ import '../../domain/setting_keys.dart';
 import '../design/loading.dart';
 import '../components/dialogs.dart';
 import '../design/log_screen.dart';
+import '../design/sheet_route.dart';
 import 'summary.dart';
 
 /// Opens the log of [date] over the tabs. [safety] opens its safety questions.
@@ -22,8 +23,7 @@ Future<void> openLog(
   ISODate date, {
   bool safety = false,
 }) => Navigator.of(context, rootNavigator: true).push(
-  MaterialPageRoute<void>(
-    fullscreenDialog: true,
+  SheetRoute<void>(
     builder: (_) => LogPage(date: date, openSafety: safety),
   ),
 );

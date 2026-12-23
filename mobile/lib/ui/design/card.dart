@@ -241,6 +241,7 @@ class DesignCard extends StatelessWidget {
     this.tone,
     this.trailing,
     this.padding = Space.cardPadding,
+    this.reveal,
   });
   final String? title;
   final Glyph? glyph;
@@ -249,10 +250,20 @@ class DesignCard extends StatelessWidget {
   /// Short grey text at the end of the heading.
   final String? trailing;
   final EdgeInsets padding;
+
+  /// Fades the card and its heading in, but not [child].
+  final Animation<double>? reveal;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => reveal == null
+      ? _build(context, 1)
+      : AnimatedBuilder(
+          animation: reveal!,
+          builder: (context, _) => _build(context, reveal!.value),
+        );
+
+  Widget _build(BuildContext context, double shown) {
     final p = Palette.of(context);
     final color = tone == null ? p.ink : p.tone(tone!).text;
     final heading = title == null
@@ -267,7 +278,7 @@ class DesignCard extends StatelessWidget {
           );
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.card,
+        color: p.card.withValues(alpha: shown),
         borderRadius: BorderRadius.circular(Space.cardRadius),
       ),
       child: Padding(
@@ -277,28 +288,31 @@ class DesignCard extends StatelessWidget {
           children: [
             if (heading != null) ...[
               // The trailing text goes below when both do not fit.
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 7,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 7,
-                    children: [
-                      if (glyph != null) GlyphIcon(glyph!, color: color),
-                      Flexible(child: heading),
-                    ],
-                  ),
-                  if (trailing != null)
-                    Text(
-                      trailing!,
-                      style: TypeScale.small.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: p.soft,
-                      ),
+              Opacity(
+                opacity: shown,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 7,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 7,
+                      children: [
+                        if (glyph != null) GlyphIcon(glyph!, color: color),
+                        Flexible(child: heading),
+                      ],
                     ),
-                ],
+                    if (trailing != null)
+                      Text(
+                        trailing!,
+                        style: TypeScale.small.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: p.soft,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
             ],

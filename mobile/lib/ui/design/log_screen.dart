@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/content/tracker_catalog.dart';
@@ -20,9 +21,11 @@ import '../../domain/taxonomy.dart';
 import '../screens/today_model.dart' show pregnancySafetyStatus;
 import 'buttons.dart';
 import 'card.dart';
+import '../components/dialogs.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
 import 'petal.dart';
+import 'sheet_route.dart';
 import 'safety_check.dart';
 import 'summary_model.dart' show flowLevels;
 import 'tokens.dart';
@@ -237,10 +240,27 @@ class _LogScreenState extends State<LogScreen> {
     });
   }
 
+  bool get _unsaved =>
+      !const DeepCollectionEquality().equals(_draft.json, _stored.json);
+
+  Future<void> _leave() async {
+    if (_unsaved &&
+        !await confirmDialog(
+          context,
+          title: 'Close without saving?',
+          message: 'What you changed on this day has not been saved.',
+          confirm: 'Close without saving',
+          danger: true,
+        )) {
+      return;
+    }
+    if (mounted) widget.onClose();
+  }
+
   Future<void> _save() async {
     if (_state == _SaveState.saving) return;
     if (newNumberErrors(_stored, _draft).isNotEmpty) {
-      Haptics.warning();
+      Haptics.warning(context);
       setState(() {
         _checked = true;
         _state = _SaveState.refused;
@@ -253,9 +273,10 @@ class _LogScreenState extends State<LogScreen> {
       await widget.onSave(saving);
       _stored = saving;
       _checked = false;
-      Haptics.saved();
+      if (!mounted) return Haptics.saved();
+      Haptics.saved(context);
       // An edit made while saving still has to be saved.
-      if (mounted && _state == _SaveState.saving) {
+      if (_state == _SaveState.saving) {
         setState(() => _state = _SaveState.saved);
       }
     } on Object {
@@ -274,63 +295,76 @@ class _LogScreenState extends State<LogScreen> {
     ];
     final searching = _query.trim().isNotEmpty;
     final result = _triage(_draft);
-    return Scaffold(
-      body: DesignPage(
-        header: _header(),
-        scroll: _scroll,
-        children: [
-          if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
-          if (_state == _SaveState.failed)
-            Semantics(
-              liveRegion: true,
-              child: const NoticeCard(
-                title: 'Not saved',
-                text: 'This check-in could not be saved. Please try again.',
-                glyph: Glyphs.warning,
-              ),
-            ),
-          if (_state == _SaveState.refused)
-            Semantics(
-              liveRegion: true,
-              child: NoticeCard(
-                title: 'Not saved yet',
-                text: newNumberErrors(_stored, _draft).values.join(' '),
-                glyph: Glyphs.warning,
-              ),
-            ),
-          SafetyCheck(
-            key: _safetyKey,
-            log: _draft,
-            pregnancyStatus: _pregnancyStatus(_draft),
-            open: _safetyOpen,
-            locked: _safetyLocked,
-            onOpen: _openSafety,
-            onAnswer: (id) => _edit(toggleSafetyAnswer(_draft, id)),
+    return PopScope(
+      canPop: !_unsaved,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _leave();
+      },
+      child: Scaffold(
+        body: DesignPage(
+          header: SheetHandle(
+            onClose: _leave,
+            asks: _unsaved,
+            child: _header(),
           ),
-          for (final id in ids.take(3)) ?_section(id, ''),
-          const SectionTitle('More to log'),
-          TextField(
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.search,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
-              hintText: 'Search symptoms, tests, activity…',
-              fillColor: Palette.of(context).card,
-              prefixIcon: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Align(
-                  widthFactor: 1,
-                  child: GlyphIcon(Glyphs.search, size: 20),
+          scroll: _scroll,
+          children: [
+            if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
+            if (_state == _SaveState.failed)
+              Semantics(
+                liveRegion: true,
+                child: const NoticeCard(
+                  title: 'Not saved',
+                  text: 'This check-in could not be saved. Please try again.',
+                  glyph: Glyphs.warning,
                 ),
               ),
-              prefixIconConstraints: const BoxConstraints(minHeight: 48),
+            if (_state == _SaveState.refused)
+              Semantics(
+                liveRegion: true,
+                child: NoticeCard(
+                  title: 'Not saved yet',
+                  text: newNumberErrors(_stored, _draft).values.join(' '),
+                  glyph: Glyphs.warning,
+                ),
+              ),
+            Quiet(
+              child: SafetyCheck(
+                key: _safetyKey,
+                log: _draft,
+                pregnancyStatus: _pregnancyStatus(_draft),
+                open: _safetyOpen,
+                locked: _safetyLocked,
+                onOpen: _openSafety,
+                onAnswer: (id) => _edit(toggleSafetyAnswer(_draft, id)),
+              ),
             ),
-          ),
-          // A search also finds what is in the cards at the top.
-          for (final id in searching ? ids : ids.skip(3)) ?_section(id, _query),
-          _coverage(),
-        ],
+            for (final id in ids.take(3)) ?_section(id, ''),
+            const SectionTitle('More to log'),
+            TextField(
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.search,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: 'Search symptoms, tests, activity…',
+                fillColor: Palette.of(context).card,
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Align(
+                    widthFactor: 1,
+                    child: GlyphIcon(Glyphs.search, size: 20),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(minHeight: 48),
+              ),
+            ),
+            // A search also finds what is in the cards at the top.
+            for (final id in searching ? ids : ids.skip(3))
+              ?_section(id, _query),
+            _coverage(),
+          ],
+        ),
       ),
     );
   }
@@ -389,7 +423,7 @@ class _LogScreenState extends State<LogScreen> {
               label: 'Close',
               iconSize: 18,
               color: p.card,
-              onTap: widget.onClose,
+              onTap: _leave,
             ),
           ),
         ),
@@ -506,7 +540,9 @@ class _LogScreenState extends State<LogScreen> {
                     glyph: option.id == 'clots' ? Glyphs.clots : null,
                     selected: flow == option.id,
                     onTap: () {
-                      flow == option.id ? Haptics.empty() : Haptics.fill1();
+                      flow == option.id
+                          ? Haptics.empty(context)
+                          : Haptics.fill1(context);
                       _edit(toggleValue(_draft, 'flow', option.id));
                     },
                   ),
@@ -699,9 +735,14 @@ class _LogScreenState extends State<LogScreen> {
                     label: name,
                     glyph: Glyphs.moods[name] ?? Glyphs.good,
                     selected: logged.contains(name),
-                    onTap: () => _edit(
-                      _draft.copyWith({'moods': toggled(_draft.moods, name)}),
-                    ),
+                    onTap: () {
+                      logged.contains(name)
+                          ? Haptics.empty(context)
+                          : Haptics.fill1(context);
+                      _edit(
+                        _draft.copyWith({'moods': toggled(_draft.moods, name)}),
+                      );
+                    },
                   ),
               ],
             ),

@@ -157,12 +157,7 @@ void main() {
         isSemantics(isButton: true, value: said),
       );
     }
-    expect(haptics, [
-      'lightImpact',
-      'mediumImpact',
-      'heavyImpact',
-      'selectionClick',
-    ]);
+    expect(haptics, ['fill1', 'fill2', 'fill3', 'empty']);
     semantics.dispose();
   });
 
@@ -183,9 +178,9 @@ void main() {
     await tester.tap(find.text('Log period'));
     await tester.pump();
     expect(filled, isTrue, reason: 'saved before the animation');
-    expect(haptics, ['lightImpact']);
+    expect(haptics, ['press']);
     await tester.pumpAndSettle();
-    expect(haptics, ['lightImpact', 'heavyImpact']);
+    expect(haptics, ['press', 'periodLogged']);
     await tester.tap(find.text('Period logged'));
     await tester.pumpAndSettle();
     expect(filled, isFalse);
@@ -216,7 +211,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     filled.value = false;
     await tester.pumpAndSettle();
-    expect(haptics, ['selectionClick']);
+    expect(haptics, ['empty']);
   });
 
   testWidgets('the tab bar tells which tab is open and has a log button', (

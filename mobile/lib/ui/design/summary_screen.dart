@@ -10,10 +10,12 @@ import '../../domain/engine/cycle.dart';
 import '../../domain/engine/safety.dart';
 import '../../domain/taxonomy.dart';
 import '../../app/router.dart' show Routes;
+import 'arrive.dart';
 import 'buttons.dart';
 import 'card.dart';
 import 'cycle_ring.dart';
 import 'glyphs.dart';
+import 'motion.dart';
 import 'safety_check.dart';
 import 'summary_model.dart';
 import 'summary_modes.dart';
@@ -34,8 +36,19 @@ class SummaryScreen extends StatefulWidget {
     required this.onOpen,
     required this.onSafetyCheck,
     this.partnerLabel,
+    this.enters = false,
+    this.onEntered,
+    this.settles = 0,
   });
   final SummaryModel model;
+
+  /// Turns true when the opening hands over: the petals on the ring become the
+  /// user's own days and the rest of the page rises into place.
+  final bool enters;
+  final VoidCallback? onEntered;
+
+  /// See [CycleRing.settles].
+  final int settles;
 
   /// Logs a period for today, or takes it away again.
   final VoidCallback onTogglePeriod;
@@ -57,14 +70,53 @@ class SummaryScreen extends StatefulWidget {
   State<SummaryScreen> createState() => _SummaryScreenState();
 }
 
-class _SummaryScreenState extends State<SummaryScreen> {
+class _SummaryScreenState extends State<SummaryScreen>
+    with SingleTickerProviderStateMixin {
   late int _day = widget.model.todayIndex;
 
   SummaryModel get _model => widget.model;
 
+  /// At its end except while the page takes over from the opening.
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 780),
+    value: widget.enters ? 0 : 1,
+  );
+  late final _travel = CurvedAnimation(
+    parent: _entrance,
+    // 520 of the 780 ms.
+    curve: const Interval(0, 2 / 3, curve: Cubic(0.3, 0.8, 0.25, 1)),
+  );
+
+  /// Where the opening drew its ring. A notice above moves it down, and then
+  /// the whole page just rises.
+  bool get _ringInPlace =>
+      widget.partnerLabel == null &&
+      _model.model.safety.urgency == SafetyUrgency.none &&
+      _model.ended == null &&
+      _goal != 'pregnancy';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enters) _enter();
+  }
+
+  void _enter() => _entrance
+      .forward(from: 0)
+      .whenCompleteOrCancel(() => widget.onEntered?.call());
+
+  @override
+  void dispose() {
+    _travel.dispose();
+    _entrance.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(SummaryScreen old) {
     super.didUpdateWidget(old);
+    if (widget.enters && !old.enters) _enter();
     // Logging can start or remove a cycle, which gives every day a new number.
     if (old.model.cycleStart != _model.cycleStart ||
         old.model.today != _model.today) {
@@ -80,7 +132,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
   @override
   Widget build(BuildContext context) => DesignPage(
     scroll: widget.scroll,
-    children: [
+    children: Arrive.each(_entrance, [
       PageHeader(
         above: DateFormat.MMMMEEEEd(_locale).format(dateOf(_model.today)),
         title: 'Summary',
@@ -123,7 +175,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
           ),
         ),
       ],
-    ],
+    ]),
   );
 
   String get _goal => _model.model.goal;
@@ -146,10 +198,14 @@ class _SummaryScreenState extends State<SummaryScreen> {
     readingCard(_model.model, widget.onOpen),
   ];
 
-  Widget _cycle() {
+  Widget _cycle() =>
+      _ringInPlace ? Arrive.itself(_cycleCard(_entrance)) : _cycleCard(null);
+
+  Widget _cycleCard(Animation<double>? entrance) {
     final known = _model.cycleStart != null;
     final selected = known ? _model.dateAt(_day) : _model.today;
     return DesignCard(
+      reveal: entrance?.drive(Arrive.fade(0)),
       title: 'Cycle',
       glyph: Glyphs.flow,
       tone: Tone.period,
@@ -160,16 +216,20 @@ class _SummaryScreenState extends State<SummaryScreen> {
           : DateFormat.MMMEd(_locale).format(dateOf(selected)),
       child: Column(
         children: [
-          WeekStrip(
-            selected: selected,
-            markOf: _model.markOf,
-            canSelect: (date) {
-              if (!known) return false;
-              final index = daysBetween(_model.cycleStart!, date);
-              return index >= 0 && index < _model.days.length;
-            },
-            onSelected: (date) =>
-                setState(() => _day = daysBetween(_model.cycleStart!, date)),
+          Arrive(
+            entrance: entrance,
+            index: 1,
+            child: WeekStrip(
+              selected: selected,
+              markOf: _model.markOf,
+              canSelect: (date) {
+                if (!known) return false;
+                final index = daysBetween(_model.cycleStart!, date);
+                return index >= 0 && index < _model.days.length;
+              },
+              onSelected: (date) =>
+                  setState(() => _day = daysBetween(_model.cycleStart!, date)),
+            ),
           ),
           const SizedBox(height: 10),
           CycleRing(
@@ -179,18 +239,27 @@ class _SummaryScreenState extends State<SummaryScreen> {
             onSelected: (day) => setState(() => _day = day),
             dateOf: (day) =>
                 DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),
-            centre: _centre(known),
+            centre: CrossFade(
+              id: '${known ? _model.answer(_day, _short).top : null}',
+              child: _centre(known),
+            ),
+            entrance: entrance == null ? null : _travel,
+            settles: widget.settles,
           ),
           if (!_readOnly) const SizedBox(height: 14),
           if (!_readOnly)
-            LiquidButton(
-              filled: _model.loggedToday,
-              label: 'Log period',
-              filledLabel: 'Period logged',
-              onTap: () {
-                setState(() => _day = _model.todayIndex);
-                widget.onTogglePeriod();
-              },
+            Arrive(
+              entrance: entrance,
+              index: 2,
+              child: LiquidButton(
+                filled: _model.loggedToday,
+                label: 'Log period',
+                filledLabel: 'Period logged',
+                onTap: () {
+                  setState(() => _day = _model.todayIndex);
+                  widget.onTogglePeriod();
+                },
+              ),
             ),
         ],
       ),

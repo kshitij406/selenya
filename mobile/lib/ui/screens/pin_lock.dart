@@ -11,6 +11,7 @@ import '../../domain/setting_keys.dart';
 import '../design/card.dart';
 import '../design/day_strip.dart';
 import '../design/glyphs.dart';
+import '../design/haptics.dart';
 import '../design/mark.dart';
 import '../design/tappable.dart';
 import '../design/tokens.dart';
@@ -117,6 +118,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen>
   }
 
   void _refuse() {
+    Haptics.wrongPin(context);
     if (!Motion.reduced(context)) unawaited(_shake.forward(from: 0));
   }
 

@@ -1,6 +1,7 @@
 // The new Calendar screen: one month of petals and a panel for the chosen day.
 // ui/screens/calendar.dart gives it the stored data.
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../domain/engine/cycle.dart';
 import 'buttons.dart';
 import 'card.dart';
 import 'glyphs.dart';
+import 'motion.dart';
 import 'haptics.dart';
 import 'petal.dart';
 import 'summary_model.dart';
@@ -140,10 +142,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  Widget _monthCard(DateTime start) {
-    final p = Palette.of(context);
+  /// The month's days in rows of seven. Null where another month has the day.
+  static List<List<ISODate?>> _weeks(DateTime start) {
     final lead = start.weekday - 1;
     final count = DateTime(start.year, start.month + 1, 0).day;
+    return [
+      for (var first = 1 - lead; first <= count; first += 7)
+        [
+          for (var day = first; day < first + 7; day++)
+            day < 1 || day > count
+                ? null
+                : isoDateOf(DateTime(start.year, start.month, day)),
+        ],
+    ];
+  }
+
+  Widget _monthCard(DateTime start) {
+    final p = Palette.of(context);
     final monday = DateTime(2024);
     return DesignCard(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
@@ -172,22 +187,32 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
             ),
           ),
-          for (var first = 1 - lead; first <= count; first += 7)
-            SizedBox(
-              height: 62,
-              child: Row(
-                children: [
-                  for (var day = first; day < first + 7; day++)
-                    Expanded(
-                      child: day < 1 || day > count
-                          ? const SizedBox()
-                          : _petal(
-                              isoDateOf(DateTime(start.year, start.month, day)),
-                            ),
+          _MonthPager(
+            month: _month,
+            first: _first,
+            last: _last,
+            onMonth: (month) => setState(() => _month = month),
+            rowsOf: (month) => _weeks(_start(month)).length,
+            builder: (month) => Column(
+              spacing: 5,
+              children: [
+                for (final week in _weeks(_start(month)))
+                  SizedBox(
+                    height: _MonthPager.row,
+                    child: Row(
+                      children: [
+                        for (final date in week)
+                          Expanded(
+                            child: date == null
+                                ? const SizedBox()
+                                : _petal(date),
+                          ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
+          ),
           const SizedBox(height: 3),
           _Legend(estimates: _estimates),
           if (_month != _thisMonth)
@@ -213,13 +238,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
       selected: date == _day,
       focusRadius: 20,
       onTap: () {
-        Haptics.tick();
+        Haptics.tick(context);
         setState(() => _day = date);
       },
-      child: DayCapsule(
-        mark,
-        label: '${dateOf(date).day}',
-        selected: date == _day,
+      child: FillFromBottom(
+        filled: mark.tone == Tone.period && !mark.estimate,
+        builder: (_, {required filled}) => DayCapsule(
+          // While it fills or drains, the day without its period.
+          filled || mark.tone != Tone.period || mark.estimate
+              ? (filled && (mark.tone != Tone.period || mark.estimate)
+                    ? const DayMark.period()
+                    : mark)
+              : DayMark.ordinary(noted: mark.noted),
+          label: '${dateOf(date).day}',
+          selected: date == _day,
+        ),
       ),
     );
   }
@@ -294,10 +327,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   look: logged ? ButtonLook.main : ButtonLook.tinted,
                   onTap: () {
                     _model.plain
-                        ? Haptics.tick()
+                        ? Haptics.tick(context)
                         : logged
-                        ? Haptics.empty()
-                        : Haptics.periodLogged();
+                        ? Haptics.empty(context)
+                        : Haptics.periodLogged(context);
                     widget.onTogglePeriod(_day);
                   },
                 ),
@@ -377,4 +410,120 @@ class _Legend extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The months side by side. They follow the finger, and the card grows or
+/// shrinks on the way to a month with another number of weeks.
+class _MonthPager extends StatefulWidget {
+  const _MonthPager({
+    required this.month,
+    required this.first,
+    required this.last,
+    required this.onMonth,
+    required this.rowsOf,
+    required this.builder,
+  });
+  final int month;
+  final int first;
+  final int last;
+  final ValueChanged<int> onMonth;
+  final int Function(int month) rowsOf;
+  final Widget Function(int month) builder;
+
+  static const row = 62.0;
+
+  @override
+  State<_MonthPager> createState() => _MonthPagerState();
+}
+
+class _MonthPagerState extends State<_MonthPager> {
+  late final _pages = PageController(initialPage: widget.month - widget.first);
+
+  /// Where an arrow sent the pages. The months passed on the way do not count.
+  int? _target;
+
+  double _height(int month) {
+    final rows = widget.rowsOf(month.clamp(widget.first, widget.last));
+    return rows * _MonthPager.row + (rows - 1) * 5;
+  }
+
+  @override
+  void didUpdateWidget(_MonthPager old) {
+    super.didUpdateWidget(old);
+    final to = widget.month - widget.first;
+    if (old.first == widget.first &&
+        (old.month == widget.month ||
+            to == (_target ?? _pages.page?.round()))) {
+      return;
+    }
+    // More than a neighbour is too far to slide.
+    final slides =
+        old.first == widget.first &&
+        !Motion.reduced(context) &&
+        (to - _pages.page!).abs() <= 1.5;
+    _target = to;
+    // Moving the pages tells the calendar, which is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (slides) {
+        await _pages.animateToPage(
+          to,
+          duration: Motion.slide,
+          curve: Motion.easeOut,
+        );
+      } else {
+        _pages.jumpToPage(to);
+      }
+      if (_target == to) _target = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _pages,
+    builder: (context, pages) {
+      final page = _pages.hasClients && _pages.position.hasContentDimensions
+          ? _pages.page!
+          : (widget.month - widget.first).toDouble();
+      final before = page.floor();
+      return SizedBox(
+        height: lerpDouble(
+          _height(widget.first + before),
+          _height(widget.first + before + 1),
+          page - before,
+        ),
+        child: ClipRect(clipper: const _Room(), child: pages),
+      );
+    },
+    child: PageView.builder(
+      controller: _pages,
+      clipBehavior: Clip.none,
+      itemCount: widget.last - widget.first + 1,
+      onPageChanged: (page) {
+        if (_target == null) widget.onMonth(widget.first + page);
+      },
+      itemBuilder: (_, page) => OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: widget.builder(widget.first + page),
+      ),
+    ),
+  );
+}
+
+/// Lets the line round a chosen day go a little past the edge.
+class _Room extends CustomClipper<Rect> {
+  const _Room();
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-8, -4, size.width + 8, size.height + 4);
+  @override
+  bool shouldReclip(_Room old) => false;
 }

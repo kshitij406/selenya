@@ -15,6 +15,7 @@ import '../../domain/taxonomy.dart';
 import '../components/safety_banner.dart';
 import 'card.dart';
 import 'glyphs.dart';
+import 'motion.dart';
 import 'history_row.dart';
 import 'petal.dart';
 import 'rows.dart';
@@ -272,44 +273,54 @@ class _LengthCard extends StatelessWidget {
                 : 'From $short to $long days',
           ),
           const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final cycle in cycles)
-                Expanded(
-                  child: Semantics(
-                    label:
-                        '${DateFormat.MMMM(locale).format(dateOf(cycle.start))}, '
-                        '${cycle.length} days',
-                    excludeSemantics: true,
-                    child: Column(
-                      spacing: 5,
-                      children: [
-                        FittedBox(
-                          child: Text(
-                            '${cycle.length}',
-                            style: TypeScale.number(16),
+          GrowOnce(
+            id: 'cycles',
+            builder: (context, grown) => Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final (index, cycle) in cycles.indexed)
+                  Expanded(
+                    child: Semantics(
+                      label:
+                          '${DateFormat.MMMM(locale).format(dateOf(cycle.start))}, '
+                          '${cycle.length} days',
+                      excludeSemantics: true,
+                      child: Column(
+                        spacing: 5,
+                        children: [
+                          FittedBox(
+                            child: Text(
+                              '${cycle.length}',
+                              style: TypeScale.number(16),
+                            ),
                           ),
-                        ),
-                        Container(
-                          width: 22,
-                          height: 40 + (cycle.length - short) * 44 / spread,
-                          decoration: BoxDecoration(
-                            color: p.period.fill,
-                            borderRadius: BorderRadius.circular(11),
+                          SizedBox(
+                            width: 22,
+                            height: 40 + (cycle.length - short) * 44 / spread,
+                            child: FractionallySizedBox(
+                              alignment: Alignment.bottomCenter,
+                              heightFactor: grown(index),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: p.period.fill,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        FittedBox(
-                          child: Text(
-                            DateFormat.MMM(locale).format(dateOf(cycle.start)),
-                            style: TypeScale.caption.copyWith(color: p.soft),
+                          FittedBox(
+                            child: Text(
+                              DateFormat.MMM(locale)
+                                  .format(dateOf(cycle.start)),
+                              style: TypeScale.caption.copyWith(color: p.soft),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           const RowLine(),

@@ -51,7 +51,7 @@ class PillButton extends StatelessWidget {
     };
     return Tappable(
       onTap: onTap,
-      onDown: look == ButtonLook.main ? Haptics.press : null,
+      onDown: look == ButtonLook.main ? () => Haptics.press(context) : null,
       selected: selected,
       focusRadius: 100,
       child: _Capsule(
@@ -211,7 +211,7 @@ class RoundButton extends StatelessWidget {
     };
     return Tappable(
       onTap: onTap,
-      onDown: look == ButtonLook.main ? Haptics.press : null,
+      onDown: look == ButtonLook.main ? () => Haptics.press(context) : null,
       label: label,
       scale: 0.96,
       focusRadius: size,
@@ -270,7 +270,8 @@ class _LiquidButtonState extends State<LiquidButton>
     }
   }
 
-  void _felt() => widget.filled ? Haptics.periodLogged() : Haptics.empty();
+  void _felt() =>
+      widget.filled ? Haptics.periodLogged(context) : Haptics.empty(context);
 
   @override
   void dispose() {
@@ -284,7 +285,7 @@ class _LiquidButtonState extends State<LiquidButton>
     final p = Palette.of(context);
     return Tappable(
       onTap: widget.onTap,
-      onDown: Haptics.press,
+      onDown: () => Haptics.press(context),
       toggled: widget.filled,
       focusRadius: 100,
       child: _Capsule(
@@ -314,7 +315,8 @@ class _LiquidPainter extends CustomPainter {
     final t = level.value;
     // At rest only the crests show. Full, the wave has just passed the top.
     final surface = (size.height - 8) * (1 - t) - 6 * t;
-    var x = -120 + 60 * t;
+    // The wave runs one whole length to the side while it rises.
+    var x = -240 + 180 * t;
     final path = Path()..moveTo(x, surface);
     for (var up = true; x < size.width; up = !up, x += 90) {
       final bend = up ? -12.0 : 12.0;
@@ -322,7 +324,7 @@ class _LiquidPainter extends CustomPainter {
     }
     path
       ..lineTo(x, size.height + 1)
-      ..lineTo(-120, size.height + 1)
+      ..lineTo(-240, size.height + 1)
       ..close();
     canvas.drawPath(path, Paint()..color = color);
   }

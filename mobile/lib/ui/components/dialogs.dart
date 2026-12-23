@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/haptics.dart';
 import '../design/tokens.dart';
 
 /// One of the words at the end of a dialog. The main one is dark, and what
@@ -43,28 +44,30 @@ Future<bool> confirmDialog(
   required String message,
   required String confirm,
   bool danger = false,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        scrollable: true,
-        actions: [
-          _Action(
-            'Cancel',
-            quiet: true,
-            onTap: () => Navigator.pop(context, false),
-          ),
-          _Action(
-            confirm,
-            danger: danger,
-            onTap: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) async {
+  if (danger) Haptics.warning(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          scrollable: true,
+          actions: [
+            _Action(
+              'Cancel',
+              quiet: true,
+              onTap: () => Navigator.pop(context, false),
+            ),
+            _Action(
+              confirm,
+              danger: danger,
+              onTap: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
 
 Future<void> messageDialog(
   BuildContext context, {

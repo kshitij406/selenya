@@ -22,6 +22,7 @@ import '../design/glyphs.dart';
 import '../design/rows.dart';
 import '../design/tokens.dart';
 import 'appearance.dart';
+import 'haptics_screen.dart';
 import 'backup.dart' show unreadableTitle;
 import 'page_actions.dart';
 import 'settings_actions.dart';
@@ -159,6 +160,12 @@ class _YouScreenState extends ConsumerState<YouScreen> with PageActions {
               text: AppearanceScreen.nameOf(ref.watch(appearanceProvider)),
               glyph: Glyphs.appearance,
               onTap: () => _open(Routes.appearance),
+            ),
+            CardRow(
+              title: 'Haptics',
+              text: HapticsScreen.nameOf(ref.watch(hapticLevelProvider)),
+              glyph: Glyphs.phone,
+              onTap: () => _open(Routes.haptics),
             ),
             if (icon != null)
               CardRow(

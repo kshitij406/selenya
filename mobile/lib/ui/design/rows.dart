@@ -180,7 +180,7 @@ class SwitchRow extends StatelessWidget {
     onTap: onChanged == null
         ? null
         : () {
-            Haptics.tick();
+            Haptics.tick(context);
             onChanged!(!on);
           },
     // Beside an icon and a switch, large text would break inside words.
@@ -239,7 +239,7 @@ class CheckRow extends StatelessWidget {
       onTap: onTap == null
           ? null
           : () {
-              if (!selected) Haptics.tick();
+              if (!selected) Haptics.tick(context);
               onTap!();
             },
       scale: 0.98,
@@ -360,7 +360,9 @@ class PetalRow extends StatelessWidget {
       onTap: onTap == null
           ? null
           : () {
-              if (toggles) filled ? Haptics.empty() : Haptics.tick();
+              if (toggles) {
+                filled ? Haptics.empty(context) : Haptics.tick(context);
+              }
               onTap!();
             },
       scale: 0.98,

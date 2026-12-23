@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glyphs.dart';
 import 'haptics.dart';
+import 'motion.dart';
 import 'tappable.dart';
 import 'tokens.dart';
 
@@ -359,13 +360,13 @@ class StrengthPetal extends StatelessWidget {
       final next = strength.next;
       switch (next) {
         case Strength.off || Strength.unrated:
-          Haptics.empty();
+          Haptics.empty(context);
         case Strength.mild:
-          Haptics.fill1();
+          Haptics.fill1(context);
         case Strength.medium:
-          Haptics.fill2();
+          Haptics.fill2(context);
         case Strength.strong:
-          Haptics.fill3();
+          Haptics.fill3(context);
       }
       onChanged(next);
     },
@@ -477,11 +478,14 @@ class FaceChoice extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 5,
         children: [
-          GlyphIcon(
-            glyph,
-            size: 50,
-            color: selected ? p.mood.fill : p.inset,
-            cutColor: selected ? p.mood.onFill : p.ink,
+          Bounce(
+            on: selected,
+            child: GlyphIcon(
+              glyph,
+              size: 50,
+              color: selected ? p.mood.fill : p.inset,
+              cutColor: selected ? p.mood.onFill : p.ink,
+            ),
           ),
           _ChoiceLabel(label, selected: selected),
         ],

@@ -35,7 +35,7 @@ class Segments<T> extends StatelessWidget {
     final large = TypeScale.isLarge(context);
     final parts = [
       for (final MapEntry(key: value, value: words) in values.entries)
-        _part(p, value, words, large: large),
+        _part(context, p, value, words, large: large),
     ];
     return Semantics(
       container: true,
@@ -57,7 +57,13 @@ class Segments<T> extends StatelessWidget {
     );
   }
 
-  Widget _part(Palette p, T value, String words, {required bool large}) {
+  Widget _part(
+    BuildContext context,
+    Palette p,
+    T value,
+    String words, {
+    required bool large,
+  }) {
     final on = value == selected;
     return Tappable(
       selected: on,
@@ -65,7 +71,7 @@ class Segments<T> extends StatelessWidget {
       onTap: onSelect == null
           ? null
           : () {
-              if (!on) Haptics.tick();
+              if (!on) Haptics.tick(context);
               onSelect!(value);
             },
       child: Container(

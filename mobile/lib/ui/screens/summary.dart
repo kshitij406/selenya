@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/opening.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../domain/widget_snapshot.dart';
@@ -55,7 +56,11 @@ class SummaryPage extends ConsumerWidget {
     if (summary == null) return const LoadingPage(label: 'Loading summary');
     _publishWidget(ref, summary);
     final partner = ref.watch(partnerViewProvider);
+    final opening = ref.watch(openingProvider);
     return SummaryScreen(
+      enters: opening.phase == OpeningPhase.entering,
+      onEntered: () => ref.read(openingProvider.notifier).finished(),
+      settles: opening.settles,
       model: summary,
       scroll: scroll,
       partnerLabel: partner.active ? partner.label : null,
