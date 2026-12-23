@@ -1,0 +1,22 @@
+# For a clinician to review before release
+
+Every medical sentence that was added or changed on branch `fixes`. No clinician has seen any of it yet. The sources are linked in
+`docs/HEALTH_SOURCES.md`, read on 23 December 2026. Tick a line when it is approved, or write the correction under it.
+
+## Safety check in Log (`mobile/lib/domain/engine/safety.dart`)
+
+These follow the app's existing texts: "Seek emergency care now" (contact local emergency services or go to the nearest emergency
+department now) and "Contact a clinician today" (contact your clinician or an urgent-care service today).
+
+- [ ] **Chest pain alone: emergency.** "Chest pain can have a serious cause and needs urgent medical assessment, even when it is the
+  only symptom." Source: NHS chest pain. The NHS also says to see a GP for chest pain that comes and goes. The app cannot tell these
+  apart, so it takes the careful side.
+- [ ] **Trouble breathing alone: emergency.** "Trouble breathing can have a serious cause and needs urgent medical assessment, even
+  when it is the only symptom." Source: NHS shortness of breath (999 when severe, 111 otherwise).
+- [ ] **Fainting alone, no pregnancy known: today.** "Fainting needs medical advice. Use emergency services if you do not fully recover
+  within a few minutes, hurt yourself, have chest pain or trouble breathing, or could be pregnant." Sources: NHS and MedlinePlus
+  fainting.
+- [ ] **Fainting alone in a possible or confirmed pregnancy: emergency.** "Fainting when you are or may be pregnant needs emergency
+  assessment, even without bleeding or pain." Sources: CDC urgent maternal warning signs, MedlinePlus.
+- [ ] **Shoulder pain alone in a possible or confirmed pregnancy: today.** "Shoulder pain when you are or may be pregnant needs medical
+  advice right away, even without bleeding. Use emergency services if you feel faint or very unwell." Source: NHS ectopic pregnancy.

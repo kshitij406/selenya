@@ -313,7 +313,11 @@ class _LogScreenState extends State<LogScreen> {
           ),
           scroll: _scroll,
           children: [
-            if (result.urgency != SafetyUrgency.none) SafetyNotice(result),
+            // An answer without a rule still gets a reply, so that silence
+            // never reads as "fine".
+            if (result.urgency != SafetyUrgency.none ||
+                tickedSafetyAnswers(_draft).isNotEmpty)
+              SafetyNotice(result),
             if (_state == _SaveState.failed)
               Semantics(
                 liveRegion: true,

@@ -144,10 +144,56 @@ void main() {
       );
     }
 
+    // The original says nothing about these signs when they are ticked alone.
+    // That was a fault, so the expected answer is its own plus these.
+    List<(String, String)> added(Map input) {
+      final bleeding = input['bleeding'] as Map? ?? const {};
+      final pregnancy = input['pregnancy'] as Map? ?? const {};
+      final possible = const {
+        'possible',
+        'confirmed',
+      }.contains(pregnancy['status']);
+      final alone =
+          pregnancy['vaginalBleeding'] != true &&
+          pregnancy['pelvicPain'] != true &&
+          pregnancy['suddenSeverePelvicPain'] != true;
+      return [
+        if (bleeding['chestPain'] == true) ('emergency', 'chest-pain'),
+        if (bleeding['shortnessOfBreath'] == true)
+          ('emergency', 'trouble-breathing'),
+        if (pregnancy['fainting'] == true && !possible)
+          ('same-day', 'fainting'),
+        if (pregnancy['fainting'] == true && possible && alone)
+          ('emergency', 'fainting-in-pregnancy'),
+        if (pregnancy['shoulderPain'] == true && possible && alone)
+          ('same-day', 'shoulder-pain-in-pregnancy'),
+      ];
+    }
+
+    const levels = ['none', 'routine', 'same-day', 'emergency'];
     for (final item in loadFixtureCases('safety')) {
       final direct = evaluateSafetyTriage(fromJson(item['input'] as Map));
-      if (item['full'] == true) {
+      final extra = added(item['input'] as Map);
+      if (item['full'] == true && extra.isEmpty) {
         expectJsonMatches(direct.toJson(), item['out']);
+        continue;
+      }
+      final original = item['full'] == true ? item['out'] as Map : item;
+      final urgency = [
+        original['urgency'] as String,
+        for (final (level, _) in extra) level,
+      ].reduce((a, b) => levels.indexOf(a) >= levels.indexOf(b) ? a : b);
+      final reasonIds = [
+        if (original['urgency'] == urgency)
+          ...item['full'] == true
+              ? [for (final reason in original['reasons'] as List) reason['id']]
+              : item['reasonIds'] as List,
+        for (final (level, id) in extra)
+          if (level == urgency) id,
+      ];
+      if (item['full'] == true) {
+        expect(direct.urgency.id, urgency, reason: '$item');
+        expect(direct.reasons.map((r) => r.id), reasonIds);
         continue;
       }
       final checkIn = item['checkIn'] as Map?;
@@ -160,8 +206,8 @@ void main() {
         ),
       );
       for (final result in [direct, built]) {
-        expect(result.urgency.id, item['urgency'], reason: '$item');
-        expect(result.reasons.map((r) => r.id), item['reasonIds']);
+        expect(result.urgency.id, urgency, reason: '$item');
+        expect(result.reasons.map((r) => r.id), reasonIds, reason: '$item');
       }
     }
   });

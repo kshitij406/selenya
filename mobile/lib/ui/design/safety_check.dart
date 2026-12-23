@@ -19,6 +19,8 @@ const safetyQuestions = [
   ('lightheadedness', 'Lightheadedness'),
   ('chestPain', 'Chest pain'),
   ('shortnessOfBreath', 'Trouble breathing'),
+  // Stored under its old name, but asked of everyone.
+  ('pregnancyFainting', 'Fainting'),
   ('bleedingBetweenPeriods', 'Bleeding between periods'),
   ('bleedingAfterMenopause', 'Bleeding after menopause'),
   ('suddenSeverePelvicPain', 'Sudden severe pelvic pain'),
@@ -29,7 +31,6 @@ const safetyQuestions = [
 const pregnancySafetyQuestions = [
   ('pregnancyVaginalBleeding', 'Vaginal bleeding'),
   ('pregnancyPelvicPain', 'Pelvic pain'),
-  ('pregnancyFainting', 'Fainting'),
   ('pregnancyShoulderPain', 'Shoulder pain'),
 ];
 

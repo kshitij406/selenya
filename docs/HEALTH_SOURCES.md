@@ -49,7 +49,16 @@ few explicit combinations. A no-match is never reassurance.
 | `ACOG_BLEEDING_DURING_PREGNANCY` | bleeding with possible pregnancy | ACOG patient guidance |
 | `ACOG_ECTOPIC_PREGNANCY` | sudden severe pelvic pain with possible pregnancy | ACOG patient guidance |
 | `ACOG_POSTMENOPAUSAL_BLEEDING` | bleeding after menopause | ACOG patient guidance |
-| `NIMH_SELF_HARM_CRISIS` | self-harm thoughts | NIMH crisis guidance |
+| `NIMH_SELF_HARM_CRISIS` | self-harm thoughts | [NIMH](https://www.nimh.nih.gov/health/topics/suicide-prevention) |
+| `NHS_CHEST_PAIN` | chest pain alone | [NHS](https://www.nhs.uk/symptoms/chest-pain/) |
+| `NHS_SHORTNESS_OF_BREATH` | trouble breathing alone | [NHS](https://www.nhs.uk/symptoms/shortness-of-breath/) |
+| `NHS_FAINTING` | fainting | [NHS](https://www.nhs.uk/symptoms/fainting/) |
+| `MEDLINEPLUS_FAINTING` | fainting, and that it is an emergency in pregnancy | [MedlinePlus](https://medlineplus.gov/ency/article/003092.htm) |
+| `CDC_MATERNAL_WARNING_SIGNS` | fainting in pregnancy | [CDC](https://www.cdc.gov/hearher/maternal-warning-signs/index.html) |
+| `NHS_ECTOPIC_PREGNANCY` | shoulder pain in a possible pregnancy | [NHS](https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/) |
+
+The linked NHS, CDC, NIMH and MedlinePlus pages were read on 23 December 2026. New wording waits for a clinician in
+`CLINICAL_REVIEW.md`.
 
 ## Platform references
 

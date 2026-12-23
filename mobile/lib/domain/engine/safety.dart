@@ -1,4 +1,6 @@
-// Deterministic care-routing rules. Port of app/src/engine/safety.ts.
+// Deterministic care-routing rules. Port of app/src/engine/safety.ts, with
+// rules added for warning signs that are ticked alone. The sources are in
+// docs/HEALTH_SOURCES.md.
 import '../daily_log.dart';
 
 enum SafetyUrgency {
@@ -174,6 +176,38 @@ List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
           _pregnancySources,
         ),
       ),
+    if (input.chestPain == true)
+      (
+        SafetyUrgency.emergency,
+        const SafetyReason(
+          'chest-pain',
+          'Chest pain',
+          'Chest pain can have a serious cause and needs urgent medical assessment, even when it is the only symptom.',
+          ['NHS_CHEST_PAIN'],
+        ),
+      ),
+    if (input.shortnessOfBreath == true)
+      (
+        SafetyUrgency.emergency,
+        const SafetyReason(
+          'trouble-breathing',
+          'Trouble breathing',
+          'Trouble breathing can have a serious cause and needs urgent medical assessment, even when it is the only symptom.',
+          ['NHS_SHORTNESS_OF_BREATH'],
+        ),
+      ),
+    if (possiblePregnancy &&
+        input.pregnancyFainting == true &&
+        !pregnancyBleedingOrPain)
+      (
+        SafetyUrgency.emergency,
+        const SafetyReason(
+          'fainting-in-pregnancy',
+          'Fainting during a possible pregnancy',
+          'Fainting when you are or may be pregnant needs emergency assessment, even without bleeding or pain.',
+          ['CDC_MATERNAL_WARNING_SIGNS', 'MEDLINEPLUS_FAINTING'],
+        ),
+      ),
     if (possiblePregnancy && pregnancyBleedingOrPain)
       (
         SafetyUrgency.sameDay,
@@ -212,6 +246,28 @@ List<(SafetyUrgency, SafetyReason)> _matchingRules(SafetyTriageInput input) {
           'Bleeding after menopause',
           'Contact a gynecologic clinician today to arrange evaluation of any bleeding after menopause.',
           ['ACOG_POSTMENOPAUSAL_BLEEDING'],
+        ),
+      ),
+    if (!possiblePregnancy && input.pregnancyFainting == true)
+      (
+        SafetyUrgency.sameDay,
+        const SafetyReason(
+          'fainting',
+          'Fainting',
+          'Fainting needs medical advice. Use emergency services if you do not fully recover within a few minutes, hurt yourself, have chest pain or trouble breathing, or could be pregnant.',
+          ['NHS_FAINTING', 'MEDLINEPLUS_FAINTING'],
+        ),
+      ),
+    if (possiblePregnancy &&
+        input.pregnancyShoulderPain == true &&
+        !pregnancyBleedingOrPain)
+      (
+        SafetyUrgency.sameDay,
+        const SafetyReason(
+          'shoulder-pain-in-pregnancy',
+          'Shoulder pain during a possible pregnancy',
+          'Shoulder pain when you are or may be pregnant needs medical advice right away, even without bleeding. Use emergency services if you feel faint or very unwell.',
+          ['NHS_ECTOPIC_PREGNANCY'],
         ),
       ),
     if (input.betweenPeriods == true)

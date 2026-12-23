@@ -1,0 +1,27 @@
+# Fix log
+
+Work on branch `fixes`, made from `feel` on 23 December 2026. A read-only check found 25 problems in the logic, most of them
+taken over from the original app. This file says what is done, so another session can continue. The list itself, with what is
+still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md`), because this repository is public.
+
+## Rules
+- One commit per problem, each with a test in `mobile/test/fixes` that failed before the fix.
+- The tests in `test/domain` replay answers recorded from the original app. Where a fix changes an answer on purpose, the test
+  works out the new answer from the recorded one and checks that. No recorded case is left out.
+- Never: change stored data or encryption, merge, force push, touch `C:\Selenya`, open signing files, or use a store.
+- Every new or changed medical sentence is in `docs/CLINICAL_REVIEW.md`, its source in `docs/HEALTH_SOURCES.md`.
+- Emulator: `emulator-5580` only.
+
+## Start
+- `feel` at b67dcf1: format and analysis clean, 5,318 tests passed, 2 skipped (they were skipped before too).
+
+## Fixed
+| Problem | What changed |
+|---|---|
+| 8. Warning signs ticked alone | Chest pain and trouble breathing: emergency. Fainting: care today, and an emergency when a pregnancy is possible. Shoulder pain in a possible pregnancy: care today. A ticked answer without a rule now gets the "no rule matched" text instead of silence. |
+
+## Choices
+- "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
+  stored format is unchanged.
+- Fainting outside pregnancy is "contact a clinician today", not an emergency: the NHS says to see a GP, and lists when to call an
+  ambulance. The text lists those signs.
