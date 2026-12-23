@@ -19,9 +19,13 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | Problem | What changed |
 |---|---|
 | 8. Warning signs ticked alone | Chest pain and trouble breathing: emergency. Fainting: care today, and an emergency when a pregnancy is possible. Shoulder pain in a possible pregnancy: care today. A ticked answer without a rule now gets the "no rule matched" text instead of silence. |
+| 9. Assistant's emergency check | Covers suicide, self-harm, chest pain, trouble breathing, fainting, heavy bleeding and pregnancy signs, with plurals, one or two wrong letters, curly apostrophes and everyday phrases. An earlier mention of a pregnancy counts. A stopped message is also kept out of later requests. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the
   stored format is unchanged.
 - Fainting outside pregnancy is "contact a clinician today", not an emergency: the NHS says to see a GP, and lists when to call an
   ambulance. The text lists those signs.
+- The assistant stops every message about heavy bleeding or heavy periods, also general questions. A false alarm was preferred to a
+  miss. "Faint line" on a test and "go on the pill" are let through.
+- Notes that the user chose to share are not checked, only what is typed in the chat.

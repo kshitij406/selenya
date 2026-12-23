@@ -332,12 +332,27 @@ void main() {
         reason: '${item['raw']}',
       );
     }
+    // The check is wider than the original's on purpose. The messages that now
+    // get another answer are listed, and none of them may be let through.
+    final corrected = {
+      for (final item in loadFixtureCases('assistantSafetyDifferences'))
+        item['message']: item['corrected'],
+    };
+    expect(corrected.values, everyElement(isNotNull));
     for (final item in loadFixtureCases('assistantSafety')) {
-      expectJsonMatches(
-        screenAssistantUrgency(item['message'] as String)?.toJson(),
-        item['out'],
-        path: item['message'] as String,
-      );
+      final message = item['message'] as String;
+      final result = screenAssistantUrgency(message);
+      final original = item['out'] as Map?;
+      if (corrected.containsKey(message)) {
+        expect(result?.category, corrected[message], reason: message);
+        continue;
+      }
+      expect(result?.category, original?['category'], reason: message);
+      if (original == null) continue;
+      // Crisis lines were added at the end of the self-harm answer.
+      result!.category == 'immediate-danger'
+          ? expect(result.response, startsWith(original['response'] as String))
+          : expect(result.response, original['response'], reason: message);
     }
   });
 

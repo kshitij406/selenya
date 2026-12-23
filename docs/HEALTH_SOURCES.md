@@ -57,6 +57,10 @@ few explicit combinations. A no-match is never reassurance.
 | `CDC_MATERNAL_WARNING_SIGNS` | fainting in pregnancy | [CDC](https://www.cdc.gov/hearher/maternal-warning-signs/index.html) |
 | `NHS_ECTOPIC_PREGNANCY` | shoulder pain in a possible pregnancy | [NHS](https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/) |
 
+The assistant's own check (`assistant_safety.dart`) uses the same sources. Its crisis lines come from
+[NIMH](https://www.nimh.nih.gov/health/topics/suicide-prevention) and the
+[NHS](https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/).
+
 The linked NHS, CDC, NIMH and MedlinePlus pages were read on 23 December 2026. New wording waits for a clinician in
 `CLINICAL_REVIEW.md`.
 

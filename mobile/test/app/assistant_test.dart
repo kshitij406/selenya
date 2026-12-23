@@ -129,6 +129,23 @@ void main() {
     expect(sent, isEmpty);
   });
 
+  testApp('an urgent message is not sent along with a later question', (
+    app,
+  ) async {
+    final sent = _answer(app, 'A general answer.');
+    await app.vault.write(SecureSecretKeys.anthropicApiKey, _testKey);
+    await app.seed(settings: onboarded);
+    await app.start();
+    await app.open(Routes.assistant);
+    await _message(app, 'I keep thinking about killing myself');
+    expect(find.textContaining('call or text 988'), findsOneWidget);
+    expect(sent, isEmpty);
+    await _message(app, 'What can change cycle length?');
+    expect(sent, hasLength(1));
+    expect(sent.single.body, isNot(contains('killing myself')));
+    expect(sent.single.body, isNot(contains('988')));
+  });
+
   testApp('a failed request shows a plain error and keeps the question', (
     app,
   ) async {

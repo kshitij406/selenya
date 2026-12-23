@@ -20,3 +20,16 @@ department now) and "Contact a clinician today" (contact your clinician or an ur
   assessment, even without bleeding or pain." Sources: CDC urgent maternal warning signs, MedlinePlus.
 - [ ] **Shoulder pain alone in a possible or confirmed pregnancy: today.** "Shoulder pain when you are or may be pregnant needs medical
   advice right away, even without bleeding. Use emergency services if you feel faint or very unwell." Source: NHS ectopic pregnancy.
+
+## Assistant (`mobile/lib/domain/assistant_safety.dart`)
+
+The message is checked on the phone. When it matches, nothing is sent and one of these answers shows.
+
+- [ ] **Self-harm, added at the end:** "In the US you can call or text 988 at any time. In the UK you can call Samaritans on 116 123 at any
+  time." Sources: NIMH, NHS help for suicidal thoughts.
+- [ ] **Heavy bleeding, new:** "Heavy bleeding can need urgent care. Contact local emergency services or go to the nearest emergency
+  department now if you soak a pad or tampon every hour for two hours or more, feel dizzy or faint, have chest pain or trouble
+  breathing, or could be pregnant. Otherwise contact a clinician today. Do not rely on Selenya to assess an emergency." Source: ACOG
+  abnormal uterine bleeding (the app's existing limit).
+- [ ] **Which words count.** The list in `mobile/test/fixes/assistant_screen_test.dart` shows what is caught and what is let through. Please
+  add phrases that patients use.

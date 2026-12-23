@@ -177,6 +177,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   _Connection? _connection;
   AssistantConsent _consent = AssistantConsent.none;
   List<ChatMessage> _messages = const [];
+
+  /// What a provider may see. A question that was answered on this phone is
+  /// not in here, so a later question cannot take it along.
+  final _history = <ChatMessage>[];
   bool _loading = true;
 
   /// A question is on its way.
@@ -258,6 +262,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  /// From the goal, or from what was said before in this chat.
+  bool _pregnancyKnown() =>
+      ref.read(profileProvider).value?.primaryGoal == 'pregnancy' ||
+      _messages.any(
+        (message) => message.fromUser && mentionsPregnancy(message.content),
+      );
+
   Future<void> _send([String? starter]) async {
     final text = (starter ?? _message.text).trim();
     final connection = _connection;
@@ -265,7 +276,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (text.isEmpty || _busy || _away || connection == null || key == null) {
       return;
     }
-    final urgent = screenAssistantUrgency(text);
+    final urgent = screenAssistantUrgency(
+      text,
+      pregnancyPossible: _pregnancyKnown(),
+    );
+    if (urgent == null) _history.add((fromUser: true, content: text));
     setState(() {
       _messages = [
         ..._messages,
@@ -290,7 +305,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             provider: connection.provider,
             key: key,
             model: connection.model,
-            history: _messages,
+            history: [..._history],
             context: await _approvedContext(),
           );
     } on AssistantException catch (reason) {
@@ -304,6 +319,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (reply == null) {
         _error = error;
       } else {
+        _history.add((fromUser: false, content: reply));
         _messages = [..._messages, (fromUser: false, content: reply)];
       }
     });
