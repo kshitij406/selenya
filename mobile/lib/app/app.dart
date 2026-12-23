@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/components/startup_error.dart';
-import '../ui/screens/pin_lock.dart';
+import '../ui/design/card.dart';
+import '../ui/design/haptics.dart';
 import '../ui/design/loading.dart';
+import '../ui/design/opening.dart';
 import '../ui/design/tokens.dart';
+import '../ui/screens/pin_lock.dart';
+import 'opening.dart';
 import 'providers.dart';
 import 'reminders.dart';
 import 'router.dart';
@@ -36,11 +41,24 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     with WidgetsBindingObserver {
   ProviderSubscription<bool>? _pin;
   ProviderSubscription<Brightness?>? _appearance;
+  ProviderSubscription<HapticLevel>? _haptics;
+
+  /// How the opening plays. Decided once, when the data is there.
+  OpeningStyle? _opening;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_goStraightToWhatWasTapped());
+  }
+
+  Future<void> _goStraightToWhatWasTapped() async {
+    final direct = await ref
+        .read(deviceProvider)
+        .openedDirectly()
+        .onError<Object>((_, _) => false);
+    if (direct && mounted) ref.read(openingProvider.notifier).skip();
   }
 
   @override
@@ -54,8 +72,10 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     switch (state) {
       case AppLifecycleState.hidden || AppLifecycleState.paused:
         ref.read(sessionProvider.notifier).lockIfPinSet();
+        ref.read(openingProvider.notifier).left();
       case AppLifecycleState.resumed:
         ref.invalidate(todayProvider);
+        ref.read(openingProvider.notifier).cameBack();
       case AppLifecycleState.inactive || AppLifecycleState.detached:
     }
   }
@@ -72,9 +92,11 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     if (brightness != _brightness) setState(() => _brightness = brightness);
   }
 
-  /// Back must not reach the pages behind the lock.
+  /// Back must not reach the pages behind the lock or the opening.
   @override
-  Future<bool> didPopRoute() async => ref.read(sessionProvider).locked;
+  Future<bool> didPopRoute() async =>
+      ref.read(sessionProvider).locked ||
+      ref.read(openingProvider).phase == OpeningPhase.playing;
 
   Widget _app({required Widget home}) => MaterialApp(
     title: 'Selenya',
@@ -83,10 +105,60 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
     home: home,
   );
 
+  /// The opening lies over whatever loads behind it, which stays unseen.
   @override
   Widget build(BuildContext context) {
+    final playing = ref.watch(
+      openingProvider.select((state) => state.phase == OpeningPhase.playing),
+    );
+    final app = _content(context, playing: playing);
+    return Directionality(
+      textDirection: ui.TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          app,
+          if (playing)
+            Localizations(
+              locale: const Locale('en', 'US'),
+              // At once, so the first frame has the groove.
+              delegates: const [
+                DefaultMaterialLocalizations.delegate,
+                DefaultWidgetsLocalizations.delegate,
+              ],
+              child: Theme(
+                data: designTheme(_brightness),
+                child: Opening(
+                  style: _opening,
+                  onDone: (skipped) => ref
+                      .read(openingProvider.notifier)
+                      .played(
+                        plain:
+                            skipped ||
+                            _opening == OpeningStyle.plain ||
+                            Motion.reduced(context),
+                      ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, {required bool playing}) {
+    ref.listen(movingDataProvider, (_, moving) {
+      if (moving) ref.read(openingProvider.notifier).skip();
+    });
     ref.listen(startupProvider, (_, startup) {
+      if (startup.hasError) ref.read(openingProvider.notifier).skip();
       if (startup.isLoading || startup.hasError) return;
+      _haptics ??= ref.listenManual(
+        hapticLevelProvider,
+        (_, level) => Haptics.level = level,
+        fireImmediately: true,
+      );
+      _opening ??= ref.read(openingProvider.notifier).style();
       ref.read(reminderRunnerProvider).start();
       // Not before: the settings must stay closed until the data has moved.
       _pin ??= ref.listenManual(
@@ -108,6 +180,8 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
                 label: 'Moving your data to the new version',
                 visible: true,
               )
+            : playing
+            ? const PageBackground(child: SizedBox())
             : const LoadingPage(label: 'Loading Selenya'),
       );
     }
@@ -154,19 +228,74 @@ class _LockGate extends ConsumerWidget {
     final locked = ref.watch(
       sessionProvider.select((session) => session.locked),
     );
+    final phase = ref.watch(openingProvider.select((state) => state.phase));
+    final playing = phase == OpeningPhase.playing;
+    final unseen = locked || playing;
     return Stack(
       fit: StackFit.expand,
       children: [
         Offstage(
-          offstage: locked,
+          offstage: unseen,
           child: TickerMode(
-            enabled: !locked,
-            child: ExcludeFocus(excluding: locked, child: child),
+            enabled: !unseen,
+            child: ExcludeFocus(
+              excluding: unseen,
+              child: _FadeIn(
+                starts: phase == OpeningPhase.fading && !locked,
+                onEnd: () => ref.read(openingProvider.notifier).finished(),
+                child: child,
+              ),
+            ),
           ),
         ),
         // Its own messenger, or a note from the pages behind would show here.
-        if (locked) const ScaffoldMessenger(child: PinLockScreen()),
+        if (locked && !playing) const ScaffoldMessenger(child: PinLockScreen()),
       ],
     );
   }
+}
+
+/// Fades [child] in once [starts] is true.
+class _FadeIn extends StatefulWidget {
+  const _FadeIn({
+    required this.starts,
+    required this.onEnd,
+    required this.child,
+  });
+  final bool starts;
+  final VoidCallback onEnd;
+  final Widget child;
+
+  @override
+  State<_FadeIn> createState() => _FadeInState();
+}
+
+class _FadeInState extends State<_FadeIn> with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(
+    vsync: this,
+    // With less motion a fade still plays at this length.
+    animationBehavior: AnimationBehavior.preserve,
+    duration: const Duration(milliseconds: 200),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_FadeIn old) {
+    super.didUpdateWidget(old);
+    if (widget.starts && !old.starts) {
+      _fade.forward(from: 0).whenCompleteOrCancel(() {
+        if (mounted) widget.onEnd();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _fade, child: widget.child);
 }

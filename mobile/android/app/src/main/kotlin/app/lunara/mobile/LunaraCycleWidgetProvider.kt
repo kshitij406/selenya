@@ -26,6 +26,7 @@ class LunaraCycleWidgetProvider : AppWidgetProvider() {
         render(context, manager, ids)
 
     companion object {
+        const val FROM_WIDGET = "fromWidget"
         private const val PREFERENCES = "lunara.widget.v1"
         private const val SNAPSHOT = "cycle-widget-snapshot-v1"
 
@@ -60,6 +61,7 @@ class LunaraCycleWidgetProvider : AppWidgetProvider() {
                 0,
                 Intent(context, MainActivity::class.java)
                     .setAction(Intent.ACTION_MAIN)
+                    .putExtra(FROM_WIDGET, true)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

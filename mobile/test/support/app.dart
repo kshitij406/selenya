@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selenya/app/app.dart';
+import 'package:selenya/app/opening.dart';
 import 'package:selenya/app/providers.dart';
 import 'package:selenya/app/router.dart';
 import 'package:selenya/data/database.dart';
@@ -27,6 +28,10 @@ class FakeDevice implements DeviceServices {
   var cleared = 0;
   String? picked;
   AppIconChoice? icon = AppIconChoice.selenya;
+
+  var direct = false;
+  @override
+  Future<bool> openedDirectly() async => direct;
 
   bool? hidden;
   @override
@@ -122,6 +127,9 @@ class TestApp {
   BiometricService biometrics = const NoBiometrics();
   WidgetService widgets = const UnavailableWidgets();
   final legacy = FakeLegacyData();
+
+  /// Whether the opening plays at the start.
+  bool opening = false;
   late ProviderContainer container;
 
   Future<void> seed({
@@ -160,6 +168,7 @@ class TestApp {
         widgetServiceProvider.overrideWithValue(widgets),
         httpProvider.overrideWithValue(client),
         clockProvider.overrideWithValue(() => now),
+        openingOnProvider.overrideWithValue(opening),
         notificationsProvider.overrideWithValue(
           notifications ?? const UnavailableNotifications(),
         ),

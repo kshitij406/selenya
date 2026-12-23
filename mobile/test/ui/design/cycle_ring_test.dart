@@ -169,7 +169,7 @@ void main() {
     final drag = await tester.startGesture(_petal(tester, 7, 28));
     for (var day = 7.0; day <= 10.4; day += 0.2) {
       await drag.moveTo(_petal(tester, day, 28));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
     }
     expect(_selected(tester), 10);
     expect(haptics, hasLength(3));

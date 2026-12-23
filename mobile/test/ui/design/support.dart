@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:selenya/ui/design/haptics.dart';
 import 'package:selenya/ui/design/tokens.dart';
 
 import '../../support/ui.dart' show usePhone;
@@ -77,21 +78,24 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// The vibrations asked for since this was called.
+/// The names of the effects sent to the phone since this was called.
 List<String> recordHaptics(WidgetTester tester) {
   final played = <String>[];
+  // Nothing of an earlier test may still count as playing.
+  Haptics.stop();
+  Haptics.level = HapticLevel.full;
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
+    Haptics.channel,
     (call) async {
-      if (call.method == 'HapticFeedback.vibrate') {
-        played.add((call.arguments as String).split('.').last);
+      if (call.method == 'play') {
+        played.add((call.arguments as Map)['name'] as String);
       }
       return null;
     },
   );
   addTearDown(
     () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
+      Haptics.channel,
       null,
     ),
   );

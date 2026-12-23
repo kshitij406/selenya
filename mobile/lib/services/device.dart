@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,6 +35,15 @@ class DeviceServices {
   /// The IANA name of the device's time zone, such as `Europe/Paris`.
   Future<String> timeZone() async =>
       await _channel.invokeMethod<String>('timeZone') ?? 'UTC';
+
+  /// Whether a reminder or the widget started the app. It then goes straight to
+  /// what was tapped.
+  Future<bool> openedDirectly() async => Platform.isIOS
+      ? (await FlutterLocalNotificationsPlugin()
+                    .getNotificationAppLaunchDetails())
+                ?.didNotificationLaunchApp ??
+            false
+      : await _channel.invokeMethod<bool>('openedDirectly') ?? false;
 
   /// Keeps pages out of the app switcher while a PIN is set. Android 13 and
   /// later always does. Before that, it also blocks screenshots.

@@ -13,7 +13,7 @@ import 'petal.dart';
 import 'tokens.dart';
 
 /// Sizes of a ring 322 wide. Everything scales with the real width.
-abstract final class _Ring {
+abstract final class RingSize {
   static const size = 322.0;
   static const middle = 127.0;
   static const groove = 64.0;
@@ -38,7 +38,9 @@ class CycleRing extends StatefulWidget {
     required this.dateOf,
     required this.centre,
     int? slots,
-    this.maxSize = 360,
+    this.maxSize = widest,
+    this.entrance,
+    this.settles = 0,
   }) : slots = slots ?? days.length,
        assert(selected >= 0 && (days.length == 0 || selected < days.length)),
        assert(slots == null || slots >= days.length);
@@ -61,18 +63,29 @@ class CycleRing extends StatefulWidget {
   /// The answer in the middle. Goes below the ring when the text is large.
   final Widget centre;
   final double maxSize;
+  static const widest = 360.0;
+
+  /// Runs once after the opening: its petals turn into the user's own days, and
+  /// the bead travels from the top to [selected].
+  final Animation<double>? entrance;
+
+  /// Goes up by one each time the bead should settle where it is, such as after
+  /// unlocking.
+  final int settles;
 
   @override
   State<CycleRing> createState() => _CycleRingState();
 }
 
-class _CycleRingState extends State<CycleRing>
-    with SingleTickerProviderStateMixin {
+class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
   /// Where the bead is, in days from the top. Between two days while moving.
   late final _bead = AnimationController.unbounded(
     vsync: this,
     value: widget.selected.toDouble(),
   );
+
+  /// 1 while the bead rests, larger while it settles or is held.
+  late final _size = AnimationController.unbounded(vsync: this, value: 1);
   late int _day;
   bool _dragging = false;
 
@@ -86,11 +99,60 @@ class _CycleRingState extends State<CycleRing>
     super.initState();
     // Not a lazy value: the first change must find the day before it.
     _day = widget.selected;
+    widget.entrance?.addListener(_travels);
   }
+
+  /// On its way from the top to the selected day.
+  bool _travelling = false;
+
+  void _travels() {
+    final travels = widget.entrance!.value < 1;
+    if (_travelling && !travels && widget.selected > 0) Haptics.tick(context);
+    _travelling = travels;
+  }
+
+  /// A period was added to this day or taken away.
+  late final _fill = AnimationController(
+    vsync: this,
+    duration: Motion.liquid,
+    value: 1,
+  );
+  ({int index, DayMark before})? _filling;
+
+  void _fillWhatChanged(List<DayMark> old) {
+    if (old.length != widget.days.length || Motion.reduced(context)) return;
+    bool logged(DayMark day) => day.tone == Tone.period && !day.estimate;
+    final changed = [
+      for (final (index, day) in widget.days.indexed)
+        if (logged(day) != logged(old[index])) index,
+    ];
+    if (changed.length != 1) return;
+    _filling = (index: changed.single, before: old[changed.single]);
+    _fill.forward(from: 0);
+  }
+
+  /// The size goes back to 1 like something soft that was let go.
+  void _drop() => _size.animateWith(
+    SpringSimulation(_soft, _size.value, 1, 0, snapToEnd: true),
+  );
+  static const _soft = SpringDescription(mass: 1, stiffness: 900, damping: 34);
 
   @override
   void didUpdateWidget(CycleRing old) {
     super.didUpdateWidget(old);
+    if (old.entrance != widget.entrance) {
+      old.entrance?.removeListener(_travels);
+      widget.entrance?.addListener(_travels);
+    }
+    if (old.days != widget.days) _fillWhatChanged(old.days);
+    // Not behind another page.
+    if (old.settles != widget.settles &&
+        TickerMode.valuesOf(context).enabled &&
+        !Motion.reduced(context)) {
+      _size.value = 1.25;
+      _drop();
+      Haptics.tick(context);
+    }
     if (_dragging || widget.selected == _day && old.slots == widget.slots) {
       return;
     }
@@ -100,6 +162,9 @@ class _CycleRingState extends State<CycleRing>
 
   @override
   void dispose() {
+    widget.entrance?.removeListener(_travels);
+    _fill.dispose();
+    _size.dispose();
     _bead.dispose();
     super.dispose();
   }
@@ -131,7 +196,7 @@ class _CycleRingState extends State<CycleRing>
         day == last ||
         before.tone != now.tone ||
         before.estimate != now.estimate;
-    edge ? Haptics.edge() : Haptics.tick();
+    edge ? Haptics.edge(context) : Haptics.tick(context);
     _day = day;
     widget.onSelected(day);
   }
@@ -151,7 +216,9 @@ class _CycleRingState extends State<CycleRing>
   void _tap(Offset point, double size) {
     if (widget.days.isEmpty) return;
     final from = (point - Offset(size / 2, size / 2)).distance;
-    if (from < (_Ring.middle - _Ring.groove / 2) * size / _Ring.size) return;
+    if (from < (RingSize.middle - RingSize.groove / 2) * size / RingSize.size) {
+      return;
+    }
     final day = _placeAt(point, size).round() % widget.slots;
     if (day >= widget.days.length) return;
     _select(day);
@@ -167,12 +234,12 @@ class _CycleRingState extends State<CycleRing>
 
   bool _onBead(Offset point, double size) {
     if (widget.days.isEmpty) return false;
-    final scale = size / _Ring.size;
+    final scale = size / RingSize.size;
     final angle = _bead.value / widget.slots * 2 * math.pi;
     final bead =
         Offset(size / 2, size / 2) +
-        Offset(math.sin(angle), -math.cos(angle)) * _Ring.middle * scale;
-    final reach = math.max(Space.target / 2, _Ring.bead * scale);
+        Offset(math.sin(angle), -math.cos(angle)) * RingSize.middle * scale;
+    final reach = math.max(Space.target / 2, RingSize.bead * scale);
     return (point - bead).distance <= reach;
   }
 
@@ -221,6 +288,7 @@ class _CycleRingState extends State<CycleRing>
                 ..dragStartBehavior = DragStartBehavior.down
                 ..onStart = ((details) {
                   _dragging = true;
+                  if (!Motion.reduced(context)) _size.value = 1.08;
                   _touched = details.localPosition;
                   _bead.stop();
                 })
@@ -230,10 +298,14 @@ class _CycleRingState extends State<CycleRing>
                 })
                 ..onEnd = ((_) {
                   _dragging = false;
+                  _drop();
                   if (_touched case final point?) _tap(point, size);
                   _settle();
                 })
-                ..onCancel = () => _dragging = false,
+                ..onCancel = () {
+                  _dragging = false;
+                  _drop();
+                },
             ),
             TapGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
@@ -256,6 +328,10 @@ class _CycleRingState extends State<CycleRing>
         days: widget.days,
         slots: widget.slots,
         bead: _bead,
+        size: _size,
+        entrance: widget.entrance,
+        fill: _fill,
+        filling: _filling,
         palette: palette,
         focused:
             _focused &&
@@ -320,71 +396,181 @@ class RingPainter extends CustomPainter {
     required this.days,
     required this.slots,
     required this.bead,
+    required this.size,
     required this.palette,
     required this.focused,
-  }) : super(repaint: bead);
+    this.entrance,
+    this.fill,
+    this.filling,
+  }) : super(repaint: Listenable.merge([bead, size, entrance, fill]));
+
+  /// How far the day in [filling] is on its way from the mark it had before.
+  final Animation<double>? fill;
+  final ({int index, DayMark before})? filling;
   final List<DayMark> days;
   final int slots;
   final Animation<double> bead;
+  final Animation<double> size;
+  final Animation<double>? entrance;
   final Palette palette;
   final bool focused;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size area) {
     final p = palette;
-    const shade = Color(0x122A0010);
-    Paint stroke(double width, Color color) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..color = color;
+    // 1 once the ring is the user's own.
+    final entered = entrance?.value ?? 1;
     canvas
-      ..translate(size.width / 2, size.height / 2)
-      ..scale(size.width / _Ring.size)
-      ..drawCircle(Offset.zero, _Ring.middle, stroke(_Ring.groove, p.inset))
-      ..drawCircle(Offset.zero, 158, stroke(2, shade));
+      ..translate(area.width / 2, area.height / 2)
+      ..scale(area.width / RingSize.size);
+    paintGroove(canvas, p.inset);
 
-    final width = _Ring.petalWidth(slots);
+    final width = RingSize.petalWidth(slots);
     final petal = Rect.fromLTRB(
       -width / 2,
-      -_Ring.petalOuter,
+      -RingSize.petalOuter,
       width / 2,
-      -_Ring.petalInner,
+      -RingSize.petalInner,
     );
     final turn = 2 * math.pi / slots;
+    // The opening's petals fade while the user's days come up below them.
+    final change = (entered * 2).clamp(0.0, 1.0);
+    if (change < 1) {
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, change));
+    }
     canvas.save();
-    for (final day in days) {
-      paintRingPetal(canvas, petal, day, p);
+    // Where the bead is, its petal stands out a little.
+    final held = bead.value.round();
+    for (final (index, day) in days.indexed) {
+      final lift = index == held ? (size.value - 1).clamp(0.0, 0.1) * 40 : 0.0;
+      final rect = petal.translate(0, -lift);
+      if (filling case (index: final at, :final before)
+          when at == index && fill!.value < 1) {
+        _paintFilling(canvas, rect, before, day);
+      } else {
+        paintRingPetal(canvas, rect, day, p);
+      }
       canvas.rotate(turn);
     }
     canvas.restore();
+    if (change < 1) {
+      canvas.restore();
+      final cherry = Paint()
+        ..color = p.period.fill.withValues(alpha: 1 - change);
+      canvas.save();
+      for (var i = 0; i < 32; i++) {
+        canvas
+          ..drawRRect(openingPetal(32), cherry)
+          ..rotate(2 * math.pi / 32);
+      }
+      canvas.restore();
+    }
 
-    if (focused) canvas.drawCircle(Offset.zero, 162, stroke(3, p.ink));
+    if (focused) {
+      canvas.drawCircle(
+        Offset.zero,
+        162,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = p.ink,
+      );
+    }
 
     if (days.isEmpty) return;
-    final angle = bead.value * turn;
-    final at = Offset(math.sin(angle), -math.cos(angle)) * _Ring.middle;
-    final tone = days[bead.value.round().clamp(0, days.length - 1)].tone;
-    canvas
-      ..drawCircle(
-        at + const Offset(0, 5),
-        _Ring.bead,
-        Paint()..color = const Color(0x382A0010),
-      )
-      ..drawCircle(at, _Ring.bead, Paint()..color = p.ink);
-    paintGlyph(
+    final place = bead.value * Motion.easeOut.transform(entered);
+    final angle = place * turn;
+    final tone = days[place.round().clamp(0, days.length - 1)].tone;
+    paintBead(
       canvas,
-      Glyphs.drop,
-      Rect.fromLTWH(at.dx - 15.6, at.dy - 16, 31.2, 31.2),
-      tone == null ? p.idle : p.tone(tone).fill,
+      Offset(math.sin(angle), -math.cos(angle)) * RingSize.middle,
+      p,
+      entered == 0
+          ? p.period.fill
+          : tone == null
+          ? p.idle
+          : p.tone(tone).fill,
+      scale: size.value,
     );
+  }
+
+  /// A period rises from the inner end of its petal, and drains the same way.
+  void _paintFilling(Canvas canvas, Rect rect, DayMark before, DayMark after) {
+    final rises = after.tone == Tone.period && !after.estimate;
+    final t = Motion.rise.transform(fill!.value);
+    final full = rises ? t : 1 - t;
+    paintRingPetal(canvas, rect, rises ? before : after, palette);
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          rect.left,
+          rect.bottom - rect.height * full,
+          rect.right,
+          rect.bottom,
+        ),
+      );
+    paintRingPetal(canvas, rect, rises ? after : before, palette);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(RingPainter old) =>
+      old.filling != filling ||
       old.days != days ||
+      old.entrance != entrance ||
       old.slots != slots ||
       old.palette != palette ||
       old.focused != focused;
+}
+
+/// The groove that the petals stand in, round the middle of [canvas].
+void paintGroove(Canvas canvas, Color color) {
+  Paint stroke(double width, Color color) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..color = color;
+  canvas
+    ..drawCircle(Offset.zero, RingSize.middle, stroke(RingSize.groove, color))
+    ..drawCircle(Offset.zero, 158, stroke(2, const Color(0x122A0010)));
+}
+
+/// The top petal of a ring of [count] in the opening.
+RRect openingPetal(int count) {
+  final width = RingSize.petalWidth(count);
+  return RRect.fromLTRBR(
+    -width / 2,
+    -RingSize.petalOuter,
+    width / 2,
+    -RingSize.petalInner,
+    Radius.circular(width / 2),
+  );
+}
+
+void paintBead(
+  Canvas canvas,
+  Offset at,
+  Palette p,
+  Color drop, {
+  double scale = 1,
+  double opacity = 1,
+}) {
+  final radius = RingSize.bead * scale;
+  Color fade(Color color) => color.withValues(alpha: color.a * opacity);
+  canvas
+    ..drawCircle(
+      at + const Offset(0, 5),
+      radius,
+      Paint()..color = fade(const Color(0x382A0010)),
+    )
+    ..drawCircle(at, radius, Paint()..color = fade(p.ink));
+  final side = 31.2 * scale;
+  paintGlyph(
+    canvas,
+    Glyphs.drop,
+    Rect.fromLTWH(at.dx - side / 2, at.dy - side * 0.513, side, side),
+    fade(drop),
+  );
 }
 
 /// The answer in the middle of the ring: "Period in", "16–20", "days".

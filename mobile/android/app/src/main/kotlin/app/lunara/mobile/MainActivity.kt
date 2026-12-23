@@ -1,5 +1,6 @@
 package app.lunara.mobile
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -23,11 +24,13 @@ class MainActivity : FlutterActivity() {
         SecureVault(applicationContext).register(messenger)
         AppIcon(applicationContext).register(messenger)
         Biometrics(this).register(messenger)
+        Haptics(this).register(messenger)
         LunaraCycleWidgetProvider.register(applicationContext, messenger)
         legacyWebData = LegacyWebData(this).also { it.register(messenger) }
         MethodChannel(messenger, "app.lunara.mobile/device").setMethodCallHandler { call, result ->
             when (call.method) {
                 "timeZone" -> result.success(TimeZone.getDefault().id)
+                "openedDirectly" -> result.success(openedDirectly())
                 "hidePages" -> {
                     hidePages(call.arguments == true)
                     result.success(null)
@@ -35,6 +38,13 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** A tap on a reminder or on the widget, but not going back to it later. */
+    private fun openedDirectly(): Boolean {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        return intent.action == "SELECT_NOTIFICATION" ||
+            intent.getBooleanExtra(LunaraCycleWidgetProvider.FROM_WIDGET, false)
     }
 
     /**

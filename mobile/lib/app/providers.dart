@@ -24,6 +24,7 @@ import '../services/device.dart';
 import '../services/home_widget.dart';
 import '../services/legacy_data.dart';
 import '../services/native_services.dart';
+import '../ui/design/haptics.dart' show HapticLevel;
 import '../services/notifications.dart';
 import '../services/report_pdf.dart';
 import '../services/secure_vault.dart';
@@ -145,6 +146,15 @@ final partnerViewProvider = Provider<({bool active, String label})>((ref) {
 final appearanceProvider = Provider<Brightness?>(
   (ref) => Brightness.values
       .asNameMap()[ref.watch(settingsProvider).value?[SK.appearance]],
+);
+
+/// How much the app vibrates.
+final hapticLevelProvider = Provider<HapticLevel>(
+  (ref) =>
+      HapticLevel.values.asNameMap()[ref
+          .watch(settingsProvider)
+          .value?[SK.haptics]] ??
+      HapticLevel.full,
 );
 
 final pinSetProvider = Provider<bool>(
