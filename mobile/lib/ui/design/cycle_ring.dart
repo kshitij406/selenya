@@ -2,6 +2,7 @@
 // selected day.
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -42,6 +43,7 @@ class CycleRing extends StatefulWidget {
     this.maxSize = widest,
     this.entrance,
     this.still = false,
+    this.today,
   }) : slots = slots ?? days.length,
        assert(selected >= 0 && (days.length == 0 || selected < days.length)),
        assert(slots == null || slots >= days.length);
@@ -69,6 +71,9 @@ class CycleRing extends StatefulWidget {
   /// Runs once: the petals grow from the middle outwards, one after the other,
   /// and the bead travels from the top to [selected].
   final Animation<double>? entrance;
+
+  /// Two taps go back to this day. Its index, if it is in the ring.
+  final int? today;
 
   /// Only to look at: no day can be chosen.
   final bool still;
@@ -177,16 +182,33 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
 
   void _select(int day) {
     if (day == _day) return;
-    final last = widget.days.length - 1;
-    final before = widget.days[_day], now = widget.days[day];
-    final edge =
-        day == 0 ||
-        day == last ||
-        before.tone != now.tone ||
-        before.estimate != now.estimate;
-    edge ? Haptics.edge(context) : Haptics.tick(context);
+    // A fast drag skips days, and what lies between them counts too.
+    final from = math.min(_day, day), to = math.max(_day, day);
+    bool passes(int? mark) =>
+        mark != null && mark != _day && mark >= from && mark <= to;
+    passes(widget.today) || passes(_firstPeriodDay)
+        ? Haptics.edge(context)
+        : Haptics.tick(context);
     _day = day;
     widget.onSelected(day);
+  }
+
+  /// The first expected day of the next period, or day 1.
+  int get _firstPeriodDay {
+    final next = widget.days.indexWhere(
+      (day) => day.tone == Tone.period && day.estimate,
+    );
+    return next < 0 ? 0 : next;
+  }
+
+  /// Two taps close together, on any part of the ring.
+  DateTime? _tapped;
+  bool _twice() {
+    final now = clock.now(), before = _tapped;
+    _tapped = now;
+    final twice = before != null && now.difference(before) < kDoubleTapTimeout;
+    if (twice) _tapped = null;
+    return twice;
   }
 
   void _drag(Offset point, double size) {
@@ -203,6 +225,13 @@ class _CycleRingState extends State<CycleRing> with TickerProviderStateMixin {
 
   void _tap(Offset point, double size) {
     if (widget.days.isEmpty) return;
+    if (_twice()) {
+      if (widget.today case final today?) {
+        _select(today);
+        _settle();
+        return;
+      }
+    }
     final from = (point - Offset(size / 2, size / 2)).distance;
     if (from < (RingSize.middle - RingSize.groove / 2) * size / RingSize.size) {
       return;

@@ -280,6 +280,7 @@ class Spring {
   /// Only the Feel lab changes these, in test builds.
   late int ms = usualMs;
   late double bounce = usualBounce;
+  bool get isUsual => ms == usualMs && bounce == usualBounce;
 
   Duration get duration => Duration(milliseconds: ms);
   SpringDescription get description => SpringDescription.withDurationAndBounce(

@@ -96,6 +96,12 @@ class OpeningFlow extends Notifier<OpeningState> {
     _go(_at(OpeningPhase.leaving, exit: OpeningExit.fade));
   }
 
+  /// Plays it again, for the Feel lab.
+  void replay() {
+    _plain = false;
+    _go(_at(OpeningPhase.playing));
+  }
+
   /// [plain]: the page fades in instead of coming together.
   void played({required bool plain}) {
     if (state.phase != OpeningPhase.playing) return;

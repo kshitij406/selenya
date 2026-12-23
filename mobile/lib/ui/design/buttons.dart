@@ -258,11 +258,25 @@ class LiquidButton extends StatefulWidget {
 }
 
 class _LiquidButtonState extends State<LiquidButton>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _level = AnimationController.unbounded(
     vsync: this,
     value: widget.filled ? 1 : 0,
-  )..addListener(_reachesTop);
+  )..addListener(_moves);
+
+  /// Runs only while a finger is on the button.
+  late final _sway = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  /// The words change when the liquid reaches them.
+  late bool _covered = widget.filled;
+  void _moves() {
+    final covered = _level.value > 0.5;
+    if (covered != _covered) setState(() => _covered = covered);
+    _reachesTop();
+  }
 
   /// The thud belongs to the moment the liquid reaches the top.
   bool _rising = false;
@@ -300,6 +314,7 @@ class _LiquidButtonState extends State<LiquidButton>
 
   @override
   void dispose() {
+    _sway.dispose();
     _level.dispose();
     super.dispose();
   }
@@ -307,21 +322,29 @@ class _LiquidButtonState extends State<LiquidButton>
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Tappable(
-      onTap: widget.onTap,
-      onDown: () => Haptics.press(context),
-      toggled: widget.filled,
-      focusRadius: Corner.round,
-      child: _Capsule(
-        height: Space.button,
-        width: double.infinity,
-        color: p.period.tint,
-        child: CustomPaint(
-          painter: _LiquidPainter(_level, p.period.fill),
-          child: _Label(
-            widget.filled ? widget.filledLabel : widget.label,
-            glyph: Glyphs.drop,
-            color: widget.filled ? p.period.onFill : p.ink,
+    return Listener(
+      onPointerDown: (_) {
+        if (!Motion.reduced(context)) _sway.repeat();
+      },
+      onPointerUp: (_) => _sway.stop(),
+      onPointerCancel: (_) => _sway.stop(),
+      child: Tappable(
+        label: widget.filled ? widget.filledLabel : widget.label,
+        onTap: widget.onTap,
+        onDown: () => Haptics.press(context),
+        toggled: widget.filled,
+        focusRadius: Corner.round,
+        child: _Capsule(
+          height: Space.button,
+          width: double.infinity,
+          color: p.period.tint,
+          child: CustomPaint(
+            painter: _LiquidPainter(_level, _sway, p.period.fill),
+            child: _Label(
+              _covered ? widget.filledLabel : widget.label,
+              glyph: Glyphs.drop,
+              color: _covered ? p.period.onFill : p.ink,
+            ),
           ),
         ),
       ),
@@ -330,8 +353,12 @@ class _LiquidButtonState extends State<LiquidButton>
 }
 
 class _LiquidPainter extends CustomPainter {
-  _LiquidPainter(this.level, this.color) : super(repaint: level);
+  _LiquidPainter(this.level, this.sway, this.color)
+    : super(repaint: Listenable.merge([level, sway]));
   final Animation<double> level;
+
+  /// Moves the wave one whole length to the side.
+  final Animation<double> sway;
   final Color color;
 
   @override
@@ -340,7 +367,7 @@ class _LiquidPainter extends CustomPainter {
     // At rest only the crests show. Full, the wave has just passed the top.
     final surface = (size.height - 8) * (1 - t) - 6 * t;
     // The wave runs one whole length to the side while it rises.
-    var x = -240 + 180 * t;
+    var x = -240 + (180 * t + 180 * sway.value) % 180;
     final path = Path()..moveTo(x, surface);
     for (var up = true; x < size.width; up = !up, x += 90) {
       final bend = up ? -12.0 : 12.0;

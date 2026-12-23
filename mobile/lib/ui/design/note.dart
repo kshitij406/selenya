@@ -4,7 +4,9 @@ import 'tokens.dart';
 
 /// Says what a button did, at the bottom of the page, for as long as it takes
 /// to read. A screen reader hears it too. Needs a Scaffold.
-void showNote(BuildContext context, String text) {
+///
+/// With [onUndo] it offers to take the action back, for 6 seconds.
+void showNote(BuildContext context, String text, {VoidCallback? onUndo}) {
   final p = Palette.of(context);
   final words = text.split(' ').length;
   ScaffoldMessenger.of(context)
@@ -23,7 +25,18 @@ void showNote(BuildContext context, String text) {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Corner.card),
         ),
-        duration: Duration(milliseconds: 2500 + words * 350),
+        action: onUndo == null
+            ? null
+            : SnackBarAction(
+                label: 'Undo',
+                textColor: p.card,
+                onPressed: onUndo,
+              ),
+        // One with a button would stay for good otherwise.
+        persist: false,
+        duration: onUndo == null
+            ? Duration(milliseconds: 2500 + words * 350)
+            : const Duration(seconds: 6),
       ),
     );
 }

@@ -9,6 +9,7 @@ import '../domain/widget_snapshot.dart';
 import '../ui/components/startup_error.dart';
 import '../ui/design/card.dart';
 import '../ui/design/haptics.dart';
+import '../ui/design/lab.dart';
 import '../ui/design/loading.dart';
 import '../ui/design/opening.dart';
 import '../ui/design/tokens.dart';
@@ -220,7 +221,8 @@ class _SelenyaAppState extends ConsumerState<SelenyaApp>
       builder: (context, child) {
         // Dates written without a locale follow the reader's kind of English.
         Intl.defaultLocale = Localizations.localeOf(context).toString();
-        return _LockGate(child: child!);
+        final page = _LockGate(child: child!);
+        return Lab.on ? SpacingOverlay(child: page) : page;
       },
     );
   }

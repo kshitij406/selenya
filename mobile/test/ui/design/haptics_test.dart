@@ -46,10 +46,10 @@ void main() {
     expect(HapticEffect.all, hasLength(13));
   });
 
-  testWidgets('a fast spin ticks at most every 35 ms', (tester) async {
+  testWidgets('a fast spin ticks at most every 40 ms', (tester) async {
     final played = recordHaptics(tester);
     final start = DateTime(2026);
-    for (var ms = 0; ms < 350; ms += 5) {
+    for (var ms = 0; ms < 400; ms += 5) {
       withClock(Clock.fixed(start.add(Duration(milliseconds: ms))), () {
         Haptics.tick();
       });

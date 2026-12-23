@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,12 +6,10 @@ import '../../domain/setting_keys.dart';
 import '../components/dialogs.dart';
 import '../design/glyphs.dart';
 import '../design/card.dart';
-import '../design/haptic_tuner.dart';
 import '../design/haptics.dart';
+import '../design/lab.dart';
 import '../design/rows.dart';
-
-/// Shows the page for tuning. Never in a store build.
-const hapticTunerOn = kDebugMode || bool.fromEnvironment('HAPTIC_TUNER');
+import 'feel_lab.dart';
 
 /// Full, light or off.
 class HapticsScreen extends ConsumerWidget {
@@ -51,15 +48,15 @@ class HapticsScreen extends ConsumerWidget {
               ),
           ],
         ),
-        if (hapticTunerOn)
+        if (Lab.on)
           RowsCard(
             rows: [
               CardRow(
-                title: 'Try every effect',
+                title: 'Feel lab',
                 text: 'Only in test builds',
                 glyph: Glyphs.edit,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const HapticTuner()),
+                  MaterialPageRoute<void>(builder: (_) => const FeelLab()),
                 ),
               ),
             ],

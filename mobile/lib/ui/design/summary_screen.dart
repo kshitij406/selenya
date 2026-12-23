@@ -236,6 +236,7 @@ class _SummaryScreenState extends State<SummaryScreen>
               days: _model.days,
               slots: _model.slots,
               selected: known ? _day : 0,
+              today: known ? _model.todayIndex : null,
               onSelected: (day) => setState(() => _day = day),
               dateOf: (day) =>
                   DateFormat.MMMMd(_locale).format(dateOf(_model.dateAt(day))),

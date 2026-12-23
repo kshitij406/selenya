@@ -290,6 +290,10 @@ abstract final class Haptics {
 
   static HapticLevel level = HapticLevel.full;
 
+  /// Strength and sharpness as factors, by the name of an effect. Only the Feel
+  /// lab fills this.
+  static final tuning = <String, (double, double)>{};
+
   static DateTime? _start;
   static HapticEffect? _playing;
 
@@ -365,17 +369,34 @@ abstract final class Haptics {
     final now = clock.now();
     if (_playing case final playing?) {
       final since = now.difference(_start!).inMilliseconds;
-      // A fast spin of the ring feels like a ratchet, not like a buzz.
+      // At most 25 a second, or a fast spin would feel like a buzz.
       final pause = effect.strength == 1 && playing.strength == 1;
       if (since >= 0 &&
-          since < (pause ? 35 : playing.length) &&
+          since < (pause ? 40 : playing.length) &&
           effect.strength <= playing.strength) {
         return;
       }
     }
+    // And lighter the closer they come.
+    final last = _start;
+    var speed = 1.0;
+    if (effect.strength == 1 && last != null) {
+      final since = now.difference(last).inMilliseconds;
+      if (since >= 0 && since < 120) speed = 0.5 + 0.5 * since / 120;
+    }
     _playing = effect;
     _start = now;
-    _send('play', effect._message(level == HapticLevel.light ? 0.6 : 1));
+    final tuned = switch (tuning[effect.name]) {
+      (final strength, final sharpness) => effect.tuned(
+        intensity: strength,
+        sharpness: sharpness,
+      ),
+      null => effect,
+    };
+    _send(
+      'play',
+      tuned._message(speed * (level == HapticLevel.light ? 0.6 : 1)),
+    );
   }
 
   static void _send(String method, [Object? arguments]) =>

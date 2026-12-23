@@ -13,7 +13,8 @@ import 'package:selenya/ui/design/tokens.dart';
 import 'support.dart';
 
 class _Host extends StatefulWidget {
-  const _Host(this.days, {this.slots, this.start = 0});
+  const _Host(this.days, {this.slots, this.start = 0, this.today});
+  final int? today;
   final List<DayMark> days;
   final int? slots;
   final int start;
@@ -28,6 +29,7 @@ class _HostState extends State<_Host> {
     days: widget.days,
     slots: widget.slots,
     selected: selected,
+    today: widget.today,
     onSelected: (day) => setState(() => selected = day),
     dateOf: (day) => 'date ${day + 1}',
     centre: const RingCentre(
@@ -91,6 +93,24 @@ Future<List<Color>> _across(WidgetTester tester, int day, int slots) async {
 }
 
 void main() {
+  testWidgets('two taps go back to today, and passing it is felt', (
+    tester,
+  ) async {
+    final haptics = recordHaptics(tester);
+    await pumpPart(tester, _Host(sampleCycle(28), start: 3, today: 12));
+    await tester.tapAt(_petal(tester, 20, 28));
+    await tester.pumpAndSettle();
+    expect(_selected(tester), 20);
+    expect(haptics, ['edge']);
+    await tester.pump(const Duration(seconds: 1));
+    // Anywhere on the ring, also on another day.
+    await tester.tapAt(_petal(tester, 5, 28));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(_petal(tester, 5, 28));
+    await tester.pumpAndSettle();
+    expect(_selected(tester), 12);
+  });
+
   for (final length in [20, 28, 35, 60]) {
     for (final brightness in Brightness.values) {
       testWidgets('$length days, ${brightness.name}: a tap on any petal picks '
