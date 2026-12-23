@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../data/crypto.dart' show DecryptionFailed;
 import '../../data/relay.dart';
+import '../../data/transfer.dart';
 import '../design/note.dart';
 
 /// Runs what the buttons of a settings page do, one at a time, and says how it
@@ -28,6 +29,8 @@ mixin PageActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       message = error.message;
     } on DecryptionFailed catch (error) {
       message = '$error';
+    } on ImportDeclined {
+      message = 'Nothing was imported.';
     } on FormatException catch (error) {
       message = error.message;
     } on Object {

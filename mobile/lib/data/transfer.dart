@@ -6,7 +6,11 @@
 // a file from this app.
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import '../domain/daily_log.dart';
+import '../domain/engine/cycle.dart' show isCalendarDate;
+import '../domain/engine/pregnancy.dart' show isPregnancyDating;
 import '../domain/js_text.dart';
 import '../domain/setting_keys.dart';
 import 'crypto.dart';
@@ -73,37 +77,97 @@ JsonMap parseExportFile(String text) {
 /// Whether [file] needs a passphrase to open.
 bool isEncryptedExport(JsonMap file) => file['kdf'] != null;
 
+/// What an import would do to the days on this phone.
+typedef ImportPreview = ({int days, int added, int replaced, bool empty});
+
+/// Asked before anything is written. False leaves everything as it is.
+typedef ConfirmImport = Future<bool> Function(ImportPreview preview);
+
+/// An import that was not confirmed.
+class ImportDeclined implements Exception {
+  const ImportDeclined();
+}
+
+/// Checked days from [payload]. Malformed rows are skipped, because the file
+/// may come from anywhere.
+List<JsonMap> _daysIn(Map payload) => [
+  for (final log in _rows(payload, 'dailyLogs', _isValidDailyLog))
+    _dropBadFields(log),
+];
+
+List<JsonMap> _rows(Map payload, String key, bool Function(JsonMap) isValid) =>
+    [
+      for (final row in payload[key] as List? ?? const [])
+        if (row is Map<String, Object?> && isValid(row)) row,
+    ];
+
+Map _checked(Object? payload) =>
+    payload is Map && payload['app'] == 'lunara' && payload['v'] == 1
+    ? payload
+    : throw const FormatException('Not a Lunara export file');
+
+/// Compares [payload] with the store and writes nothing.
+Future<ImportPreview> previewImport(HealthStore store, Object? payload) async {
+  final incoming = {
+    for (final log in _daysIn(_checked(payload))) log['date']: log,
+  };
+  final stored = {for (final log in await store.dailyLogs()) log.date: log};
+  const same = DeepCollectionEquality();
+  return (
+    days: incoming.length,
+    added: incoming.keys.where((date) => !stored.containsKey(date)).length,
+    replaced: incoming.entries
+        .where(
+          (entry) =>
+              stored.containsKey(entry.key) &&
+              !same.equals(stored[entry.key]!.json, entry.value),
+        )
+        .length,
+    empty: stored.isEmpty,
+  );
+}
+
 /// Merges an export into the store, all or nothing. Returns how many days it
-/// held. Malformed rows are skipped, because the file may come from anywhere.
-Future<int> applyImport(HealthStore store, Object? payload) async {
-  if (payload is! Map || payload['app'] != 'lunara' || payload['v'] != 1) {
-    throw const FormatException('Not a Lunara export file');
+/// held. A day in the file replaces the whole stored day. With days on this
+/// phone, [confirm] is asked first, and no throws [ImportDeclined].
+Future<int> applyImport(
+  HealthStore store,
+  Object? content, {
+  ConfirmImport? confirm,
+}) async {
+  final payload = _checked(content);
+  if (confirm != null) {
+    final preview = await previewImport(store, payload);
+    if (!preview.empty && !await confirm(preview)) throw const ImportDeclined();
   }
-  List<JsonMap> rows(String key, bool Function(JsonMap) isValid) => [
-    for (final row in payload[key] as List? ?? const [])
-      if (row is Map<String, Object?> && isValid(row)) row,
-  ];
-  final dailyLogs = [
-    for (final log in rows('dailyLogs', _isValidDailyLog)) _dropBadFields(log),
-  ];
+  final dailyLogs = _daysIn(payload);
   final profile = payload['healthProfile'];
   await store.transaction(() async {
     await store.putAll({
       RecordKind.dailyLogs: dailyLogs,
-      RecordKind.settings: rows(
+      RecordKind.settings: _rows(
+        payload,
         'settings',
         (row) =>
             _isName(row['key']) &&
             row['value'] is String &&
-            !deviceOnlySettings.contains(row['key']),
+            !deviceOnlySettings.contains(row['key']) &&
+            (row['key'] != SK.pregnancyLMP ||
+                row['value'] == '' ||
+                _isDate(row['value'])),
       ),
-      RecordKind.contentBookmarks: rows(
+      RecordKind.contentBookmarks: _rows(
+        payload,
         'contentBookmarks',
         (row) => _isName(row['slug']) && row['savedAt'] is String,
       ),
       // Missing in files from the original. Entries here are then left alone.
       RecordKind.contraceptionRegimens: [
-        for (final entry in rows('contraceptionRegimens', _isValidRegimen))
+        for (final entry in _rows(
+          payload,
+          'contraceptionRegimens',
+          _isValidRegimen,
+        ))
           _dropBadRegimenFields(entry),
       ],
       if (profile is Map<String, Object?>)
@@ -118,12 +182,16 @@ Future<int> applyImport(HealthStore store, Object? payload) async {
 Future<int> decryptImport(
   HealthStore store,
   JsonMap envelope,
-  String passphrase,
-) async => applyImport(store, await decryptJson(envelope, passphrase));
+  String passphrase, {
+  ConfirmImport? confirm,
+}) async => applyImport(
+  store,
+  await decryptJson(envelope, passphrase),
+  confirm: confirm,
+);
 
 bool _isName(Object? value) => value is String && value.isNotEmpty;
-bool _isDate(Object? value) =>
-    value is String && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
+bool _isDate(Object? value) => value is String && isCalendarDate(value);
 bool _isStringList(Object? value) =>
     value is List && value.every((item) => item is String);
 
@@ -214,7 +282,8 @@ JsonMap _safeProfile(JsonMap profile) {
     _ when numbers.contains(key) || versions.contains(key) => value is num,
     _ when lists.contains(key) => _isStringList(value),
     _ when flags.contains(key) => value is bool,
-    'pregnancyDating' => value is Map,
+    'pregnancyDating' => isPregnancyDating(value),
+    'pregnancyLmp' || 'lastPeriodStart' => value == null || _isDate(value),
     'consentLedger' => value is List && value.every((item) => item is Map),
     // Every other known field is text. Unknown fields may hold anything.
     _ => value is! Map && value is! List && value is! num && value is! bool,

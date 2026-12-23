@@ -72,6 +72,22 @@ class PregnancyDatingInput {
   final bool clinicianConfirmed;
 }
 
+const _datingMethods = {
+  'clinician-edd',
+  'lmp',
+  'conception',
+  'ivf-day-3',
+  'ivf-day-5',
+};
+
+/// Whether [value] is a stored dating the app can use. A damaged file can hold
+/// anything.
+bool isPregnancyDating(Object? value) =>
+    value is Map &&
+    _datingMethods.contains(value['method']) &&
+    value['inputDate'] is String &&
+    isCalendarDate(value['inputDate'] as String);
+
 class PregnancyDatingResult {
   const PregnancyDatingResult({
     required this.method,
@@ -174,6 +190,9 @@ class PregnancyTimeline {
   final int daysRemaining;
   final PregnancyDatingResult dating;
   int get trimester => trimesterForWeek(week);
+
+  /// Days since the due date, or 0 until then. [daysRemaining] stays at 0.
+  int get daysPast => math.max(week * 7 + dayOfWeek - gestationDays, 0);
   ISODate get estimatedDueDate => dating.estimatedDueDate;
 
   Map<String, Object?> toJson() => {

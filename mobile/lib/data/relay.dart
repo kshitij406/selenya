@@ -53,8 +53,9 @@ class RelayClient {
   Future<int> restoreBackup(
     HealthStore store,
     String endpoint,
-    String code,
-  ) async {
+    String code, {
+    ConfirmImport? confirm,
+  }) async {
     final response = await _send('GET', endpoint, await backupBlobId(code));
     if (response.statusCode == 404) {
       throw const RelayException('No backup found for that recovery code.');
@@ -68,7 +69,11 @@ class RelayClient {
     } on FormatException {
       throw const RelayException('The backup server sent an unexpected reply.');
     }
-    final count = await applyImport(store, await _decrypt(envelope, code));
+    final count = await applyImport(
+      store,
+      await _decrypt(envelope, code),
+      confirm: confirm,
+    );
     await store.setSetting(SK.recoveryCode, normalizeRecoveryCode(code));
     await store.setSetting(SK.backupEndpoint, endpoint.trim());
     return count;

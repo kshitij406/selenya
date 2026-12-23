@@ -357,6 +357,7 @@ void main() {
 
       app.device.picked = file.text;
       await app.tap(find.text('Import from file'));
+      await app.tap(find.text('Import').last);
       expect(find.text('Imported 15 days.'), findsOneWidget);
       expect(await _log(app, '2026-07-01'), isNotNull);
     });

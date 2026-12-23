@@ -32,8 +32,9 @@ PredictionReason? _pauseOn(
   }
   // Setup asks about a recent birth without its date. The day of the answer is
   // the nearest thing to it.
+  final answered = profile.createdAt.split('T').first;
   if (profile.conditions.contains('postpartum') &&
-      !resumedSince(addDays(profile.createdAt.substring(0, 10), -1))) {
+      !(isCalendarDate(answered) && resumedSince(addDays(answered, -1)))) {
     return const PredictionReason(
       'recent-birth',
       'suppresses',

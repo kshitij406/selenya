@@ -54,13 +54,33 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
     return 'Encrypted export saved.';
   }, failure: 'The export could not be created.');
 
+  /// A file can be older than what is on the phone.
+  Future<bool> _confirmImport(ImportPreview preview) async {
+    if (!mounted) return false;
+    String days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
+    return confirmDialog(
+      context,
+      title: preview.replaced == 0
+          ? 'Add these days?'
+          : 'Replace ${days(preview.replaced)}?',
+      message:
+          'The file holds ${days(preview.days)}. ${preview.added} would be '
+          'added, also days you deleted here. ${preview.replaced} would '
+          'replace a day on this phone completely, even if yours is newer. '
+          'Your setup answers and settings are replaced too. To keep a copy of '
+          'what is here now, export it first.',
+      confirm: 'Import',
+      danger: preview.replaced > 0,
+    );
+  }
+
   Future<void> _import() => run(() async {
     final text = await ref.read(deviceProvider).pickTextFile();
     if (text == null || !mounted) return null;
     final file = parseExportFile(text);
     final store = ref.read(storeProvider);
     if (!isEncryptedExport(file)) {
-      return 'Imported ${await applyImport(store, file)} days.';
+      return 'Imported ${await applyImport(store, file, confirm: _confirmImport)} days.';
     }
     final passphrase = await promptDialog(
       context,
@@ -69,7 +89,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       secret: true,
     );
     if (passphrase == null) return null;
-    final days = await decryptImport(store, file, passphrase);
+    final days = await decryptImport(
+      store,
+      file,
+      passphrase,
+      confirm: _confirmImport,
+    );
     return 'Imported $days days from encrypted file.';
   }, failure: 'Import failed.');
 
@@ -93,6 +118,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> with PageActions {
       ref.read(relayProvider),
       endpoint,
       code,
+      confirm: _confirmImport,
     );
   }, failure: 'Restore failed.');
 

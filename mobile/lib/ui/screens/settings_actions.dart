@@ -4,6 +4,7 @@ import '../../app/health_import.dart';
 import '../../data/crypto.dart';
 import '../../data/health_store.dart';
 import '../../data/relay.dart';
+import '../../data/transfer.dart';
 import '../../domain/engine/cycle.dart';
 import '../../domain/engine/pregnancy.dart';
 import '../../domain/engine/reminder_preferences.dart';
@@ -128,10 +129,16 @@ Future<String> restoreCloudBackup(
   HealthStore store,
   RelayClient relay,
   String endpoint,
-  String code,
-) async {
+  String code, {
+  ConfirmImport? confirm,
+}) async {
   final normalized = normalizeRecoveryCode(code);
-  final days = await relay.restoreBackup(store, endpoint, normalized);
+  final days = await relay.restoreBackup(
+    store,
+    endpoint,
+    normalized,
+    confirm: confirm,
+  );
   await store.setSetting(SK.recoveryCode, normalized);
   await store.setSetting(SK.backupEndpoint, endpoint);
   return 'Restored $days days.';

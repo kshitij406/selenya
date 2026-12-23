@@ -124,6 +124,12 @@ const int staleHistoryDays = 90;
 /// bound passes.
 const int lateForecastGraceDays = 21;
 
+final _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// Whether [text] is a day that exists, so not 2026-02-31.
+bool isCalendarDate(String text) =>
+    _datePattern.hasMatch(text) && fromEpochDay(toEpochDay(text)) == text;
+
 int toEpochDay(ISODate d) {
   final parts = d.split('-').map(int.parse).toList();
   return DateTime.utc(parts[0], parts[1], parts[2]).millisecondsSinceEpoch ~/

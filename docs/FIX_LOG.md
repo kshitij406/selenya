@@ -36,6 +36,8 @@ still open, stays on the owner's computer (`C:\Selenya-design\.wt\audit-logic.md
 | 17. Reminders stopped after 10 to 30 days | A daily or weekly reminder is now one repeating reminder of the phone. It goes on when the app stays closed, after a restart, and when clocks change. Snoozes stay single. |
 | New: period reminder | Off until someone turns it on. It rings once, the day before the earliest day of the estimate, and moves when the estimate does. No estimate means no reminder. Its lock screen text is the neutral one of the other reminders. |
 | 18. Reminder time inside quiet hours | The Reminders page says beside it when the reminder really arrives, for every reminder. |
+| 19. Import replaced newer days | Every import and restore first says how many days it adds and replaces, and offers to stop. Nothing is written before the yes. How a day is merged is unchanged and is a question. |
+| 20. Damaged date broke Summary | Import refuses days that do not exist and unusable pregnancy dates. One that is already stored reads as no date and stays stored. |
 
 ## Choices
 - "Fainting" was only asked during a pregnancy. Everyone is asked now. It is stored under its old name (`pregnancyFainting`), so the

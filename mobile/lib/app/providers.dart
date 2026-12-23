@@ -116,10 +116,10 @@ PregnancyDatingResult? storedPregnancyDating(
   Map<String, String> settings,
 ) {
   final stored = profile.reproductive.pregnancyDating;
-  if (stored != null) {
+  if (isPregnancyDating(stored)) {
     return resolvePregnancyDating(
       PregnancyDatingInput(
-        method: stored['method'] as String,
+        method: stored!['method'] as String,
         date: stored['inputDate'] as String,
         clinicianConfirmed: stored['authority'] == 'clinician-assigned',
       ),
@@ -127,7 +127,7 @@ PregnancyDatingResult? storedPregnancyDating(
   }
   final lmp =
       profile.reproductive.pregnancyLmp ?? settings[SK.pregnancyLMP] ?? '';
-  return lmp.isEmpty
+  return !isCalendarDate(lmp)
       ? null
       : resolvePregnancyDating(PregnancyDatingInput(method: 'lmp', date: lmp));
 }
