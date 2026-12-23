@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../components/basics.dart';
-import '../theme.dart';
+import '../design/buttons.dart';
+import '../design/tokens.dart';
 
 final playStoreUri = Uri.parse(
   'https://play.google.com/store/apps/details?id=app.lunara.mobile',
@@ -16,8 +16,11 @@ Future<void> showSupportPrompt(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
-  backgroundColor: AppColors.clear,
-  barrierColor: Colors.black.withValues(alpha: 0.45),
+  useSafeArea: true,
+  backgroundColor: Palette.of(context).page,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(Space.cardRadius)),
+  ),
   builder: (context) {
     void open(Uri uri) {
       Navigator.pop(context);
@@ -25,62 +28,40 @@ Future<void> showSupportPrompt(
     }
 
     return SafeArea(
-      minimum: const EdgeInsets.all(16),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 10,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Enjoying Selenya?',
-                  style: AppText.display(20, weight: 700, tracking: -0.02),
-                ),
-              ),
-              Text(
-                'A rating helps other people find a private, local-first '
-                'alternative. If Selenya has been useful to you, a small tip '
-                'helps keep it maintained.',
-                style: AppText.muted,
-              ),
-              const SizedBox(height: 4),
-              CtaButton('Rate on Play Store', onTap: () => open(playStoreUri)),
-              Pressable(
-                onTap: () => open(koFiUri),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 50),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.line),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    'Support on Ko-fi',
-                    style: AppText.sans(16, weight: 600, color: AppColors.ink),
-                  ),
-                ),
-              ),
-              Pressable(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Not now',
-                    style: AppText.sans(14, color: AppColors.soft),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Space.side, 24, Space.side, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.gap,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Enjoying Selenya?', style: TypeScale.section),
+            ),
+            Text(
+              'A rating helps other people find a private, local-first '
+              'alternative. If Selenya has been useful to you, a small tip '
+              'helps keep it maintained.',
+              style: TypeScale.body.copyWith(color: Palette.of(context).soft),
+            ),
+            PillButton(
+              'Rate on Play Store',
+              look: ButtonLook.dark,
+              onTap: () => open(playStoreUri),
+            ),
+            PillButton(
+              'Support on Ko-fi',
+              look: ButtonLook.plain,
+              onTap: () => open(koFiUri),
+            ),
+            PillButton(
+              'Not now',
+              look: ButtonLook.plain,
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
         ),
       ),
     );
